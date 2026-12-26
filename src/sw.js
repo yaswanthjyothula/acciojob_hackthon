@@ -1,4 +1,4 @@
-// The build fills in the two placeholders. See vite.config.ts.
+// The build fills in the two placeholders. See vite/service-worker.ts.
 const FILES = __FILES__;
 const CACHE = "krikbuzz-__VERSION__";
 
