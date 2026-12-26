@@ -117,7 +117,9 @@ export const QUERIES: Record<string, { about: string; run: Query }> = {
     about: "the most recent wicket",
     run: (d) => {
       const w = d.balls.filter((b) => b.isWicket).at(-1);
-      return w ? `${w.batter.name} was the last to go, ${w.wicketKind} for ${w.batter.runs} off ${w.batter.balls}, with ${w.batting} on ${w.score.runs}/${w.score.wickets}. The bowler was ${w.bowler.name}.` : "No wicket has fallen yet.";
+      if (!w) return "No wicket has fallen yet.";
+      const row = d.innings.flatMap((i) => i.batters).find((b) => b.id === w.out!.id)!; // in a run out this may not be the batter who faced
+      return `${row.name} was the last to go, ${w.wicketKind} for ${row.runs} off ${row.balls}, with ${w.batting} on ${w.score.runs}/${w.score.wickets}. The bowler was ${w.bowler.name}.`;
     },
   },
   fall_of_wickets: {
@@ -125,7 +127,7 @@ export const QUERIES: Record<string, { about: string; run: Query }> = {
     run: (d, a) => {
       const inn = a.innings ?? d.match.innings;
       const w = d.balls.filter((b) => b.isWicket && b.innings === inn);
-      return w.length ? `${s(w.length, "wicket")} down: ${list(w.map((b) => `${b.batter.name} at ${b.score.runs}/${b.score.wickets}`))}.` : "No wicket has fallen in this innings.";
+      return w.length ? `${s(w.length, "wicket")} down: ${list(w.map((b) => `${b.out!.name} at ${b.score.runs}/${b.score.wickets}`))}.` : "No wicket has fallen in this innings.";
     },
   },
   over: {
@@ -159,9 +161,19 @@ export const QUERIES: Record<string, { about: string; run: Query }> = {
     },
   },
   yet_to_bat: { about: "who is still to bat", run: (d) => { const c = d.innings.at(-1); return c ? (c.yetToBat.length ? `Still to bat for ${c.batting.name}: ${list(c.yetToBat)}.` : `Everyone in the ${c.batting.name} side has batted.`) : null; } },
-  fastest_ball: { about: "fastest delivery", run: (d) => { if (!d.balls.length) return null; const b = best(d.balls, (x) => x.speed)[0]!; return `The fastest ball so far is ${b.speed} km/h, from ${b.bowler.name}.`; } },
-  longest_six: { about: "longest or biggest six", run: (d) => { const six = d.balls.filter((b) => b.runsBat === 6); if (!six.length) return "Nobody has hit a six yet."; const b = best(six, (x) => x.shot.distance)[0]!; return `${b.batter.name} hit the longest six so far: ${b.shot.distance} metres off ${b.bowler.name}.`; } },
-  teams: { about: "which teams are playing", run: (d) => `${d.match.batting.name} are playing ${d.match.bowling.name}.` },
+  fastest_ball: { about: "fastest delivery", run: (d) => { const timed = d.balls.filter((b) => b.speed !== null); if (!timed.length) return "No ball speeds have been recorded in this match."; const b = best(timed, (x) => x.speed!)[0]!; return `The fastest ball so far is ${b.speed} km/h, from ${b.bowler.name}.`; } },
+  longest_six: { about: "longest or biggest six", run: (d) => { const six = d.balls.filter((b) => b.runsBat === 6); if (!six.length) return "Nobody has hit a six yet."; const known = six.filter((b) => b.shot.distance !== null); if (!known.length) return "Sixes have been hit, but nobody has recorded how far they went."; const b = best(known, (x) => x.shot.distance!)[0]!; return `${b.batter.name} hit the longest six so far: ${b.shot.distance} metres off ${b.bowler.name}.`; } },
+  teams: { about: "which teams are playing", run: (d) => `${d.match.home.name} are playing ${d.match.away.name}.` },
+  toss: {
+    about: "who won the toss and what they chose",
+    run: (d) => {
+      const t = d.match.toss;
+      if (!t) return null; // the simulator has no toss, so there is nothing to say
+      return `${t.winner === d.match.home.id ? d.match.home.name : d.match.away.name} won the toss and chose to ${t.choice}.`;
+    },
+  },
+  venue: { about: "where the match is being played", run: (d) => (d.match.venue ? `This match is at ${d.match.venue}.` : null) },
+  result: { about: "who won, once the match is over", run: (d) => (d.match.result ? `${d.match.result}.` : null) },
 };
 
 export const REFUSAL = "I can't answer that from this match's data. Try the score, the chase, a player in this match, an over, or the wickets.";
@@ -172,7 +184,7 @@ export function route(q: string, d: MatchData): ({ query: string } & Args)[] {
   const over = Number(t.match(/\bover (?:number )?(\d{1,2})\b/)?.[1] ?? t.match(/\b(\d{1,2})(?:st|nd|rd|th) over\b/)?.[1]) || undefined;
   const innings = /\b(first|1st) innings\b/.test(t) ? 1 : /\b(second|2nd) innings\b/.test(t) ? 2 : undefined;
   // Predictions, opinions and anything from outside this match are not in the data.
-  if (/\b(will|going to|predict|weather|rain|stadium|venue|toss|umpire|captain|coach|age|career|world cup|ipl|yesterday|tomorrow|history|ever|record|president|capital)\b/.test(t)) return [];
+  if (/\b(will|going to|predict|weather|rain|umpire|captain|coach|age|career|world cup|ipl|yesterday|tomorrow|history|ever|record|president|capital)\b/.test(t)) return [];
   // A capitalised name we do not know is somebody we have no data about.
   const known = [...d.innings.flatMap((i) => [i.batting.name, i.bowling.name]), ...d.squads.map((p) => p.name)].join(" ").toLowerCase();
   const names = [...q.matchAll(/(?<!^)(?<![.?!]\s)\b[A-Z][a-z]{2,}\b/g)];
@@ -180,6 +192,7 @@ export function route(q: string, d: MatchData): ({ query: string } & Args)[] {
   const player = findPlayer(d, q);
   if (player) return [{ query: "player", player: player.name }];
   const rules: [RegExp, string][] = [
+    [/\btoss\b/, "toss"], [/\b(stadium|venue|ground)\b|where.{0,20}(match|played|playing)/, "venue"], [/who won|\bresult\b/, "result"],
     [/(top|highest|leading|most|best).{0,12}(scor|runs|bat)|who.{0,20}most runs/, "top_scorer"],
     [/(top|leading|most|best).{0,14}(wicket|bowl)/, "top_wicket_taker"],
     [/(expensive|costl|biggest|best|most runs).{0,14}over\b/, "costliest_over"],

@@ -17,9 +17,10 @@ export function factsFor(b: Ball) {
     : b.runsBat === 4 ? "four" : b.runsBat === 6 ? "six" : b.runs === 0 ? "dot ball" : `${b.runs} run${b.runs > 1 ? "s" : ""}`;
   return {
     seq: b.seq, event, batter: b.batter.name, bowler: b.bowler.name, fielder: b.fielder ?? undefined,
-    delivery: b.length, speedKph: b.speed, runs: b.runs,
+    ...(b.out && b.out.id !== b.batter.id ? { batterOut: b.out.name } : {}),
+    delivery: b.length ?? undefined, speedKph: b.speed ?? undefined, runs: b.runs,
     batterNow: `${b.batter.runs} off ${b.batter.balls}`,
-    ...(b.runsBat === 6 ? { sixDistanceMetres: b.shot.distance } : {}),
+    ...(b.runsBat === 6 && b.shot.distance ? { sixDistanceMetres: b.shot.distance } : {}),
     teamScore: `${b.score.runs}/${b.score.wickets}`,
   };
 }
@@ -29,7 +30,7 @@ export function acceptable(text: unknown, b: Ball, roster: string[]): text is st
   if (typeof text !== "string" || text.length < 8 || text.length > 200) return false;
   const { seq: _, ...facts } = factsFor(b);
   if (!numbersGrounded(text, facts)) return false;
-  if (!namesGrounded(text, roster, [b.batter.name, b.bowler.name, b.fielder ?? ""])) return false;
+  if (!namesGrounded(text, roster, [b.batter.name, b.bowler.name, b.fielder ?? "", b.out?.name ?? ""])) return false;
   const t = text.toLowerCase();
   if (/\b(six|sixer|maximum)\b/.test(t) && b.runsBat !== 6) return false;
   if (/\b(four|boundary)\b/.test(t) && b.runsBat !== 4 && b.runsBat !== 6) return false;
@@ -62,7 +63,7 @@ export class Commentator {
       const rows = await this.db.query(`
         update krikbuzz.balls b set commentary_claimed_at = clock_timestamp()
         where match_id = $1 and seq in (
-          select seq from krikbuzz.balls where match_id = $1 and commentary is null
+          select seq from krikbuzz.balls where match_id = $1 and commentary is null and kind = 'ball' and not undone
             and seq > (select last_seq - 14 from krikbuzz.matches where id = $1)
             and (commentary_claimed_at is null or commentary_claimed_at < clock_timestamp() - interval '25 seconds')
           order by seq desc limit 10 for update skip locked)

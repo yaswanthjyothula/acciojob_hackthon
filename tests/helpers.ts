@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { PGlite } from "@electric-sql/pglite";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
@@ -6,6 +7,7 @@ import type { Db } from "../server/db.ts";
 import { createServer } from "../server/index.ts";
 import { openLocalDb } from "../server/local-db.ts";
 import { LiteBus } from "../server/realtime/lite-bus.ts";
+import type { Desk } from "../shared/desk.ts";
 
 /** A real Postgres (compiled to WASM) with our real migrations. No mocks. */
 export async function freshDb(seed = 0.42) {
@@ -66,3 +68,16 @@ export const http = (base: string) => async (method: string, path: string, body?
 };
 
 export { LiteBus };
+
+/** A match scored by hand: Hyderabad (hyd-1 to hyd-11) against Mumbai, five overs, nobody assigned yet. */
+export async function deskMatch(db: Db, { id = "m1", overs = 5, toss = true } = {}) {
+  await db.query(`insert into krikbuzz.matches (id, title, overs, mode, phase, home_team, away_team, toss_winner, toss_choice)
+    values ($1, 'Final', $2, 'manual', 'scheduled', 'hyd', 'mum', $3, $4)`, [id, overs, toss ? "mum" : null, toss ? "bowl" : null]);
+  const desk = async () => (await db.query("select krikbuzz.desk_json($1) as d", [id]))[0]!.d as Desk;
+  /** Sends one press the way the desk does, with a fresh id and the latest seq unless told otherwise. */
+  const act = async (a: Record<string, unknown>) => {
+    const after = (await db.query("select last_seq from krikbuzz.matches where id = $1", [id]))[0]!.last_seq;
+    return (await db.query("select krikbuzz.act($1, $2::jsonb, null) as done", [id, JSON.stringify({ id: randomUUID(), after, ...a })]))[0]!.done as boolean;
+  };
+  return { id, desk, act };
+}
