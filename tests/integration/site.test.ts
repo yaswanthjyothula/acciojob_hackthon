@@ -3,7 +3,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../../server/core/db.ts";
 import { isInside, type Answer } from "../../server/site/hooks.ts";
-import { isDemoSlot } from "../../server/site/requests.ts";
+import { demoSlots, isDemoSlot } from "../../shared/site.ts";
 import { bowl, freshDb, http, startServer } from "../helpers.ts";
 
 /** The public pages' requests, practice matches, API keys, webhooks, the status page and the files other apps read. */

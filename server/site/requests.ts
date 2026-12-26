@@ -1,5 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import { DEMO_SIZES, DEMO_USES, type EmailChoices, type InboxItem, type RequestKind } from "../../shared/site.ts";
+import { DEMO_SIZES, DEMO_USES, isDemoSlot, type EmailChoices, type InboxItem, type RequestKind } from "../../shared/site.ts";
 import type { User } from "../../shared/types.ts";
 import type { Auth } from "../core/auth.ts";
 import type { Db } from "../core/db.ts";
@@ -16,12 +16,6 @@ const text = (v: unknown, max: number, what: string, optional = false) => {
 };
 const address = (v: unknown) => { const s = text(v, 200, "your email address").toLowerCase(); return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : bad("Enter a valid email address."); };
 const oneOf = (list: readonly string[], v: unknown, what: string) => (list.includes(v as string) ? (v as string) : bad(`Choose ${what}.`));
-
-/** Demos are half an hour, on weekdays, from 10:00 to 17:30 in India, up to three weeks ahead. */
-export function isDemoSlot(at: Date, now = Date.now()) {
-  const india = new Date(at.getTime() + 5.5 * 3_600_000), day = india.getUTCDay(), minutes = india.getUTCHours() * 60 + india.getUTCMinutes();
-  return at.getTime() > now + 3_600_000 && at.getTime() < now + 22 * 86_400_000 && day > 0 && day < 6 && minutes >= 600 && minutes <= 1050 && minutes % 30 === 0 && at.getTime() % 60_000 === 0;
-}
 
 /** What people send from the public pages. There is no email service: Studio's Inbox is where it all arrives. */
 export class Requests {
