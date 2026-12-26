@@ -1,33 +1,13 @@
-import { useEffect, useState, useSyncExternalStore } from "react";
-import { getSession, watchSession } from "./api.ts";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { api, ApiError, getSession, watchSession } from "./api.ts";
+import { createStore } from "./store.ts";
 
 export const useSession = () => useSyncExternalStore(watchSession, getSession);
 
 export function useMedia(query: string) {
-  const list = matchMedia(query);
-  return useSyncExternalStore((fn) => { list.addEventListener("change", fn); return () => list.removeEventListener("change", fn); }, () => matchMedia(query).matches);
+  return useSyncExternalStore((fn) => { const list = matchMedia(query); list.addEventListener("change", fn); return () => list.removeEventListener("change", fn); }, () => matchMedia(query).matches);
 }
-
-/** One value shared by the whole app, with no library. */
-export function createStore<T>(initial: T) {
-  let value = initial;
-  const watchers = new Set<() => void>();
-  return {
-    get: () => value,
-    set: (next: T) => { value = next; watchers.forEach((fn) => fn()); },
-    watch: (fn: () => void) => { watchers.add(fn); return () => { watchers.delete(fn); }; },
-  };
-}
-export const useStore = <T,>(s: ReturnType<typeof createStore<T>>) => useSyncExternalStore(s.watch, s.get);
-
-const path = createStore(location.pathname);
-addEventListener("popstate", () => path.set(location.pathname));
-export const usePath = () => useStore(path);
-export function go(to: string) {
-  history.pushState(null, "", to);
-  path.set(location.pathname);
-  scrollTo(0, 0);
-}
+export const useCalm = () => useMedia("(prefers-reduced-motion: reduce)");
 
 export interface Toast { id: number; text: string; tone: "info" | "good" | "bad" }
 export const toasts = createStore<Toast[]>([]);
@@ -44,4 +24,28 @@ export function useNow(ms: number) {
   const [now, set] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => set(Date.now()), ms); return () => clearInterval(t); }, [ms]);
   return now;
+}
+
+/** Fetches something for a page, keeps the old answer on screen while a newer one loads, and says what went wrong. */
+export function useLoad<T>(path: string | null, every = 0) {
+  const [state, set] = useState<{ path: string | null; data: T | null; error: ApiError | null }>({ path, data: null, error: null });
+  const latest = useRef(path);
+  latest.current = path;
+  const reload = useCallback(async () => {
+    if (!path) return;
+    try {
+      const data = await api<T>("GET", path);
+      if (latest.current === path) set({ path, data, error: null });
+    } catch (err) {
+      if (latest.current === path) set((s) => ({ path, data: s.path === path ? s.data : null, error: err as ApiError }));
+    }
+  }, [path]);
+  useEffect(() => {
+    void reload();
+    if (!every) return;
+    const t = setInterval(() => { if (!document.hidden) void reload(); }, every);
+    return () => clearInterval(t);
+  }, [reload, every]);
+  const mine = state.path === path;
+  return { data: mine ? state.data : null, error: mine ? state.error : null, reload };
 }
