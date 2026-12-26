@@ -28,12 +28,10 @@ export function siteRoutes({ db, auth, matches, limit, send }: Deps) {
         600_000,
         "That's a lot of messages in a few minutes. Try again shortly.",
       );
-      res
-        .status(201)
-        .json({
-          received: true,
-          ...(kind === "demo" ? await requests.send(kind, body(req)) : (await requests.send(kind, body(req)), {})),
-        });
+      res.status(201).json({
+        received: true,
+        ...(kind === "demo" ? await requests.send(kind, body(req)) : (await requests.send(kind, body(req)), {})),
+      });
     });
   }
   r.get(
