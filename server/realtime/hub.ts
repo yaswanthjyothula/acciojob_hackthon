@@ -1,0 +1,250 @@
+import { randomUUID } from "node:crypto";
+import type { WebSocket } from "ws";
+import type { Ball, ServerEvent } from "../../shared/types.ts";
+import type { Db } from "../db.ts";
+import { toBall, type Matches } from "../matches.ts";
+import type { Bus, BusEvent } from "./bus.ts";
+
+interface Client { ws: WebSocket; lastSeq: number; live: boolean; alive: boolean }
+interface Room {
+  clients: Set<Client>;
+  /** The newest balls, oldest first, with no gaps. Most reconnects are served from here. */
+  ring: Ball[];
+  last: number;
+  filling?: Promise<void>;
+  fans: Map<string, { n: number; at: number }>;
+}
+
+const RING = 1000;
+const MAX_BUFFER = 1_000_000;
+
+export interface HubHooks { onBall?(ball: Ball): void; onInnings?(matchId: string, fixture: number, innings: number): void }
+
+/**
+ * Holds the sockets of one server instance. The promise it keeps to each client:
+ * balls arrive in seq order, with none missing and none repeated, replay before live.
+ */
+export class Hub {
+  private rooms = new Map<string, Room>();
+  private opening = new Map<string, Promise<Room>>();
+  private id = randomUUID();
+  private timers: NodeJS.Timeout[] = [];
+  private starting?: Promise<void>;
+  private stopTimer?: NodeJS.Timeout;
+  hooks: HubHooks = {};
+
+  constructor(private db: Db, private matches: Matches, private bus: Bus) {}
+
+  get clientCount() {
+    let n = 0;
+    for (const r of this.rooms.values()) n += r.clients.size;
+    return n;
+  }
+
+  private start() {
+    clearTimeout(this.stopTimer);
+    this.starting ??= (async () => {
+      this.timers = [
+        setInterval(() => void this.reconcile(), 1000),
+        setInterval(() => this.heartbeat(), 25_000),
+        setInterval(() => void this.sharePresence(), 10_000),
+      ];
+      await this.bus.start((e) => this.onEvent(e));
+    })();
+    return this.starting;
+  }
+
+  async stop() {
+    this.timers.forEach(clearInterval);
+    this.timers = [];
+    this.starting = undefined;
+    for (const room of this.rooms.values()) for (const c of room.clients) c.ws.close(1001);
+    this.rooms.clear();
+    await this.bus.stop();
+  }
+
+  private room(matchId: string): Promise<Room> {
+    const ready = this.rooms.get(matchId);
+    if (ready) return Promise.resolve(ready);
+    let opening = this.opening.get(matchId);
+    if (!opening) {
+      opening = (async () => {
+        const m = await this.matches.row(matchId);
+        const ring = await this.matches.ballsAfter(matchId, Math.max(m.fixture_start_seq - 1, m.last_seq - 400));
+        const room: Room = { clients: new Set(), ring, last: ring.at(-1)?.seq ?? m.last_seq, fans: new Map() };
+        this.rooms.set(matchId, room);
+        return room;
+      })().finally(() => this.opening.delete(matchId));
+      this.opening.set(matchId, opening);
+    }
+    return opening;
+  }
+
+  /** since === null means "no replay, just go live". */
+  async join(ws: WebSocket, matchId: string, since: number | null) {
+    const client: Client = { ws, lastSeq: 0, live: false, alive: true };
+    ws.on("pong", () => (client.alive = true));
+    ws.on("message", (data) => {
+      client.alive = true;
+      if (String(data).includes("ping")) this.send(client, JSON.stringify({ type: "pong" } satisfies ServerEvent));
+    });
+    ws.on("error", () => ws.terminate());
+
+    const starting = this.start();
+    const room = await this.room(matchId);
+    room.clients.add(client);
+    ws.on("close", () => {
+      room.clients.delete(client);
+      if (this.clientCount === 0) this.stopTimer = setTimeout(() => this.clientCount === 0 && void this.stop(), 5000);
+    });
+    // Do not wait long for the listener: until it is up, polling covers for it.
+    await Promise.race([starting, new Promise((r) => setTimeout(r, 1500))]);
+
+    const from = since === null ? room.last : await this.matches.replayFrom(matchId, since);
+    client.lastSeq = from;
+    this.send(client, JSON.stringify({ type: "hello", matchId, seq: room.last, replaying: Math.max(0, room.last - from) } satisfies ServerEvent));
+    await this.catchUp(room, matchId, client);
+    void this.sharePresence();
+  }
+
+  /**
+   * Sends everything after client.lastSeq, then flips the client to live. The final
+   * check and the flip happen in one synchronous step, so no ball can slip between them.
+   */
+  private async catchUp(room: Room, matchId: string, client: Client) {
+    client.live = false;
+    while (client.ws.readyState === client.ws.OPEN) {
+      const first = room.ring[0]?.seq ?? Infinity;
+      if (client.lastSeq >= room.last || client.lastSeq + 1 >= first) {
+        for (const ball of room.ring) if (ball.seq > client.lastSeq) this.sendBall(client, ball);
+        if (client.lastSeq >= room.last) {
+          client.live = true;
+          this.send(client, JSON.stringify({ type: "live", seq: client.lastSeq } satisfies ServerEvent));
+          return;
+        }
+      }
+      const page = await this.matches.ballsAfter(matchId, client.lastSeq);
+      for (const ball of page) this.sendBall(client, ball);
+      if (!page.length) client.lastSeq = room.last; // nothing left to replay
+    }
+  }
+
+  private sendBall(client: Client, ball: Ball) {
+    if (ball.seq <= client.lastSeq) return;
+    client.lastSeq = ball.seq;
+    this.send(client, JSON.stringify(ball));
+  }
+
+  private send(client: Client, text: string) {
+    if (client.ws.readyState !== client.ws.OPEN) return;
+    // A phone on a dead network must not eat this server's memory. It will reconnect and replay.
+    if (client.ws.bufferedAmount > MAX_BUFFER) return client.ws.terminate();
+    client.ws.send(text);
+  }
+
+  private broadcast(room: Room, event: ServerEvent) {
+    const text = JSON.stringify(event);
+    for (const c of room.clients) this.send(c, text);
+  }
+
+  onEvent(e: BusEvent) {
+    const room = this.rooms.get(e.m);
+    if (!room) return;
+    switch (e.k) {
+      case "ball": {
+        const ball = toBall(e.b);
+        if (ball.seq === room.last + 1) this.pushBall(room, ball);
+        else if (ball.seq > room.last) void this.fill(e.m, room);
+        break;
+      }
+      case "commentary":
+        for (const item of e.items) {
+          const ball = room.ring.find((b) => b.seq === item.seq);
+          if (ball) Object.assign(ball, { commentary: item.text, commentarySource: "ai" });
+        }
+        this.broadcast(room, { type: "commentary", items: e.items });
+        break;
+      case "chat": this.broadcast(room, { type: "chat", message: e.message }); break;
+      case "over": this.broadcast(room, { type: "over", fixture: e.fixture, innings: e.innings, over: e.over, runs: e.runs, bucket: e.bucket }); break;
+      case "innings":
+        this.broadcast(room, { type: "innings", fixture: e.fixture, innings: e.innings, result: e.result ?? null });
+        this.hooks.onInnings?.(e.m, e.fixture, e.innings);
+        break;
+      case "summary": this.broadcast(room, { type: "summary", fixture: e.fixture, innings: e.innings, summary: e.summary }); break;
+      case "presence": {
+        const before = this.fans(room);
+        room.fans.set(e.from, { n: e.n, at: Date.now() });
+        const now = this.fans(room);
+        if (now !== before || e.hello) this.broadcast(room, { type: "presence", fans: now });
+        break;
+      }
+    }
+  }
+
+  private pushBall(room: Room, ball: Ball) {
+    room.last = ball.seq;
+    room.ring.push(ball);
+    if (room.ring.length > RING) room.ring.splice(0, room.ring.length - RING);
+    const text = JSON.stringify(ball);
+    for (const c of room.clients) {
+      if (!c.live || c.lastSeq !== ball.seq - 1) continue; // still replaying: catchUp will send it
+      c.lastSeq = ball.seq;
+      this.send(c, text);
+    }
+    this.hooks.onBall?.(ball);
+  }
+
+  /** A notification went missing. Read the balls we lack, in order, from the database. */
+  private fill(matchId: string, room: Room) {
+    room.filling ??= (async () => {
+      try {
+        for (;;) {
+          const page = await this.matches.ballsAfter(matchId, room.last);
+          for (const ball of page) if (ball.seq === room.last + 1) this.pushBall(room, ball);
+          if (page.length < 500) return;
+        }
+      } catch (err: any) {
+        console.error("could not fill a gap, will retry:", err.message);
+      } finally {
+        room.filling = undefined;
+      }
+    })();
+    return room.filling;
+  }
+
+  /** Belt and braces: catches lost notifications, and bowls if the simulator has stalled. */
+  private async reconcile() {
+    for (const [id, room] of this.rooms) {
+      if (!room.clients.size) continue;
+      try {
+        const [m] = await this.db.query(
+          "select last_seq, clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late from krikbuzz.matches where id = $1", [id]);
+        if (m && m.last_seq > room.last) await this.fill(id, room);
+        else if (m?.late) await this.db.query("select krikbuzz.tick($1)", [id]);
+      } catch (err: any) {
+        console.error("reconcile failed:", err.message);
+      }
+    }
+  }
+
+  private heartbeat() {
+    for (const room of this.rooms.values()) for (const c of room.clients) {
+      if (!c.alive) { c.ws.terminate(); continue; }
+      c.alive = false;
+      c.ws.ping();
+    }
+  }
+
+  private fans(room: Room) {
+    let n = 0;
+    for (const [from, f] of room.fans) if (Date.now() - f.at < 30_000) n += f.n; else room.fans.delete(from);
+    return n;
+  }
+
+  private async sharePresence() {
+    for (const [m, room] of this.rooms) {
+      if (!room.clients.size) continue;
+      await this.bus.publish({ k: "presence", m, from: this.id, n: room.clients.size, hello: true }).catch(() => {});
+    }
+  }
+}

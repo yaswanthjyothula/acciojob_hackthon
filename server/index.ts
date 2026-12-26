@@ -1,0 +1,43 @@
+import type { Server } from "node:http";
+import { createAdaptorServer } from "@hono/node-server";
+import { WebSocketServer } from "ws";
+import { Commentator } from "./ai/commentary.ts";
+import { askJson, rememberGatewayToken, type Llm } from "./ai/llm.ts";
+import { summarise } from "./ai/summary.ts";
+import { createApp } from "./app.ts";
+import { Auth } from "./auth.ts";
+import type { Db } from "./db.ts";
+import { Matches } from "./matches.ts";
+import { Push } from "./push.ts";
+import type { Bus } from "./realtime/bus.ts";
+import { Hub } from "./realtime/hub.ts";
+
+export function createServer({ db, bus, llm = askJson }: { db: Db; bus: Bus; llm?: Llm }) {
+  const matches = new Matches(db);
+  const hub = new Hub(db, matches, bus);
+  const commentator = new Commentator(db, bus, llm);
+  hub.hooks = {
+    onBall: (ball) => commentator.onBall(ball),
+    onInnings: (m, fixture, innings) => void summarise(db, matches, bus, llm, m, fixture, innings).catch((err) => console.error("summary failed:", err.message)),
+  };
+
+  const app = createApp({ db, matches, bus, llm, auth: new Auth(db), push: new Push(db) });
+  const server = createAdaptorServer({ fetch: app.fetch }) as Server;
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
+
+  server.on("upgrade", (req, socket, head) => {
+    socket.on("error", () => socket.destroy());
+    const url = new URL(req.url ?? "/", "http://localhost");
+    rememberGatewayToken(req.headers["x-vercel-oidc-token"] as string | undefined);
+    if (!["/ws", "/api/ws", "/api/server"].includes(url.pathname.replace(/\/$/, ""))) return void socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+    wss.handleUpgrade(req, socket, head, (ws) => {
+      const raw = url.searchParams.get("since");
+      const since = raw === null || raw === "" ? null : Math.max(0, Math.floor(Number(raw)) || 0);
+      hub.join(ws, url.searchParams.get("matchId") || "demo", since).catch((err) => {
+        console.error("could not join:", err.message);
+        ws.close(err.status === 404 ? 4404 : 1011, err.status === 404 ? "No such match" : "Try again");
+      });
+    });
+  });
+  return { server, hub, app, matches, commentator };
+}
