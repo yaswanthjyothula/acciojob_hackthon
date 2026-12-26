@@ -1,8 +1,8 @@
 import { useMemo, useState, type FormEvent } from "react";
 import "../../styles/utility.css";
+import { calendarFile } from "../../../shared/ical.ts";
 import { DEMO_SIZES, DEMO_USES, demoSlots } from "../../../shared/site.ts";
 import { api, saveFile, type ApiError } from "../../lib/api.ts";
-import { calendarText } from "../../lib/calendar.ts";
 import { formValues, useLoad, useSend, useSession } from "../../lib/hooks.ts";
 import { Bones, Link, timeText } from "../../ui/bits.tsx";
 import { Icon } from "../../ui/icons.tsx";
@@ -15,8 +15,8 @@ const PLAN = [
 ] as const;
 
 function Booked({ slot, email }: { slot: string; email: string }) {
-  const entry = { title: "Krikbuzz Live demo", about: "Half an hour on the scoring desk, with your own teams. Have the names of eleven players a side ready if you can.", at: slot, minutes: 30 };
-  const add = () => saveFile("krikbuzz-demo.ics", new Blob([calendarText(entry)], { type: "text/calendar" }));
+  const entry = { id: `demo-${slot}@${location.host}`, title: "Krikbuzz Live demo", start: slot, minutes: 30, made: Date.now(), about: "Half an hour on the scoring desk, with your own teams. Have the names of eleven players a side ready if you can." };
+  const add = () => saveFile("krikbuzz-demo.ics", new Blob([calendarFile([entry])], { type: "text/calendar" }));
   return (
     <section className="card demo-booked" role="status"><Icon name="check" /><h2>See you on {longDay(slot)} at {timeText(slot)}</h2>
       <p>We'll write to {email} with a link to the video call before then. If the time stops working for you, answer that email.</p>

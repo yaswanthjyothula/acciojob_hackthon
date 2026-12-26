@@ -1,3 +1,4 @@
+import { calendarFile } from "../../shared/ical.ts";
 import type { Snapshot } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
 
@@ -14,19 +15,14 @@ export function scorecardCsv({ innings }: Snapshot) {
   return rows.map((r) => r.map(cell).join(",")).join("\r\n");
 }
 
-const stamp = (d: string | Date) => new Date(d).toISOString().replace(/[-:]|\.\d+/g, "");
-const safe = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\r?\n/g, "\\n");
-/** Lines longer than 75 bytes are folded, as the format asks. */
-const fold = (line: string) => { const out: string[] = []; let now = ""; for (const ch of line) { if (Buffer.byteLength(now + ch) > (out.length ? 74 : 75)) { out.push(now); now = ""; } now += ch; } return [...out, now].join("\r\n "); };
-
+/** Every listed match with a date, for a calendar app that keeps itself up to date. */
 export async function calendar(db: Db, site: string) {
   const rows = await db.query(`select m.id, m.title, m.venue, m.overs, m.starts_at, m.created_at, h.name as home, a.name as away from krikbuzz.matches m
     join krikbuzz.teams h on h.id = m.home_team join krikbuzz.teams a on a.id = m.away_team
     where m.starts_at > now() - interval '30 days' and not m.practice and not m.archived order by m.starts_at limit 200`);
-  const host = new URL(site).host;
-  const events = rows.flatMap((m) => ["BEGIN:VEVENT", `UID:${m.id}@${host}`, `DTSTAMP:${stamp(m.created_at)}`, `DTSTART:${stamp(m.starts_at)}`,
-    // An innings takes about four and a half minutes an over, and there are two.
-    `DTEND:${stamp(new Date(new Date(m.starts_at).getTime() + (m.overs * 9 + 20) * 60_000))}`, `SUMMARY:${safe(m.title)}`, `DESCRIPTION:${safe(`${m.home} v ${m.away}. Follow it live: ${site}/match/${m.id}`)}`,
-    ...(m.venue ? [`LOCATION:${safe(m.venue)}`] : []), `URL:${site}/match/${m.id}`, "END:VEVENT"]);
-  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Krikbuzz Live//Matches//EN", "X-WR-CALNAME:Krikbuzz Live", "REFRESH-INTERVAL;VALUE=DURATION:PT1H", ...events, "END:VCALENDAR", ""].map(fold).join("\r\n");
+  const entries = rows.map((m) => ({
+    id: `${m.id}@${new URL(site).host}`, title: m.title, about: `${m.home} v ${m.away}. Follow it live: ${site}/match/${m.id}`, place: m.venue || undefined, url: `${site}/match/${m.id}`,
+    start: m.starts_at, minutes: m.overs * 9 + 20, made: m.created_at, // an innings takes about four and a half minutes an over, and there are two
+  }));
+  return calendarFile(entries, ["X-WR-CALNAME:Krikbuzz Live", "REFRESH-INTERVAL;VALUE=DURATION:PT1H"]);
 }
