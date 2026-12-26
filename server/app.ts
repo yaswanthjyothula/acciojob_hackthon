@@ -9,9 +9,11 @@ import type { Matches } from "./fan/matches.ts";
 import type { Push } from "./fan/push.ts";
 import { fanRoutes } from "./fan/routes.ts";
 import type { Bus } from "./realtime/bus.ts";
+import type { Send } from "./site/hooks.ts";
+import { siteRoutes } from "./site/routes.ts";
 import { studioRoutes } from "./studio/routes.ts";
 
-export interface Deps { db: Db; matches: Matches; auth: Auth; bus: Bus; push: Push; llm: Llm; limit: Limit }
+export interface Deps { db: Db; matches: Matches; auth: Auth; bus: Bus; push: Push; llm: Llm; limit: Limit; /** How webhooks go out, and how Google and GitHub are asked who someone is. Tests replace both. */ send?: Send; web?: typeof fetch }
 
 /** The whole HTTP API. A route that throws, or whose promise rejects, ends up in `onError`. */
 export function createApp(deps: Deps) {
@@ -29,6 +31,7 @@ export function createApp(deps: Deps) {
   api.use(express.json({ limit: "64kb", type: () => true }));
 
   api.get("/health", (_, res) => void res.json({ status: "ok" }));
+  api.use(siteRoutes(deps));
   api.use(accountRoutes(deps));
   api.use(fanRoutes(deps));
   api.use("/studio", studioRoutes(deps));

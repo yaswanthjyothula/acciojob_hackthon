@@ -1,4 +1,3 @@
-import { timingSafeEqual } from "node:crypto";
 import { Router } from "express";
 import { BUCKETS, type ChatMessage } from "../../shared/types.ts";
 import { answer } from "../ai/ask.ts";
@@ -6,7 +5,7 @@ import { rejected } from "../ai/meter.ts";
 import { caughtBy } from "../ai/moderation.ts";
 import type { Deps } from "../app.ts";
 import { HttpError } from "../core/errors.ts";
-import { bearer, body, clientIp, param, query } from "../core/http.ts";
+import { bearer, body, clientIp, fromDatabase, param, query } from "../core/http.ts";
 
 /** The endpoints every fan uses. Their paths and shapes are fixed by the required contract. */
 export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
@@ -100,10 +99,7 @@ export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
 
   /** Called by the database, not by people, when a wicket falls. */
   r.post("/internal/wicket", async (req, res) => {
-    const [row] = await db.query("select value from krikbuzz.config where key = 'hook_secret'");
-    const given = Buffer.from(req.get("x-hook-secret") ?? "");
-    const want = Buffer.from(row!.value);
-    if (given.length !== want.length || !timingSafeEqual(given, want)) throw new HttpError(404, "There is nothing at this address.");
+    await fromDatabase(db, req);
     const { matchId, seq } = body(req);
     const [ball] = await matches.ballsAfter(String(matchId), Number(seq) - 1, 1);
     res.json({ sent: ball?.isWicket ? await push.wicket(ball) : 0 });

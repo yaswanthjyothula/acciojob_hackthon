@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import type { Request } from "express";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
@@ -9,6 +10,13 @@ export const query = (req: Request, name: string) => (typeof req.query[name] ===
 export const bearer = (req: Request) => req.get("authorization");
 /** Who is asking, for rate limits. Vercel writes x-real-ip itself, so a client can't choose it. */
 export const clientIp = (req: Request) => req.get("x-real-ip") ?? req.get("x-forwarded-for")?.split(",")[0] ?? "local";
+
+/** Refuses anyone but our own database, which sends a secret only the two of them know. */
+export async function fromDatabase(db: Db, req: Request) {
+  const [row] = await db.query("select value from krikbuzz.config where key = 'hook_secret'");
+  const given = Buffer.from(req.get("x-hook-secret") ?? ""), want = Buffer.from(row!.value);
+  if (given.length !== want.length || !timingSafeEqual(given, want)) throw new HttpError(404, "There is nothing at this address.");
+}
 
 export type Limit = (key: string, max: number, ms: number, message: string) => Promise<void>;
 /** Counted in the database, so the limit holds whichever server instance answers. */
