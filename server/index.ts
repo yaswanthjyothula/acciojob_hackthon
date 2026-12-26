@@ -12,8 +12,9 @@ import { Matches } from "./fan/matches.ts";
 import { Push } from "./fan/push.ts";
 import type { Bus } from "./realtime/bus.ts";
 import { Hub } from "./realtime/hub.ts";
+import type { Send } from "./site/hooks.ts";
 
-export function createServer({ db, bus, llm: model = askJson }: { db: Db; bus: Bus; llm?: Llm }) {
+export function createServer({ db, bus, llm: model = askJson, send, web }: { db: Db; bus: Bus; llm?: Llm; send?: Send; web?: typeof fetch }) {
   const llm = metered(db, model);
   const matches = new Matches(db);
   const hub = new Hub(db, matches, bus);
@@ -23,7 +24,7 @@ export function createServer({ db, bus, llm: model = askJson }: { db: Db; bus: B
     onInnings: (m, fixture, innings) => void summarise(db, matches, bus, llm, m, fixture, innings).catch((err) => console.error("summary failed:", err.message)),
   };
 
-  const app = createApp({ db, matches, bus, llm, auth: new Auth(db), push: new Push(db), limit: limiter(db) });
+  const app = createApp({ db, matches, bus, llm, auth: new Auth(db), push: new Push(db), limit: limiter(db), send, web });
   const server = createHttpServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
 

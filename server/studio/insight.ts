@@ -37,6 +37,12 @@ const TABLES: Record<string, Kept> = {
   ai_stats: { label: "AI usage", about: "Calls, failures and rejected lines, counted by the hour.", keep: "14 days", at: "hour", show: { Hour: "hour", Feature: "feature", Calls: "calls", Failed: "failed", Rejected: "rejected" } },
   audit: { label: "Activity log", about: "Who changed what in Studio.", keep: "90 days", at: "at", show: { Who: "user_name", Action: "action", Match: "match_id", Detail: "detail", At: "at" } },
   push_subscriptions: { label: "Wicket alerts", about: "Browsers that asked to be told about wickets. Addresses are never shown.", keep: "Until that match ends", at: "created_at", show: { Match: "match_id", "Turned on": "created_at" } },
+  requests: { label: "Requests", about: "Demo bookings, questions and reports from the public pages. Answer them in the Inbox.", keep: "180 days", at: "at", show: { Kind: "kind", Done: "done", Sent: "at" } },
+  email_choices: { label: "Email choices", about: "Who asked for which emails. No row means no emails.", keep: "Until they change it", at: "at", show: { Product: "product", Changelog: "changelog", Changed: "at" } },
+  api_keys: { label: "API keys", about: "Only a hash of each key is stored, and even that is never shown.", keep: "Until revoked", at: "created_at", show: { "Starts with": "start", Made: "created_at", "Last used": "used_at" } },
+  hooks: { label: "Connections", about: "Where events are sent. Addresses and secrets are never shown.", keep: "Until disconnected", at: "created_at", show: { Kind: "kind", Match: "match_id", Events: "array_to_string(events, ', ')", Made: "created_at" } },
+  deliveries: { label: "Deliveries", about: "Each event sent to another app, and what came back.", keep: "14 days", at: "at", show: { Event: "event", Match: "match_id", State: "state", Tries: "tries", Answer: "code", At: "at" } },
+  checks: { label: "Status checks", about: "One row every five minutes. The status page is drawn from these.", keep: "90 days", at: "at", show: { At: "at", "Web ms": "web_ms", "API ms": "api_ms", "Database ms": "db_ms", Feed: "feed", Webhooks: "hooks" } },
   presence: { label: "Who is watching", about: "Open connections on each server, refreshed every 10 seconds.", keep: "1 hour", at: "at", show: { Match: "match_id", Fans: "fans", At: "at" } },
 };
 
@@ -100,7 +106,7 @@ export class Insight {
         from krikbuzz.ai_stats where hour > now() - interval '24 hours' group by feature order by feature`),
       this.db.query(`select id, at, match_id as "matchId", question, answer, refused, source, ms from krikbuzz.ask_log order by id desc limit 30`),
     ]);
-    return { store: store().store, bus: process.env.REDIS_URL ? "Redis pub/sub" : "Postgres LISTEN/NOTIFY", instances: watching.instances, watching: watching.fans, beat: beat as Health["beat"],
+    return { store: store().store, bus: process.env.REDIS_URL ? "Redis pub/sub" : "Postgres", instances: watching.instances, watching: watching.fans, beat: beat as Health["beat"],
       ai: { providers: providersReady(), features: features as Health["ai"]["features"] }, questions: questions as Health["questions"] };
   }
 }

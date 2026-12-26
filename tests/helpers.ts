@@ -8,6 +8,7 @@ import type { Db } from "../server/core/db.ts";
 import { createServer } from "../server/index.ts";
 import { openLocalDb } from "../server/core/local-db.ts";
 import { LiteBus } from "../server/realtime/lite-bus.ts";
+import type { Send } from "../server/site/hooks.ts";
 import type { Desk } from "../shared/desk.ts";
 import { TEMPLATE } from "./setup.ts";
 
@@ -26,9 +27,9 @@ export const bowl = async (db: Db, n = 1) => {
 
 export const noLlm: Llm = async () => null;
 
-export async function startServer(lite: PGlite, db: Db, llm: Llm = noLlm) {
+export async function startServer(lite: PGlite, db: Db, llm: Llm = noLlm, outside: { send?: Send; web?: typeof fetch } = {}) {
   const bus = new LiteBus(lite, db);
-  const s = createServer({ db, bus, llm });
+  const s = createServer({ db, bus, llm, ...outside });
   await new Promise<void>((r) => s.server.listen(0, "127.0.0.1", r));
   const { port } = s.server.address() as AddressInfo;
   return { ...s, bus, url: `http://127.0.0.1:${port}`, ws: `ws://127.0.0.1:${port}/ws`,

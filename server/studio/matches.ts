@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { Desk } from "../../shared/desk.ts";
 import type { DeskReply, ScoreReply, StudioMatch } from "../../shared/studio.ts";
 import type { User } from "../../shared/types.ts";
@@ -65,6 +65,19 @@ export class StudioMatches {
       select $1, team_id, id, n, role = 'wk' and row_number() over (partition by team_id, role order by n) = 1
       from (select p.*, row_number() over (partition by p.team_id order by p.bat_order, p.id)::int as n from krikbuzz.players p where p.active and p.team_id in ($2, $3)) x where n <= ${SIDE}`, [id, body.home, body.away]);
     await audit(this.db, user, "create", id, practice ? "Started a practice match" : `Created ${title}`);
+    return { id };
+  }
+
+  /** One press from nothing to a match in play: sides picked, toss done, openers in. */
+  async practice(user: User, body: any): Promise<{ id: string }> {
+    const home = body.home ?? "hyd", away = body.away ?? "mum";
+    const { id } = await this.create(user, { practice: true, home, away, overs: body.overs ?? 5 });
+    const desk = await this.read(id, 0), bats = desk.squads[home]!, bowler = desk.squads[away]!.find((p) => p.role === "bowl") ?? desk.squads[away]!.at(-1)!;
+    const { reply } = await this.score(user, id, { actions: [
+      { id: randomUUID(), after: 0, kind: "toss", winner: home, choice: "bat" },
+      { id: randomUUID(), after: 0, kind: "start", striker: bats[0]!.id, nonStriker: bats[1]!.id, bowler: bowler.id },
+    ] });
+    if (reply.error) throw new HttpError(409, reply.error);
     return { id };
   }
 

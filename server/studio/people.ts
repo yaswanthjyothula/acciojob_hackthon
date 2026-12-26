@@ -55,7 +55,7 @@ export class People {
   async resetLink(user: User, id: string) {
     const t = await this.target(id), token = await this.auth.resetToken(t.id);
     await audit(this.db, user, "reset", null, `Made a password link for ${t.name}`);
-    return { path: `/reset#${token}` };
+    return { path: `/reset-password#${token}` };
   }
 
   async chat(matchId: string | null): Promise<{ messages: StudioMessage[]; blocked: BlockedMessage[] }> {

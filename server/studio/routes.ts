@@ -19,6 +19,7 @@ export function studioRoutes({ db, auth, bus, limit }: Deps) {
     if (!user.studio) throw new HttpError(403, "Studio is for scorers and admins.");
     res.json(await run(user, req));
   };
+  const anyone = (run: Handler): RequestHandler => async (req, res) => void res.json(await run(await auth.require(bearer(req)), req));
   const admin = (run: Handler): RequestHandler => async (req, res) => void res.json(await run(await auth.require(bearer(req), "admin"), req));
   const owner = (run: Handler): RequestHandler => async (req, res) => void res.json(await run(await auth.require(bearer(req), "owner"), req));
   const number = (v: string | undefined, or: number) => (Number.isSafeInteger(Number(v)) && Number(v) >= 0 && v ? Number(v) : or);
@@ -27,7 +28,9 @@ export function studioRoutes({ db, auth, bus, limit }: Deps) {
   r.get("/activity", scorer(async (u, req) => ({ activity: await insight.activity(u, number(query(req, "before"), Number.MAX_SAFE_INTEGER), query(req, "match") ?? null) })));
 
   r.get("/matches", scorer(async (u, req) => ({ matches: await matches.list(u, { archived: query(req, "archived") === "1" }) })));
-  r.post("/matches", scorer((u, req) => matches.create(u, body(req))));
+  // Any account may start a practice match, and then has a desk of its own. Real matches need an admin.
+  r.post("/matches", anyone((u, req) => matches.create(u, body(req))));
+  r.post("/practice", async (req, res) => void res.status(201).json(await matches.practice(await auth.require(bearer(req)), body(req))));
   r.get("/matches/:id", scorer((u, req) => matches.desk(u, param(req))));
   r.patch("/matches/:id", scorer((u, req) => matches.edit(u, param(req), body(req))));
   r.post("/matches/:id/restore", scorer((u, req) => matches.restore(u, param(req))));
