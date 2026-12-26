@@ -43,7 +43,7 @@ img, svg, canvas { display: block; max-width: 100%; }
 .mark.six { background: var(--ink); color: #fff; } .mark.wicket { background: var(--pink); color: var(--ink); } .mark.extra { border-radius: 8px; font-size: .86rem; }
 .mark.empty { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-2); opacity: .5; }
 .dark .mark.dot, .dark .mark.empty { box-shadow: inset 0 0 0 1.5px #ffffff80; color: #fff; } .dark .mark.six { background: #fff; color: var(--ink); }
-.strip { display: flex; flex-wrap: wrap; gap: 6px; } .strip li { animation: land .34s var(--ease) backwards; } .strip li:not(:last-of-type) { animation: none; }
+.strip { display: flex; flex-wrap: wrap; gap: 6px; } .strip .is-new { animation: land .34s var(--ease) backwards; }
 @keyframes land { from { transform: translateY(-14px) scale(.6); opacity: 0; } }
 
 .crest { display: inline-grid; place-items: center; flex: none; width: 40px; height: 44px; font: 800 .8rem/1 var(--display); font-stretch: 78%; clip-path: path("M0 5C0 2 2 0 5 0h30c3 0 5 2 5 5v21c0 9-9 14-20 18C9 40 0 35 0 26Z"); }

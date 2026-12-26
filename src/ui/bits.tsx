@@ -30,7 +30,7 @@ export function OverStrip({ balls }: { balls: InOver[] }) {
   const legal = over.filter((b) => b.legal).length;
   return (
     <ol className="strip" aria-label={last ? `Over ${last.over} so far` : "This over"}>
-      {over.map((b) => <li key={b.seq}><Mark ball={b} /></li>)}
+      {over.map((b) => <li key={b.seq} className={b === last ? "is-new" : undefined}><Mark ball={b} /></li>)}
       {Array.from({ length: last?.overDone ? 0 : Math.max(0, 6 - legal) }, (_, i) => <li key={`e${i}`} aria-hidden="true"><span className="mark empty" /></li>)}
     </ol>
   );
