@@ -222,7 +222,7 @@ export class Auth {
     const password = this.password(body?.password);
     const claim = await jwtVerify(String(body?.token ?? ""), await this.key(), { algorithms: ["HS256"], audience: "reset" }).then((r) => r.payload, () => null);
     const [row] = claim ? await this.db.query("select password_hash from krikbuzz.users where id = $1", [claim.sub]) : [];
-    if (!row || fingerprint(row.password_hash) !== claim!.fp) throw new HttpError(400, "That link has expired or was already used. Ask for a new one.");
+    if (!row || fingerprint(row.password_hash) !== claim!.fp) throw new HttpError(400, "That link has expired or was already used.");
     return this.setPassword(claim!.sub!, password);
   }
 }
