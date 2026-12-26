@@ -88,7 +88,7 @@ Every address below starts with `/api`. Send the token as `Authorization: Bearer
 
 **In the product.** A small model writes commentary and helps moderate chat. A larger one picks lookups for "Ask the match" and words the innings summary. Models are never asked to calculate, and code checks their output: see [How the AI is kept honest](ARCHITECTURE.md#how-the-ai-is-kept-honest).
 
-**In building it.** This project was built with Claude Code (Claude Opus). I set the goal, the stack, the design direction and the features. Claude proposed the architecture and wrote most of the code, tests and docs, which I reviewed. Commits made with it carry a `Co-Authored-By` line.
+**In building it.** This project was built with Claude Code (Claude Opus). I chose the stack, the 3D landing page and the features to build. Claude proposed the architecture and wrote the code, tests and docs. Commits made with it carry a `Co-Authored-By` line.
 
 Things that went wrong on the way, and what caught them:
 
