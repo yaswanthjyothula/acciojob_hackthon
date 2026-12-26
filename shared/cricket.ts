@@ -1,5 +1,11 @@
 import type { Ball, BatterRow, BowlerRow, Bucket, Score } from "./types.ts";
 
+/** Drops every ball that was taken back, along with the rows that took them back. */
+export function standing(balls: Ball[]): Ball[] {
+  const gone = new Set(balls.filter((b) => b.type === "undo").map((b) => b.undoes));
+  return gone.size || balls.some((b) => b.type === "undo") ? balls.filter((b) => b.type === "ball" && !gone.has(b.seq)) : balls;
+}
+
 export const oversText = (legal: number) => `${Math.floor(legal / 6)}.${legal % 6}`;
 export const runRate = (runs: number, legal: number) => (legal ? Math.round((runs * 600) / legal) / 100 : 0);
 export const bucketOf = (runs: number): Bucket => (runs <= 5 ? "0-5" : runs <= 10 ? "6-10" : "11+");
@@ -53,7 +59,7 @@ export function tally(balls: Ball[]): Tally {
     const bat = batter(b.batter.id, b.batter.name);
     batter(b.nonStriker.id, b.nonStriker.name);
     let bowl = bowls.get(b.bowler.id);
-    if (!bowl) bowls.set(b.bowler.id, (bowl = { id: b.bowler.id, name: b.bowler.name, overs: "0.0", legalBalls: 0, runs: 0, wickets: 0, wides: 0, noBalls: 0, economy: 0 }));
+    if (!bowl) bowls.set(b.bowler.id, (bowl = { id: b.bowler.id, name: b.bowler.name, overs: "0.0", legalBalls: 0, runs: 0, wickets: 0, wides: 0, noBalls: 0, maidens: 0, economy: 0 }));
     t.runs += b.runs;
     t.extras += b.extras;
     t.legalBalls += Number(b.legal);
@@ -62,12 +68,12 @@ export function tally(balls: Ball[]): Tally {
     if (b.runsBat === 4) bat.fours++;
     if (b.runsBat === 6) bat.sixes++;
     bowl.legalBalls += Number(b.legal);
-    if (b.extraType !== "bye" && b.extraType !== "legbye") bowl.runs += b.runs;
+    bowl.runs += b.runsBat + (b.extraType === "wide" ? b.extras : Number(b.extraType === "noball"));
     if (b.extraType === "wide") bowl.wides++;
     if (b.extraType === "noball") bowl.noBalls++;
     if (b.isWicket) {
       t.wickets++;
-      bat.out = b.wicketKind;
+      batter(b.out!.id, b.out!.name).out = b.wicketKind;
       if (b.wicketKind !== "run out") bowl.wickets++;
     }
   }
