@@ -27,7 +27,7 @@ export function autoCommentary(b: Facts): string {
     switch (b.wicketKind) {
       case "caught": return pick(`In the air, and ${b.fielder} takes it! ${gone}`, `${bowl} draws the mistake and ${b.fielder} holds on. ${gone}`);
       case "bowled": return pick(`Through the gate! ${bowl} hits the stumps. ${gone}`, `Timber! ${bowl} beats the bat completely. ${gone}`);
-      case "lbw": return `Trapped in front! ${bowl} gets the finger. ${gone}`;
+      case "lbw": return `Trapped in front! ${bowl} wins the lbw. ${gone}`;
       case "stumped": return `Out of the crease and ${b.fielder} whips off the bails. ${gone}`;
       default: return `Mix-up in the middle and ${b.fielder} finishes it. Run out! ${gone}`;
     }
