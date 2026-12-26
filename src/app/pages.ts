@@ -26,6 +26,7 @@ export const PAGES: PageInfo[] = [
   { path: "/subprocessors", title: `Subprocessors | ${NAME}`, about: "The companies that process data for us, what they do and where." },
   { path: "/signup", title: `Sign up | ${NAME}`, about: "Create a free account to predict overs, chat and score matches." },
   { path: "/login", title: `Log in | ${NAME}`, about: "Log in to your Krikbuzz Live account." },
+  { path: "/me", title: `Your account | ${NAME}`, about: "Your points, the overs you called, and your settings.", hidden: true },
   { path: "/reset-password", title: `Reset your password | ${NAME}`, about: "Choose a new password.", hidden: true },
   { path: "/demo", title: `Book a demo | ${NAME}`, about: "See the scoring desk run a match with your own teams, in half an hour." },
   { path: "/support", title: `Support | ${NAME}`, about: "Answers to common questions, and a form that reaches a person." },
