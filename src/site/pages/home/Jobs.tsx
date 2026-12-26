@@ -28,8 +28,8 @@ function Watch({ live }: { live: LiveState }) {
   );
 }
 function Call({ live }: { live: LiveState }) {
-  const { mine, load } = usePredictions(live),
-    { data } = useLoad<{ leaderboard: LeaderRow[] }>("/matches/demo/leaderboard", 15_000);
+  const { mine, load } = usePredictions(live);
+  const { data } = useLoad<{ leaderboard: LeaderRow[] }>("/matches/demo/leaderboard", 15_000);
   return (
     <>
       <PredictBox live={live} mine={mine} reload={load} />

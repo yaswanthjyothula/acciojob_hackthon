@@ -20,8 +20,8 @@ const FILTERS = { all: "Every ball", big: "Fours and sixes", out: "Wickets" } as
 function byOver(balls: Ball[]) {
   const out: Over[] = [];
   for (let i = balls.length - 1; i >= 0; i--) {
-    const b = balls[i]!,
-      key = `${b.innings}-${b.over}`;
+    const b = balls[i]!;
+    const key = `${b.innings}-${b.over}`;
     let o = out.at(-1);
     if (o?.key !== key)
       out.push(
@@ -44,8 +44,8 @@ function byOver(balls: Ball[]) {
 }
 
 export function Commentary({ live }: { live: LiveState }) {
-  const [filter, setFilter] = useState<keyof typeof FILTERS>("all"),
-    [shown, setShown] = useState(4);
+  const [filter, setFilter] = useState<keyof typeof FILTERS>("all");
+  const [shown, setShown] = useState(4);
   const overs = useMemo(() => byOver(live.balls), [live.balls]);
   const picked =
     filter === "all" ? null : live.balls.filter((b) => (filter === "out" ? b.isWicket : b.runsBat >= 4)).reverse();

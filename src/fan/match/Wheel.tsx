@@ -2,17 +2,18 @@ import type { Ball } from "../../../shared/types.ts";
 
 /** Where a batter's runs went, seen from above. The striker is near the bottom, facing up. Only recorded shots are drawn. */
 export function Wheel({ balls }: { balls: Ball[] }) {
-  const shots = balls.filter((b) => b.runsBat && b.shot.angle !== null),
-    x0 = 100,
-    y0 = 110,
-    R = 92;
+  const shots = balls.filter((b) => b.runsBat && b.shot.angle !== null);
+  const x0 = 100;
+  const y0 = 110;
+  const R = 92;
   const end = (b: Ball) => {
-    const a = (b.shot.angle! * Math.PI) / 180,
-      dx = Math.sin(a),
-      dy = -Math.cos(a),
-      h = (y0 - 100) * dy,
-      rope = -h + Math.sqrt(h * h + R * R - (y0 - 100) ** 2),
-      d = b.runsBat === 6 ? rope + 6 : b.runsBat === 4 ? rope : Math.min(rope - 4, ((b.shot.distance ?? 24) / 70) * R);
+    const a = (b.shot.angle! * Math.PI) / 180;
+    const dx = Math.sin(a);
+    const dy = -Math.cos(a);
+    const h = (y0 - 100) * dy;
+    const rope = -h + Math.sqrt(h * h + R * R - (y0 - 100) ** 2);
+    const d =
+      b.runsBat === 6 ? rope + 6 : b.runsBat === 4 ? rope : Math.min(rope - 4, ((b.shot.distance ?? 24) / 70) * R);
     return [x0 + dx * d, y0 + dy * d] as const;
   };
   const count = (n: number) => shots.filter((b) => (n === 1 ? b.runsBat < 4 : b.runsBat === n)).length;

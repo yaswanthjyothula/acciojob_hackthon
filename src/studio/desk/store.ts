@@ -67,8 +67,8 @@ export function rebase(base: Desk, lost: Action[], id: () => string): Action[] {
 }
 export function describe(d: Desk, a: Action): string {
   if (a.kind === "ball") {
-    const o = a.ball,
-      runs = (o.bat ?? 0) + (o.extras ?? 0);
+    const o = a.ball;
+    const runs = (o.bat ?? 0) + (o.extras ?? 0);
     return ballWords({ isWicket: !!o.wicket, wicketKind: o.wicket ?? null, extraType: o.extra ?? null, runs });
   }
   return a.kind === "bowler"
@@ -290,8 +290,8 @@ export class DeskStore {
           this.retry = setTimeout(() => void this.flush(), Math.min(15_000, 1000 * 2 ** this.tries++));
           return;
         }
-        const done: string[] = x.data.done ?? [],
-          lost = this.queue.filter((a) => !done.includes(a.id));
+        const done: string[] = x.data.done ?? [];
+        const lost = this.queue.filter((a) => !done.includes(a.id));
         if (x.data.desk) this.base = withHistory(this.base!, x.data.desk);
         this.queue = [];
         this.set({ link: "saved", refused: { reason: x.message, stale: x.code === "stale", lost } });

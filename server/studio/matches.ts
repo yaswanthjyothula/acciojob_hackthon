@@ -97,12 +97,12 @@ export class StudioMatches {
 
   /** One press from nothing to a match in play: sides picked, toss done, openers in. */
   async practice(user: User, body: any): Promise<{ id: string }> {
-    const home = body.home ?? "hyd",
-      away = body.away ?? "mum";
+    const home = body.home ?? "hyd";
+    const away = body.away ?? "mum";
     const { id } = await this.create(user, { practice: true, home, away, overs: body.overs ?? 5 });
-    const desk = await this.read(id, 0),
-      bats = desk.squads[home]!,
-      bowler = desk.squads[away]!.find((p) => p.role === "bowl") ?? desk.squads[away]!.at(-1)!;
+    const desk = await this.read(id, 0);
+    const bats = desk.squads[home]!;
+    const bowler = desk.squads[away]!.find((p) => p.role === "bowl") ?? desk.squads[away]!.at(-1)!;
     const { reply } = await this.score(user, id, {
       actions: [
         { id: randomUUID(), after: 0, kind: "toss", winner: home, choice: "bat" },

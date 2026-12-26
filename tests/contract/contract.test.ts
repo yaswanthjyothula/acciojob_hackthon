@@ -6,10 +6,10 @@ import { bowl, Fan, freshDb, http, startServer } from "../helpers.ts";
 /** One test per line of the "Required contract" and each mandatory rule in the brief. */
 describe("required contract", () => {
   let lite: PGlite, db: Db, s: Awaited<ReturnType<typeof startServer>>;
-  let call: ReturnType<typeof http>,
-    fan: string,
-    admin: string,
-    n = 0;
+  let call: ReturnType<typeof http>;
+  let fan: string;
+  let admin: string;
+  let n = 0;
   const newFan = async () =>
     (await call("POST", "/api/auth/signup", { email: `fan${++n}@test.dev`, password: "test-pass-1", name: `Fan ${n}` }))
       .body.token as string;

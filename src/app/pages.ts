@@ -9,7 +9,8 @@ export interface PageInfo {
   path: string;
   title: string;
   about: string;
-  /** Kept out of the sitemap. */ hidden?: boolean;
+  /** Kept out of the sitemap. */
+  hidden?: boolean;
 }
 
 const NAME = "Krikbuzz Live";

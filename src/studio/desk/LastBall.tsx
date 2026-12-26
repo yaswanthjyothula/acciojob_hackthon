@@ -6,8 +6,8 @@ import { Mark } from "../../ui/bits.tsx";
 import type { Detail } from "./store.ts";
 
 /** Where the striker stands on the map, in metres from the middle of the ground. The bowler runs in from the top. */
-const STRIKER = 10,
-  ROPE = 68;
+const STRIKER = 10;
+const ROPE = 68;
 export const AREAS: [string, number][] = [
   ["Straight", 0],
   ["Mid-off", 45],
@@ -37,15 +37,15 @@ export function Field({
   disabled?: boolean;
 }) {
   const at = (e: PointerEvent<SVGSVGElement>) => {
-    const box = e.currentTarget.getBoundingClientRect(),
-      x = ((e.clientX - box.left) / box.width - 0.5) * 176,
-      y = ((e.clientY - box.top) / box.height - 0.5) * 176 - STRIKER;
+    const box = e.currentTarget.getBoundingClientRect();
+    const x = ((e.clientX - box.left) / box.width - 0.5) * 176;
+    const y = ((e.clientY - box.top) / box.height - 0.5) * 176 - STRIKER;
     onPick(Math.round((Math.atan2(x, -y) * 180) / Math.PI + 360) % 360, Math.min(150, Math.round(Math.hypot(x, y))));
   };
-  const rad = ((angle ?? 0) * Math.PI) / 180,
-    far = distance ?? 60,
-    x = Math.sin(rad) * far,
-    y = STRIKER - Math.cos(rad) * far;
+  const rad = ((angle ?? 0) * Math.PI) / 180;
+  const far = distance ?? 60;
+  const x = Math.sin(rad) * far;
+  const y = STRIKER - Math.cos(rad) * far;
   return (
     <div className="field-map">
       <svg viewBox="-88 -88 176 176" aria-hidden="true" onPointerDown={disabled ? undefined : at}>

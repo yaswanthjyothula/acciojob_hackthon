@@ -61,8 +61,8 @@ export function listen(on: { words(text: string): void; done(text: string): void
   r.lang = "en-IN";
   r.interimResults = true;
   r.maxAlternatives = 1;
-  let text = "",
-    failed = false;
+  let text = "";
+  let failed = false;
   r.onresult = (e: any) => {
     text = [...e.results].map((x: any) => x[0].transcript).join("");
     on.words(text);

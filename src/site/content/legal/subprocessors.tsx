@@ -17,8 +17,8 @@ const AI: Record<string, { name: string; href: string }> = {
 
 /** The AI providers come from the server, so the table can't name one that isn't in use. */
 function Providers() {
-  const { data } = useLoad<SiteFacts>("/site/facts"),
-    ai = (data?.ai ?? []).flatMap((id) => AI[id] ?? []);
+  const { data } = useLoad<SiteFacts>("/site/facts");
+  const ai = (data?.ai ?? []).flatMap((id) => AI[id] ?? []);
   return (
     <Table
       head={["Company", "What it does for us", "What it handles", "Where"]}

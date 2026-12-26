@@ -23,9 +23,9 @@ const VIEWS: [View, string][] = [
 
 /** The 3D ground with the last ball in it, the views of it, and the cheer button. */
 export function Replay({ live, id }: { live: LiveState; id: string }) {
-  const ground = useRef<GroundHandle>(null),
-    [view, setView] = useState<View>("broadcast"),
-    b = live.latest;
+  const ground = useRef<GroundHandle>(null);
+  const [view, setView] = useState<View>("broadcast");
+  const b = live.latest;
   const shots = useMemo(
     () => (view === "top" ? live.balls.filter((x) => x.innings === b?.innings) : undefined),
     [view, live.balls, b?.innings],
@@ -75,9 +75,9 @@ export function Replay({ live, id }: { live: LiveState; id: string }) {
 }
 
 function Tools({ id, m }: { id: string; m: MatchInfo }) {
-  const [alerts, setAlerts] = useState(false),
-    install = useStore(installPrompt),
-    session = useSession();
+  const [alerts, setAlerts] = useState(false);
+  const install = useStore(installPrompt);
+  const session = useSession();
   useEffect(() => setAlerts(false), [m.fixture]);
   async function toggle() {
     try {
@@ -188,11 +188,11 @@ function State({ live }: { live: LiveState }) {
 
 /** The top of the match centre: who, how many, what is needed, and the ground. It wears the batting side's colour. */
 export function Scoreboard({ live, id, ground }: { live: LiveState; id: string; ground: boolean }) {
-  const m = live.match!,
-    b = live.latest?.innings === m.innings ? live.latest : null,
-    card = live.innings.find((c) => c.innings === m.innings);
-  const crease = card?.batters.filter((x) => !x.out && (x.id === b?.batter.id || x.id === b?.nonStriker.id)) ?? [],
-    bowler = card?.bowlers.find((x) => x.id === b?.bowler.id);
+  const m = live.match!;
+  const b = live.latest?.innings === m.innings ? live.latest : null;
+  const card = live.innings.find((c) => c.innings === m.innings);
+  const crease = card?.batters.filter((x) => !x.out && (x.id === b?.batter.id || x.id === b?.nonStriker.id)) ?? [];
+  const bowler = card?.bowlers.find((x) => x.id === b?.bowler.id);
   return (
     <header className={`sb on-kit ${ground ? "" : "is-short"}`}>
       <div className="sb-bar">
@@ -265,9 +265,9 @@ export function Scoreboard({ live, id, ground }: { live: LiveState; id: string; 
 
 /** The same score in one line, once the big one has scrolled away. */
 export function SlimScore({ live }: { live: LiveState }) {
-  const m = live.match!,
-    end = useRef<HTMLDivElement>(null),
-    [show, setShow] = useState(false);
+  const m = live.match!;
+  const end = useRef<HTMLDivElement>(null);
+  const [show, setShow] = useState(false);
   useEffect(() => {
     const watch = new IntersectionObserver(([e]) => setShow(!!e && !e.isIntersecting && e.boundingClientRect.top < 0));
     watch.observe(end.current!);

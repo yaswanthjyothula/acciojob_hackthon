@@ -11,10 +11,10 @@ import { Status } from "./status.ts";
 
 /** What the public pages call, the files other apps read, and Studio's Inbox and Connections. */
 export function siteRoutes({ db, auth, matches, limit, send }: Deps) {
-  const requests = new Requests(db, auth),
-    status = new Status(db),
-    keys = new Keys(db),
-    hooks = new Hooks(db, matches, send);
+  const requests = new Requests(db, auth);
+  const status = new Status(db);
+  const keys = new Keys(db);
+  const hooks = new Hooks(db, matches, send);
   const r = Router();
 
   r.get("/site/facts", async (_, res) => void res.json(await status.facts()));
@@ -28,10 +28,8 @@ export function siteRoutes({ db, auth, matches, limit, send }: Deps) {
         600_000,
         "That's a lot of messages in a few minutes. Try again shortly.",
       );
-      res.status(201).json({
-        received: true,
-        ...(kind === "demo" ? await requests.send(kind, body(req)) : (await requests.send(kind, body(req)), {})),
-      });
+      const saved = await requests.send(kind, body(req));
+      res.status(201).json({ received: true, ...(kind === "demo" && saved) }); // a demo gets its booked time back
     });
   }
   r.get(

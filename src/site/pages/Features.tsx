@@ -26,8 +26,8 @@ import { Tape } from "../previews/Tape.tsx";
 const TryPad = lazy(() => import("./home/TryPad.tsx"));
 
 function Preview({ id, live }: { id: Feature["id"]; live: LiveState }) {
-  const { mine, load } = usePredictions(live),
-    at = live.latest?.innings;
+  const { mine, load } = usePredictions(live);
+  const at = live.latest?.innings;
   const views: Record<Feature["id"], () => ReactNode> = {
     tape: () => <Tape live={live} />,
     notice: () => <Notice live={live} />,
@@ -96,9 +96,9 @@ function Preview({ id, live }: { id: Feature["id"]; live: LiveState }) {
 
 /** One job after another, and in each one the words and a working piece of the product take turns on the left. */
 export default function Features() {
-  const live = useLive("demo"),
-    here = useReading(JOBS.map((j) => j.id)),
-    bar = useRef<HTMLUListElement>(null);
+  const live = useLive("demo");
+  const here = useReading(JOBS.map((j) => j.id));
+  const bar = useRef<HTMLUListElement>(null);
   // On a phone the names don't all fit, so the current one is kept in sight.
   useEffect(() => {
     const now = bar.current?.querySelector<HTMLElement>("[aria-current]");

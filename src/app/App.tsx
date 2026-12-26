@@ -11,7 +11,8 @@ interface Route {
   at: RegExp;
   load: Load;
   View: ComponentType<any>;
-  /** Whether the page sits between the shared Navbar and Footer. */ site: boolean;
+  /** Whether the page sits between the shared Navbar and Footer. */
+  site: boolean;
   props(m: RegExpMatchArray, path: string): object;
 }
 const route = (at: RegExp, load: Load, site = true, props: Route["props"] = () => ({})): Route => ({
@@ -86,9 +87,9 @@ class Safe extends Component<{ children: ReactNode }, { broken: boolean }> {
 }
 
 export function App() {
-  const path = usePath(),
-    { clean, to } = find(path),
-    { View } = to;
+  const path = usePath();
+  const { clean, to } = find(path);
+  const { View } = to;
   useEffect(() => void refreshSession(), []);
   useEffect(() => {
     const page = pageInfo(clean);

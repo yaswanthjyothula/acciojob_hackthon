@@ -18,9 +18,9 @@ export function Headline({
   as?: "h1" | "h2";
   onTouch?(): void;
 }) {
-  const box = useRef<HTMLHeadingElement>(null),
-    calm = useCalm(),
-    [wave, setWave] = useState({ n: 0, from: 0 });
+  const box = useRef<HTMLHeadingElement>(null);
+  const calm = useCalm();
+  const [wave, setWave] = useState({ n: 0, from: 0 });
   const text = lines.join(" ");
 
   useLayoutEffect(() => {
@@ -28,8 +28,8 @@ export function Headline({
     const fit = () => {
       const width = el.clientWidth;
       for (const line of el.children as Iterable<HTMLElement>) {
-        let lo = 50,
-          hi = 150;
+        let lo = 50;
+        let hi = 150;
         for (let i = 0; i < 8; i++) {
           const mid = (lo + hi) / 2;
           line.style.fontStretch = `${mid}%`;

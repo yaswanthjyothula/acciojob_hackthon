@@ -63,12 +63,12 @@ function Roster({ text, onText, list }: { text: string; onText(t: string): void;
 }
 
 function TeamForm({ team, onDone }: { team?: StudioTeam; onDone(id: string): void }) {
-  const [name, setName] = useState(team?.name ?? ""),
-    [short, setShort] = useState(team?.short ?? ""),
-    [colour, setColour] = useState(team?.colour ?? COLOURS[4]!);
-  const [text, setText] = useState(""),
-    [busy, setBusy] = useState(false),
-    [touched, setTouched] = useState(!!team);
+  const [name, setName] = useState(team?.name ?? "");
+  const [short, setShort] = useState(team?.short ?? "");
+  const [colour, setColour] = useState(team?.colour ?? COLOURS[4]!);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [touched, setTouched] = useState(!!team);
   const list = useMemo(() => parseRoster(text), [text]);
   const guess = (n: string) => {
     const w = n.trim().split(/\s+/).filter(Boolean);
@@ -165,8 +165,8 @@ function TeamForm({ team, onDone }: { team?: StudioTeam; onDone(id: string): voi
 }
 
 export default function Teams({ id }: { id?: string }) {
-  const s = useSession()!,
-    { data, error, reload } = useLoad<{ teams: StudioTeam[] }>("/studio/teams");
+  const s = useSession()!;
+  const { data, error, reload } = useLoad<{ teams: StudioTeam[] }>("/studio/teams");
   if (error && !data) return <Trouble message={error.message} again={reload} />;
   if (id === "new")
     return (
@@ -217,9 +217,9 @@ export default function Teams({ id }: { id?: string }) {
 }
 
 function Team({ team, reload }: { team: StudioTeam; reload(): void }) {
-  const [open, setOpen] = useState<"edit" | "add" | StudioPlayer | null>(null),
-    [text, setText] = useState(""),
-    list = useMemo(() => parseRoster(text), [text]);
+  const [open, setOpen] = useState<"edit" | "add" | StudioPlayer | null>(null);
+  const [text, setText] = useState("");
+  const list = useMemo(() => parseRoster(text), [text]);
   const run = async (what: () => Promise<unknown>, said: string) => {
     try {
       await what();
@@ -232,8 +232,8 @@ function Team({ team, reload }: { team: StudioTeam; reload(): void }) {
     }
   };
   const move = (i: number, by: number) => {
-    const ids = team.players.map((p) => p.id),
-      j = i + by;
+    const ids = team.players.map((p) => p.id);
+    const j = i + by;
     [ids[i], ids[j]] = [ids[j]!, ids[i]!];
     void run(() => api("PUT", `/studio/teams/${team.id}/order`, { players: ids }), "Batting order saved.");
   };

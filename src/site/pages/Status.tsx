@@ -4,8 +4,8 @@ import { useLoad, useNow } from "../../lib/hooks.ts";
 import { agoText, Bones, dateText, Link, whenText } from "../../ui/bits.tsx";
 import { summary } from "../layout/Footer.tsx";
 
-const TARGET = 99.9,
-  DAYS = 60;
+const TARGET = 99.9;
+const DAYS = 60;
 const NOW = { ok: "Working", slow: "Slow", down: "Not answering", unknown: "Not checked yet" };
 /** Rounded down, so 99.97% never turns into 100%. */
 const share = (good: number, checks: number) => Math.floor((good / checks) * 10_000) / 100;
@@ -23,9 +23,9 @@ const tone = (good: number, checks: number) =>
 /** One bar for each of the last 60 days. */
 function Bars({ part }: { part: StatusPart }) {
   const byDay = new Map(part.days.map((d) => [d.day, d]));
-  const checks = part.days.reduce((n, d) => n + d.checks, 0),
-    good = part.days.reduce((n, d) => n + d.good, 0),
-    up = checks ? share(good, checks) : null;
+  const checks = part.days.reduce((n, d) => n + d.checks, 0);
+  const good = part.days.reduce((n, d) => n + d.good, 0);
+  const up = checks ? share(good, checks) : null;
   const days = Array.from({ length: DAYS }, (_, i) =>
     new Date(Date.now() - (DAYS - 1 - i) * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
   );
@@ -67,8 +67,8 @@ function Bars({ part }: { part: StatusPart }) {
 
 /** Measured from outside, by the site's public address, every five minutes. */
 export default function Status() {
-  const { data, error, reload } = useLoad<SiteStatus>("/site/status", 60_000),
-    now = useNow(20_000);
+  const { data, error, reload } = useLoad<SiteStatus>("/site/status", 60_000);
+  const now = useNow(20_000);
   const all = data && summary(data);
   return (
     <main id="content" className="status-page" tabIndex={-1}>

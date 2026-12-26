@@ -25,12 +25,12 @@ const total = (list: Tap[]) => `${61 + list.reduce((n, t) => n + t.runs, 0)}/${2
 
 /** Scoring with no network: balls wait on the phone, then go out one after another. The desk in Studio does the same. */
 export function Signal() {
-  const [on, setOn] = useState(false),
-    [sent, setSent] = useState<Tap[]>([]),
-    [waiting, setWaiting] = useState<Tap[]>([
-      { id: 1, runs: 1, out: false },
-      { id: 2, runs: 4, out: false },
-    ]);
+  const [on, setOn] = useState(false);
+  const [sent, setSent] = useState<Tap[]>([]);
+  const [waiting, setWaiting] = useState<Tap[]>([
+    { id: 1, runs: 1, out: false },
+    { id: 2, runs: 4, out: false },
+  ]);
   useEffect(() => {
     if (!on || !waiting.length) return;
     const t = setTimeout(() => {

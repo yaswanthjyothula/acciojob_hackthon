@@ -44,13 +44,13 @@ function Announcer({ latest }: { latest: Ball | null }) {
 }
 
 export default function Match({ id }: { id: string }) {
-  const live = useLive(id),
-    wide = useMedia("(min-width: 1080px)"),
-    [tab, setTab] = useState<Tab>("live");
-  const { mine, load } = usePredictions(live),
-    m = live.match,
-    read = useRef(0),
-    main = useRef<HTMLElement>(null);
+  const live = useLive(id);
+  const wide = useMedia("(min-width: 1080px)");
+  const [tab, setTab] = useState<Tab>("live");
+  const { mine, load } = usePredictions(live);
+  const m = live.match;
+  const read = useRef(0);
+  const main = useRef<HTMLElement>(null);
   useTitle(
     m
       ? (m.status === "scheduled"
@@ -130,11 +130,11 @@ export default function Match({ id }: { id: string }) {
       </>
     ),
   };
-  const next = openOver(m),
-    waiting =
-      m.status !== "finished" &&
-      !!next &&
-      !mine.some((p) => p.fixture === m.fixture && p.innings === next.innings && p.over === next.over);
+  const next = openOver(m);
+  const waiting =
+    m.status !== "finished" &&
+    !!next &&
+    !mine.some((p) => p.fixture === m.fixture && p.innings === next.innings && p.over === next.over);
   const dot: Partial<Record<Tab, string>> = {
     ...(waiting ? { predict: "an over is open" } : {}),
     ...(read.current && (live.chat.at(-1)?.id ?? 0) > read.current ? { chat: "new messages" } : {}),
@@ -144,8 +144,8 @@ export default function Match({ id }: { id: string }) {
     scrollTo({ top: 0 });
   };
   const arrows = (e: KeyboardEvent) => {
-    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key],
-      keys = TABS.map(([t]) => t);
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    const keys = TABS.map(([t]) => t);
     if (!by) return;
     const to = keys[(keys.indexOf(tab) + by + keys.length) % keys.length]!;
     open(to);

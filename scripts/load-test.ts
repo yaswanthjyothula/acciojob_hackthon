@@ -44,12 +44,12 @@ const pct = (xs: number[], p: number) =>
   [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))] ?? 0;
 
 // Compare clocks with the server first, or a wrong clock here would look like slow delivery there.
-let skew = 0,
-  bestTrip = Infinity;
+let skew = 0;
+let bestTrip = Infinity;
 for (let i = 0; i < 5; i++) {
-  const t = Date.now(),
-    { savedAt } = (await (await fetch(`${base}/api/matches/demo`)).json()) as any,
-    trip = Date.now() - t;
+  const t = Date.now();
+  const { savedAt } = (await (await fetch(`${base}/api/matches/demo`)).json()) as any;
+  const trip = Date.now() - t;
   if (trip < bestTrip) {
     bestTrip = trip;
     skew = Date.now() - trip / 4 - Date.parse(savedAt);

@@ -18,8 +18,8 @@ it.skipIf(!url)(
       await new Promise<void>((r) => s.server.listen(0, r));
       return { ...s, bus, ws: `ws://127.0.0.1:${(s.server.address() as any).port}/ws?matchId=demo&since=5` };
     };
-    const a = await up(),
-      b = await up();
+    const a = await up();
+    const b = await up();
     const first = new Fan(a.ws);
     await first.live();
     const second = new Fan(b.ws);

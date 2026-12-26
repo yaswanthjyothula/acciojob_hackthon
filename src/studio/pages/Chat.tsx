@@ -8,10 +8,10 @@ import { PageHead, Trouble } from "./Overview.tsx";
 /** What fans are saying, and what moderation stopped before anyone saw it. */
 export default function Chat() {
   const { data, error, reload } = useLoad<{ messages: StudioMessage[]; blocked: BlockedMessage[] }>(
-      "/studio/chat",
-      5000,
-    ),
-    [tab, setTab] = useState<"sent" | "blocked">("sent");
+    "/studio/chat",
+    5000,
+  );
+  const [tab, setTab] = useState<"sent" | "blocked">("sent");
   const act = async (run: () => Promise<unknown>, said: string) => {
     try {
       await run();

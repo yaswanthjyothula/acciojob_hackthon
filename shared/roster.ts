@@ -24,8 +24,8 @@ export function parseRoster(text: string): NewPlayer[] {
     .split(/\r?\n/)
     .flatMap((line): NewPlayer[] => {
       const plain = line.replace(/^\s*(?:\d+\s*[.):-]?|[-*•])\s*/, "").trim();
-      const first = plain.split(/[,;\t(\[|]/)[0]!,
-        tail = first.trimEnd().match(TAIL)?.[1] ?? "";
+      const first = plain.split(/[,;\t(\[|]/)[0]!;
+      const tail = first.trimEnd().match(TAIL)?.[1] ?? "";
       const name = first
         .replace(TAIL, "")
         .replace(/\s*[-–:]\s*$/, "")

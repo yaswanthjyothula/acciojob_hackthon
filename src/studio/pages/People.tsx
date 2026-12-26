@@ -17,16 +17,16 @@ const ROLES: [Role, string, string][] = [
 const muted = (p: Person) => !!p.mutedUntil && new Date(p.mutedUntil) > new Date();
 
 export default function People() {
-  const me = useSession()!.user,
-    owner = me.role === "owner";
-  const [search, setSearch] = useState(""),
-    [page, setPage] = useState(0),
-    [open, setOpen] = useState<Person | null>(null),
-    [link, setLink] = useState("");
-  const term = useDeferredValue(search),
-    { data, error, reload } = useLoad<{ total: number; people: Person[] }>(
-      `/studio/people?search=${encodeURIComponent(term)}&page=${page}`,
-    );
+  const me = useSession()!.user;
+  const owner = me.role === "owner";
+  const [search, setSearch] = useState("");
+  const [page, setPage] = useState(0);
+  const [open, setOpen] = useState<Person | null>(null);
+  const [link, setLink] = useState("");
+  const term = useDeferredValue(search);
+  const { data, error, reload } = useLoad<{ total: number; people: Person[] }>(
+    `/studio/people?search=${encodeURIComponent(term)}&page=${page}`,
+  );
   const act = async (run: () => Promise<unknown>, said: string) => {
     try {
       await run();

@@ -6,11 +6,11 @@ import { standsAt } from "../parts/standsAt.ts";
 
 /** The strip itself. Sized in em, so it fits a 1920-wide video and a small preview of one. */
 export function ScoreBar({ live }: { live: LiveState }) {
-  const m = live.match,
-    b = m && live.latest?.innings === m.innings ? live.latest : null,
-    card = m && live.innings.find((c) => c.innings === m.innings);
-  const crease = card?.batters.filter((x) => !x.out && (x.id === b?.batter.id || x.id === b?.nonStriker.id)) ?? [],
-    bowler = card?.bowlers.find((x) => x.id === b?.bowler.id);
+  const m = live.match;
+  const b = m && live.latest?.innings === m.innings ? live.latest : null;
+  const card = m && live.innings.find((c) => c.innings === m.innings);
+  const crease = card?.batters.filter((x) => !x.out && (x.id === b?.batter.id || x.id === b?.nonStriker.id)) ?? [];
+  const bowler = card?.bowlers.find((x) => x.id === b?.bowler.id);
   const shout = b?.isWicket ? "Out" : b?.runsBat === 6 ? "Six" : b?.runsBat === 4 ? "Four" : "";
   if (!m) return null;
   return (

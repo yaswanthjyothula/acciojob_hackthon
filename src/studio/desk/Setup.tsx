@@ -13,8 +13,8 @@ const SIDE = 11;
 
 /** Who plays, in batting order, with a captain and a keeper. */
 function PickSide({ desk, team, squad, store }: { desk: Desk; team: string; squad: SquadPlayer[]; store: DeskStore }) {
-  const now = side(desk, team),
-    t = desk.teams[team]!;
+  const now = side(desk, team);
+  const t = desk.teams[team]!;
   const [order, setOrder] = useState(() => now.map((p) => p.id));
   const [captain, setCaptain] = useState(now.find((p) => p.captain)?.id ?? "");
   const [keeper, setKeeper] = useState(now.find((p) => p.keeper)?.id ?? "");
@@ -25,15 +25,15 @@ function PickSide({ desk, team, squad, store }: { desk: Desk; team: string; squa
     order.join() + (order.includes(captain) ? captain : "") + (order.includes(keeper) ? keeper : "") !== saved;
   const move = (id: string, by: number) =>
     setOrder((o) => {
-      const i = o.indexOf(id),
-        j = i + by;
+      const i = o.indexOf(id);
+      const j = i + by;
       if (j < 0 || j >= o.length) return o;
       const n = [...o];
       [n[i], n[j]] = [n[j]!, n[i]!];
       return n;
     });
-  const byId = new Map(squad.map((p) => [p.id, p])),
-    bench = squad.filter((p) => !order.includes(p.id));
+  const byId = new Map(squad.map((p) => [p.id, p]));
+  const bench = squad.filter((p) => !order.includes(p.id));
 
   async function save() {
     setBusy(true);
@@ -150,14 +150,14 @@ export function Openers({ desk, press, back }: { desk: Desk; press(p: Press): Pr
   const chasing = desk.phase === "innings_over";
   const first =
     desk.toss && ((desk.toss.choice === "bat") === (desk.toss.winner === desk.home) ? desk.home : desk.away);
-  const batId = chasing ? desk.bowling! : first!,
-    bowlId = batId === desk.home ? desk.away : desk.home;
-  const bats = side(desk, batId),
-    bowls = side(desk, bowlId),
-    t = desk.teams[batId]!,
-    b = desk.teams[bowlId]!;
-  const [striker, setStriker] = useState(bats[0]?.id ?? ""),
-    [other, setOther] = useState(bats[1]?.id ?? "");
+  const batId = chasing ? desk.bowling! : first!;
+  const bowlId = batId === desk.home ? desk.away : desk.home;
+  const bats = side(desk, batId);
+  const bowls = side(desk, bowlId);
+  const t = desk.teams[batId]!;
+  const b = desk.teams[bowlId]!;
+  const [striker, setStriker] = useState(bats[0]?.id ?? "");
+  const [other, setOther] = useState(bats[1]?.id ?? "");
   const [bowler, setBowler] = useState(bowls.find((p) => p.role === "bowl")?.id ?? bowls.at(-1)?.id ?? "");
   const [busy, setBusy] = useState(false);
   const pick = (id: string) => {
@@ -244,13 +244,13 @@ export function Openers({ desk, press, back }: { desk: Desk; press(p: Press): Pr
 export function Setup({ desk, store, press }: { desk: Desk; store: DeskStore; press(p: Press): Promise<boolean> }) {
   const { data } = useLoad<{ teams: StudioTeam[] }>("/studio/teams");
   const [step, setStep] = useState(desk.toss ? 2 : 0);
-  const [winner, setWinner] = useState(desk.toss?.winner ?? ""),
-    [choice, setChoice] = useState<"bat" | "bowl" | "">(desk.toss?.choice ?? "");
+  const [winner, setWinner] = useState(desk.toss?.winner ?? "");
+  const [choice, setChoice] = useState<"bat" | "bowl" | "">(desk.toss?.choice ?? "");
   useEffect(() => {
     scrollTo({ top: 0 });
   }, [step]);
-  const steps = ["Sides", "Toss", "Openers"],
-    thin = [desk.home, desk.away].find((t) => side(desk, t).length < 2);
+  const steps = ["Sides", "Toss", "Openers"];
+  const thin = [desk.home, desk.away].find((t) => side(desk, t).length < 2);
   return (
     <div className="setup">
       <ol className="steps">

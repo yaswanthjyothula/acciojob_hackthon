@@ -10,8 +10,8 @@ const LONGEST = 3200;
 
 /** One call. The safe ones have a button that makes it for real, against the demo match. */
 export function EndpointCard({ endpoint: e }: { endpoint: Endpoint }) {
-  const [result, setResult] = useState<Result | null>(null),
-    [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [busy, setBusy] = useState(false);
   async function run() {
     setBusy(true);
     const start = performance.now();

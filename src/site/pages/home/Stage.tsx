@@ -12,9 +12,9 @@ const CUT = 8000;
 
 /** Lets a visitor lose their connection on purpose, because "you never miss a ball" is easy to say. */
 function Plug({ live }: { live: LiveState }) {
-  const [cut, setCut] = useState(false),
-    off = live.status !== "live",
-    back = live.caughtUp;
+  const [cut, setCut] = useState(false);
+  const off = live.status !== "live";
+  const back = live.caughtUp;
   useEffect(() => {
     if (cut && back) setCut(false);
   }, [back]);
@@ -49,9 +49,9 @@ function Plug({ live }: { live: LiveState }) {
 
 /** The match centre in small: the real one, not a picture of it. */
 function LiveCard({ live }: { live: LiveState }) {
-  const m = live.match,
-    card = live.innings.at(-1),
-    c = m && chase(m.score, m.overs);
+  const m = live.match;
+  const card = live.innings.at(-1);
+  const c = m && chase(m.score, m.overs);
   if (!m)
     return (
       <div className="live-card">
@@ -136,12 +136,12 @@ function LiveCard({ live }: { live: LiveState }) {
 
 /** The first screen. The ground replays each ball of a match that never stops, and the words answer it. */
 export function Stage({ live }: { live: LiveState }) {
-  const wide = useMedia("(min-width: 960px)"),
-    session = useSession(),
-    ground = useRef<GroundHandle>(null);
-  const [beat, setBeat] = useState(0),
-    seen = useRef(0),
-    b = live.latest;
+  const wide = useMedia("(min-width: 960px)");
+  const session = useSession();
+  const ground = useRef<GroundHandle>(null);
+  const [beat, setBeat] = useState(0);
+  const seen = useRef(0);
+  const b = live.latest;
   const place = () => {
     const s = ground.current?.get();
     if (wide) s?.setShift(0.245, 0.035, 0.98);

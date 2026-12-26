@@ -10,10 +10,10 @@ import { Teams } from "./teams.ts";
 
 /** Everything behind /studio. Each route says who it is for: a scorer, an admin or the owner. */
 export function studioRoutes({ db, auth, bus, limit }: Deps) {
-  const matches = new StudioMatches(db, limit),
-    teams = new Teams(db, limit),
-    people = new People(db, bus, auth),
-    insight = new Insight(db, matches);
+  const matches = new StudioMatches(db, limit);
+  const teams = new Teams(db, limit);
+  const people = new People(db, bus, auth);
+  const insight = new Insight(db, matches);
   const r = Router();
 
   type Handler = (user: User, req: Request) => Promise<unknown>;

@@ -15,7 +15,8 @@ export interface Integration {
   actions: { name: string; text: string }[];
   steps: { title: string; text: string; code?: string }[];
   note?: string;
-  /** Offered at the end of the other pages. */ suggest?: boolean;
+  /** Offered at the end of the other pages. */
+  suggest?: boolean;
 }
 
 const EVENTS = [

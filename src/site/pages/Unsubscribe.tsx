@@ -15,12 +15,12 @@ const KINDS = [
 
 /** Which emails someone gets. Opened by a person who is logged in, from the link at the end of an email, or by anyone who wants them to stop. */
 export default function Unsubscribe() {
-  const session = useSession(),
-    [token] = useState(() => location.hash.slice(1)),
-    known = !!session || !!token;
-  const [mine, setMine] = useState<Mine | null>(null),
-    [stopped, setStopped] = useState(""),
-    { busy, error, send } = useSend();
+  const session = useSession();
+  const [token] = useState(() => location.hash.slice(1));
+  const known = !!session || !!token;
+  const [mine, setMine] = useState<Mine | null>(null);
+  const [stopped, setStopped] = useState("");
+  const { busy, error, send } = useSend();
   const read = async () =>
     setMine(
       await api<Mine>("GET", "/site/email-choices", undefined, token ? { headers: { "x-email-token": token } } : {}),
@@ -33,8 +33,8 @@ export default function Unsubscribe() {
   const save = (to: EmailChoices) => api<Mine>("PUT", "/site/email-choices", { ...to, token });
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const on = new FormData(e.currentTarget),
-      to = { product: on.has("product"), changelog: on.has("changelog") };
+    const on = new FormData(e.currentTarget);
+    const to = { product: on.has("product"), changelog: on.has("changelog") };
     // Anyone can stop emails to an address, but only its owner can start them.
     if (!known && !(await signIn("Log in, so we know which address this is for."))) return;
     await send(async () => {

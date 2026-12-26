@@ -15,8 +15,8 @@ const shot = (
 
 /** What a swing is worth. `late` is seconds after the ideal moment, `power` how fast the swipe was. */
 function swing(late: number, angle: number, power: number, straight: boolean): { shot: Shot; said: string } {
-  const off = Math.abs(late),
-    when = late < 0 ? "Early" : "Late";
+  const off = Math.abs(late);
+  const when = late < 0 ? "Early" : "Late";
   if (off < 0.055)
     return power > 0.55
       ? { shot: shot(6, angle, 76 + power * 22), said: "Middled it. Six." }
@@ -36,20 +36,20 @@ function swing(late: number, angle: number, power: number, straight: boolean): {
 
 /** Six balls in the nets. It stays on this device and touches nobody's score. */
 export function Nets({ live }: { live: LiveState }) {
-  const calm = useCalm(),
-    ground = useRef<GroundHandle>(null),
-    box = useRef<HTMLDivElement>(null);
-  const [balls, setBalls] = useState<Shot[]>([]),
-    [state, setState] = useState<"idle" | "coming" | "after" | "done">("idle"),
-    [said, setSaid] = useState("");
+  const calm = useCalm();
+  const ground = useRef<GroundHandle>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [balls, setBalls] = useState<Shot[]>([]);
+  const [state, setState] = useState<"idle" | "coming" | "after" | "done">("idle");
+  const [said, setSaid] = useState("");
   const [best, setBest] = useState(() => Number(localStorage.getItem(BEST)) || 0);
-  const down = useRef<{ x: number; y: number; at: number } | null>(null),
-    line = useRef(0),
-    timer = useRef<ReturnType<typeof setTimeout>>(undefined),
-    hit = useRef(false);
+  const down = useRef<{ x: number; y: number; at: number } | null>(null);
+  const line = useRef(0);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const hit = useRef(false);
   useEffect(() => () => clearTimeout(timer.current), []);
-  const runs = balls.reduce((t, b) => t + b.runsBat, 0),
-    s = () => ground.current?.get();
+  const runs = balls.reduce((t, b) => t + b.runsBat, 0);
+  const s = () => ground.current?.get();
 
   function next(faced: Shot[]) {
     if (faced.length === 6 || faced.at(-1)?.isWicket) {
@@ -111,9 +111,9 @@ export function Nets({ live }: { live: LiveState }) {
   const swipe = (e: PointerEvent) => {
     const d = down.current;
     if (!d) return;
-    const dx = e.clientX - d.x,
-      dy = e.clientY - d.y,
-      far = Math.hypot(dx, dy);
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    const far = Math.hypot(dx, dy);
     if (far < 26) return;
     down.current = null;
     play((Math.atan2(dx, -dy) * 180) / Math.PI, Math.min(1, far / Math.max(16, performance.now() - d.at) / 1.4));

@@ -21,9 +21,9 @@ const SHOW: Record<string, (live: LiveState) => ReactNode> = {
 
 /** One page for each kind of customer. The words come from content/solutions.ts, so a new one needs no new code. */
 export default function Solution({ slug }: { slug: string }) {
-  const s = SOLUTIONS.find((x) => x.slug === slug),
-    live = useLive("demo"),
-    session = useSession();
+  const s = SOLUTIONS.find((x) => x.slug === slug);
+  const live = useLive("demo");
+  const session = useSession();
   if (!s) return <NotFound />;
   const cta = s.cta.href === "/signup" && session ? { label: "Open Studio", href: "/studio" } : s.cta;
   return (

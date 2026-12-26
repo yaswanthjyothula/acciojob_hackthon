@@ -8,11 +8,11 @@ import { bowl, Fan, freshDb, http, startServer } from "../helpers.ts";
 
 /** The owner's side over real HTTP and WebSockets: who may do what, and that fans see it at once. */
 describe("studio", () => {
-  let lite: PGlite,
-    db: Db,
-    s: Awaited<ReturnType<typeof startServer>>,
-    call: ReturnType<typeof http>,
-    n = 0;
+  let lite: PGlite;
+  let db: Db;
+  let s: Awaited<ReturnType<typeof startServer>>;
+  let call: ReturnType<typeof http>;
+  let n = 0;
   let owner: string, admin: string, other: string, fan: string;
   const PASS = "test-pass-1";
   const person = async (role = "fan") => {
@@ -195,8 +195,8 @@ describe("studio", () => {
   });
 
   it("practice matches stay private, and only they can be bowled by the simulator", async () => {
-    const real = await make(),
-      id = await make(admin, { practice: true, title: undefined });
+    const real = await make();
+    const id = await make(admin, { practice: true, title: undefined });
     expect((await call("GET", "/api/matches")).body.matches.some((m: any) => m.id === id)).toBe(false);
     expect(
       (await call("GET", "/api/studio/matches", undefined, other)).body.matches.some((m: any) => m.id === id),
@@ -304,8 +304,8 @@ describe("studio", () => {
   });
 
   it("moderates chat: hide, mute, and a record of what was blocked", async () => {
-    const p = await person(),
-      watcher = new Fan(`${s.ws}?matchId=demo&since=5`);
+    const p = await person();
+    const watcher = new Fan(`${s.ws}?matchId=demo&since=5`);
     await watcher.live();
     const { message } = (await call("POST", "/api/matches/demo/chat", { text: "buy my course" }, p.token)).body;
     expect((await call("POST", `/api/studio/chat/${message.id}/hide`, {}, admin)).status).toBe(200);
@@ -354,8 +354,8 @@ describe("studio", () => {
   });
 
   it("lets a fan delete their account, but not a shared test login", async () => {
-    const p = await person(),
-      shared = await person();
+    const p = await person();
+    const shared = await person();
     await db.query("update krikbuzz.users set shared = true where id = $1", [shared.id]);
     expect((await call("DELETE", "/api/me", { password: PASS }, shared.token)).status).toBe(403);
     expect(
@@ -388,8 +388,8 @@ describe("studio", () => {
   });
 
   it("counts cheers from the whole crowd", async () => {
-    const a = new Fan(`${s.ws}?matchId=demo&since=5`),
-      b = new Fan(`${s.ws}?matchId=demo&since=5`);
+    const a = new Fan(`${s.ws}?matchId=demo&since=5`);
+    const b = new Fan(`${s.ws}?matchId=demo&since=5`);
     await Promise.all([a.live(), b.live()]);
     for (let i = 0; i < 20; i++) a.ws.send('{"type":"cheer"}');
     b.ws.send('{"type":"cheer"}');

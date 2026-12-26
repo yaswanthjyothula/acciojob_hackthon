@@ -30,8 +30,8 @@ const PROVIDERS: Provider[] = [
     base: "https://api.groq.com/openai/v1",
     key: () => process.env.GROQ_API_KEY,
     choose(names) {
-      const large = [...newest(names, /gpt-oss-120b/), ...newest(names, /llama-[\d.]+-70b/)],
-        small = [...newest(names, /gpt-oss-20b/), ...newest(names, /llama-[\d.]+-8b/)];
+      const large = [...newest(names, /gpt-oss-120b/), ...newest(names, /llama-[\d.]+-70b/)];
+      const small = [...newest(names, /gpt-oss-20b/), ...newest(names, /llama-[\d.]+-8b/)];
       return { now: [...large, ...small], later: [...small, ...large] };
     },
   },
@@ -40,8 +40,8 @@ const PROVIDERS: Provider[] = [
     base: "https://generativelanguage.googleapis.com/v1beta/openai",
     key: () => process.env.GEMINI_API_KEY,
     choose(names) {
-      const lite = newest(names, /^gemini-[\d.]+-flash-lite$/).slice(0, 2),
-        full = newest(names, /^gemini-[\d.]+-flash$/).slice(0, 1);
+      const lite = newest(names, /^gemini-[\d.]+-flash-lite$/).slice(0, 2);
+      const full = newest(names, /^gemini-[\d.]+-flash$/).slice(0, 1);
       return { now: [...lite, ...full], later: [...lite.toReversed(), ...full] };
     },
   },
@@ -50,15 +50,15 @@ const PROVIDERS: Provider[] = [
     base: "https://ai-gateway.vercel.sh/v1",
     key: () => process.env.AI_GATEWAY_API_KEY ?? gatewayToken ?? process.env.VERCEL_OIDC_TOKEN,
     choose(names) {
-      const lite = newest(names, /^google\/gemini-[\d.]+-flash-lite$/).slice(0, 2),
-        open = newest(names, /^openai\/gpt-oss-(120|20)b$/);
+      const lite = newest(names, /^google\/gemini-[\d.]+-flash-lite$/).slice(0, 2);
+      const open = newest(names, /^openai\/gpt-oss-(120|20)b$/);
       return { now: [...lite, ...open], later: [...lite.toReversed(), ...open] };
     },
   },
 ];
 
-const SECOND = 1000,
-  MINUTE = 60 * SECOND;
+const SECOND = 1000;
+const MINUTE = 60 * SECOND;
 /** When a model, or a whole provider, may be tried again. */
 const rests = new Map<string, number>();
 const resting = (id: string) => (rests.get(id) ?? 0) > Date.now();

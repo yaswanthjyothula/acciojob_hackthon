@@ -17,7 +17,8 @@ export function Log({
   rewind,
 }: {
   desk: Desk;
-  /** The newest ball the server has. */ sent: number;
+  /** The newest ball the server has. */
+  sent: number;
   canScore: boolean;
   save(seq: number, d: Detail): Promise<string | null>;
   rewind(n: number): void;
@@ -26,14 +27,14 @@ export function Log({
   const [back, setBack] = useState<DeskBall | null>(null);
   const balls = desk.balls.filter((b) => b.innings === desk.innings);
   const overs = [...new Set(balls.map((b) => b.over))].reverse();
-  const open = balls.find((b) => b.seq === editing),
-    n = back ? balls.filter((b) => b.seq >= back.seq).length : 0;
+  const open = balls.find((b) => b.seq === editing);
+  const n = back ? balls.filter((b) => b.seq >= back.seq).length : 0;
   if (!balls.length) return <p className="empty">Nothing bowled yet. Each ball you score appears here.</p>;
   return (
     <div className="log">
       {overs.map((o) => {
-        const list = balls.filter((b) => b.over === o),
-          last = list.at(-1)!;
+        const list = balls.filter((b) => b.over === o);
+        const last = list.at(-1)!;
         return (
           <section key={o} aria-label={`Over ${o}`}>
             <h3>

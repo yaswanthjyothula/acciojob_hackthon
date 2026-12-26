@@ -16,8 +16,8 @@ const KIND = {
 
 /** Everything people send from the public pages: demo bookings, questions, security reports and forgotten passwords. */
 export default function Inbox() {
-  const owner = useSession()!.user.role === "owner",
-    [done, setDone] = useState(false);
+  const owner = useSession()!.user.role === "owner";
+  const [done, setDone] = useState(false);
   const { data, error, reload } = useLoad<{ items: InboxItem[] }>(`/studio/inbox?done=${done ? 1 : 0}`, 10_000);
   const act = async (run: () => Promise<unknown>, said: string) => {
     try {

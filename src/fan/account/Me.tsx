@@ -123,8 +123,8 @@ function Setting({
 }
 
 function Remove({ user, password }: { user: User; password: boolean }) {
-  const [open, setOpen] = useState(false),
-    { busy, error, send } = useSend();
+  const [open, setOpen] = useState(false);
+  const { busy, error, send } = useSend();
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const v = formValues(e.currentTarget);
@@ -183,8 +183,8 @@ function Remove({ user, password }: { user: User; password: boolean }) {
 }
 
 export default function Me() {
-  const session = useSession(),
-    { data, error, reload } = useLoad<Mine>(session ? "/me" : null);
+  const session = useSession();
+  const { data, error, reload } = useLoad<Mine>(session ? "/me" : null);
   if (!session)
     return (
       <main id="content" className="message" tabIndex={-1}>
@@ -205,11 +205,11 @@ export default function Me() {
         {error ? <p className="empty">{error.message}</p> : <Bones n={7} />}
       </main>
     );
-  const { user, stats, security } = data,
-    fresh = (s: Session) => {
-      setSession(s);
-      void reload();
-    };
+  const { user, stats, security } = data;
+  const fresh = (s: Session) => {
+    setSession(s);
+    void reload();
+  };
   return (
     <main id="content" className="me" tabIndex={-1}>
       <header className="me-top">

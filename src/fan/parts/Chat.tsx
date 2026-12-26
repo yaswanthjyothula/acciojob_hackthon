@@ -6,14 +6,14 @@ import { signIn } from "../../ui/Auth.tsx";
 import { agoText } from "../../ui/bits.tsx";
 
 export function Chat({ live }: { live: LiveState }) {
-  const session = useSession(),
-    [text, setText] = useState(""),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
-    [until, setUntil] = useState(0);
-  const now = useNow(1000),
-    box = useRef<HTMLDivElement>(null),
-    pinned = useRef(true);
+  const session = useSession();
+  const [text, setText] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [until, setUntil] = useState(0);
+  const now = useNow(1000);
+  const box = useRef<HTMLDivElement>(null);
+  const pinned = useRef(true);
   useEffect(() => {
     if (pinned.current) box.current?.scrollTo({ top: box.current.scrollHeight });
   }, [live.chat]);

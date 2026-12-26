@@ -2,8 +2,8 @@ import { useEffect, useState } from "react";
 
 /** Which of these sections is being read now: the last one whose heading has passed the top of the page. */
 export function useReading(ids: string[]) {
-  const [here, setHere] = useState(ids[0]),
-    all = ids.join();
+  const [here, setHere] = useState(ids[0]);
+  const all = ids.join();
   useEffect(() => {
     const list = all.split(",").flatMap((id) => document.getElementById(id) ?? []);
     let frame = 0;

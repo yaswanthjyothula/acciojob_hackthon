@@ -19,8 +19,8 @@ interface Props {
 
 /** What the big screen in the ground says. */
 export function boardOf(m: MatchInfo): Board {
-  const c = chase(m.score, m.overs),
-    need = c && !m.result && m.status !== "finished";
+  const c = chase(m.score, m.overs);
+  const need = c && !m.result && m.status !== "finished";
   return {
     team: m.batting.short,
     score: `${m.score.runs}/${m.score.wickets}`,
@@ -32,8 +32,8 @@ export function boardOf(m: MatchInfo): Board {
 
 /** Loads three.js only when a ground is on the page, and leaves a painted one behind if WebGL is missing. */
 export function Ground({ view, match, latest, shots, label, ref, onReady, children }: Props) {
-  const canvas = useRef<HTMLCanvasElement>(null),
-    stadium = useRef<Stadium | null>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const stadium = useRef<Stadium | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   useImperativeHandle(ref, () => ({ get: () => stadium.current }), []);
 
@@ -57,9 +57,9 @@ export function Ground({ view, match, latest, shots, label, ref, onReady, childr
     };
   }, []);
 
-  const batting = match?.batting.colour,
-    bowling = match?.bowling.colour,
-    seq = latest?.seq;
+  const batting = match?.batting.colour;
+  const bowling = match?.bowling.colour;
+  const seq = latest?.seq;
   useEffect(() => {
     if (batting && bowling) stadium.current?.setTeams(batting, bowling);
   }, [batting, bowling, state]);

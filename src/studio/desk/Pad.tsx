@@ -69,9 +69,9 @@ export function Pad({
         (e.target as HTMLElement).closest?.("input, textarea, select")
       )
         return;
-      const k = e.key.toLowerCase(),
-        run = "0123456".indexOf(k),
-        hit = EXTRAS.find(([, , key]) => key.toLowerCase() === k);
+      const k = e.key.toLowerCase();
+      const run = "0123456".indexOf(k);
+      const hit = EXTRAS.find(([, , key]) => key.toLowerCase() === k);
       if (run >= 0) score(run);
       else if (hit) arm(hit[0]);
       else if (k === "w") onWicket(extra);

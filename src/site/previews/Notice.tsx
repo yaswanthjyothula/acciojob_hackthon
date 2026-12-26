@@ -4,8 +4,8 @@ import { agoText, Ball3, dateText, timeText } from "../../ui/bits.tsx";
 
 /** A locked phone when a wicket falls. The words are the ones the server sends, about the last wicket in the demo. */
 export function Notice({ live }: { live: LiveState }) {
-  const b = live.balls.findLast((x) => x.isWicket),
-    now = useNow(10_000);
+  const b = live.balls.findLast((x) => x.isWicket);
+  const now = useNow(10_000);
   return (
     <div className="lock">
       <p className="lock-date">{dateText(now)}</p>

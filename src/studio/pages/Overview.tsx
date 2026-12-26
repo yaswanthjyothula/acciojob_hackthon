@@ -103,12 +103,12 @@ export function MatchRow({ m, actions }: { m: StudioMatch; actions?: React.React
 }
 
 export function Overview() {
-  const s = useSession()!,
-    { data, error, reload } = useLoad<Data>("/studio/overview", 5000);
+  const s = useSession()!;
+  const { data, error, reload } = useLoad<Data>("/studio/overview", 5000);
   const [busy, setBusy] = useState(false);
   if (error && !data) return <Trouble message={error.message} again={reload} />;
-  const admin = s.user.role !== "fan",
-    t = data?.today;
+  const admin = s.user.role !== "fan";
+  const t = data?.today;
   const facts: [string, number | undefined, IconName][] = [
     ["watching now", data?.watching, "eye"],
     ["balls today", t?.balls, "live"],
@@ -243,9 +243,9 @@ const Entries = ({ list }: { list: Entry[] }) => (
 
 /** Who changed what, and when. Nothing in Studio can edit this list. */
 export function Activity() {
-  const [list, setList] = useState<Entry[] | null>(null),
-    [more, setMore] = useState(true),
-    [problem, setProblem] = useState("");
+  const [list, setList] = useState<Entry[] | null>(null);
+  const [more, setMore] = useState(true);
+  const [problem, setProblem] = useState("");
   const load = async (before?: number) => {
     try {
       const r = await api<{ activity: Entry[] }>("GET", `/studio/activity${before ? `?before=${before}` : ""}`);
