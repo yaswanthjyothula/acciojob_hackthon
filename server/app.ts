@@ -120,7 +120,8 @@ export function createApp({ db, matches, auth, bus, push, llm }: Deps) {
   });
 
   app.post("/matches/:id/simulate", async (c) => {
-    await auth.require(bearer(c), "admin");
+    const admin = await auth.require(bearer(c), "admin");
+    await limit(`simulate:${admin.id}`, 30, 60_000, "That's a lot of extra balls. Wait a minute, then try again.");
     const text = await c.req.text();
     let n = 1;
     try { if (text) n = JSON.parse(text)?.balls ?? 1; } catch { throw new HttpError(400, "Send the request body as JSON."); }
