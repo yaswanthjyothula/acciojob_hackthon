@@ -6,11 +6,11 @@ import { BUCKETS, type ChatMessage } from "../shared/types.ts";
 import { answer, type MatchData } from "./ai/ask.ts";
 import { rememberGatewayToken, type Llm } from "./ai/llm.ts";
 import { isAbusive } from "./ai/moderation.ts";
-import type { Auth } from "./auth.ts";
-import type { Db } from "./db.ts";
-import { HttpError } from "./errors.ts";
-import type { Matches } from "./matches.ts";
-import type { Push } from "./push.ts";
+import type { Auth } from "./core/auth.ts";
+import type { Db } from "./core/db.ts";
+import { HttpError } from "./core/errors.ts";
+import type { Matches } from "./fan/matches.ts";
+import type { Push } from "./fan/push.ts";
 import type { Bus } from "./realtime/bus.ts";
 
 export interface Deps { db: Db; matches: Matches; auth: Auth; bus: Bus; push: Push; llm: Llm }

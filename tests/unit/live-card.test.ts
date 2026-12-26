@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { Matches } from "../../server/matches.ts";
+import { Matches } from "../../server/fan/matches.ts";
 import { applyBall } from "../../shared/apply.ts";
 import { bowl, freshDb } from "../helpers.ts";
 

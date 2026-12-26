@@ -1,8 +1,8 @@
-import { autoCommentary } from "../shared/auto-commentary.ts";
-import { oversText, runRate } from "../shared/cricket.ts";
-import type { Ball, InningsCard, LeaderRow, MatchInfo, MatchStatus, Prediction, Score, Snapshot, Team } from "../shared/types.ts";
-import type { Db } from "./db.ts";
-import { HttpError } from "./errors.ts";
+import { autoCommentary } from "../../shared/auto-commentary.ts";
+import { oversText, runRate } from "../../shared/cricket.ts";
+import type { Ball, InningsCard, LeaderRow, MatchInfo, MatchStatus, Prediction, Score, Snapshot, Team } from "../../shared/types.ts";
+import type { Db } from "../core/db.ts";
+import { HttpError } from "../core/errors.ts";
 
 /** Turns the database's ball into the public one: every ball always has a commentary line. */
 export function toBall(raw: any): Ball {

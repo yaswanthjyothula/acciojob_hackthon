@@ -1,6 +1,6 @@
 import type { InningsCard, Summary } from "../../shared/types.ts";
-import type { Db } from "../db.ts";
-import type { Matches } from "../matches.ts";
+import type { Db } from "../core/db.ts";
+import type { Matches } from "../fan/matches.ts";
 import type { Bus } from "../realtime/bus.ts";
 import { namesGrounded, numbersGrounded } from "./guard.ts";
 import type { Llm } from "./llm.ts";

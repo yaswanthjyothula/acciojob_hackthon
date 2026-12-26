@@ -3,13 +3,13 @@ import "@fontsource/khand/latin-600.css";
 import "@fontsource/hind/latin-400.css";
 import "@fontsource/hind/latin-500.css";
 import "@fontsource/hind/latin-600.css";
-import "./styles.css";
+import "./styles/base.css";
 import { Component, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
-import Landing from "./landing/Landing.tsx";
+import Landing from "./fan/landing/Landing.tsx";
 import { startServiceWorker } from "./lib/device.ts";
 import { usePath } from "./lib/hooks.ts";
-import Match from "./match/Match.tsx";
+import Match from "./fan/match/Match.tsx";
 import { AuthDialog } from "./ui/Auth.tsx";
 import { Toasts } from "./ui/bits.tsx";
 

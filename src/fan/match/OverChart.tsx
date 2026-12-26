@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { Ball } from "../../shared/types.ts";
+import type { Ball } from "../../../shared/types.ts";
 
 /** Runs per over for one innings. One series, so one colour and no legend; a dot marks each wicket. */
 export function OverChart({ balls, overs }: { balls: Ball[]; overs: number }) {

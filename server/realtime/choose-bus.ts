@@ -1,4 +1,4 @@
-import { sessionUrl, type Db } from "../db.ts";
+import { sessionUrl, type Db } from "../core/db.ts";
 import { PgBus, type Bus } from "./bus.ts";
 import { RedisBus } from "./redis-bus.ts";
 

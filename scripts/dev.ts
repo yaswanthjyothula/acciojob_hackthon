@@ -5,10 +5,10 @@
  */
 import { existsSync } from "node:fs";
 import { createServer as createVite } from "vite";
-import { hashPassword } from "../server/auth.ts";
-import { getDb, poolUrl, type Db } from "../server/db.ts";
+import { hashPassword } from "../server/core/auth.ts";
+import { getDb, poolUrl, type Db } from "../server/core/db.ts";
 import { createServer } from "../server/index.ts";
-import { openLocalDb } from "../server/local-db.ts";
+import { openLocalDb } from "../server/core/local-db.ts";
 import type { Bus } from "../server/realtime/bus.ts";
 import { chooseBus } from "../server/realtime/choose-bus.ts";
 import { LiteBus } from "../server/realtime/lite-bus.ts";

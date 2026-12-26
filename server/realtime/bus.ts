@@ -1,5 +1,5 @@
 import pg from "pg";
-import { clientConfig, type Db } from "../db.ts";
+import { clientConfig, type Db } from "../core/db.ts";
 
 /** A message every server instance should hear. `m` is the match id. */
 export interface BusEvent { k: string; m: string; [key: string]: any }

@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, ApiError, getSession } from "../lib/api.ts";
-import { useNow, useSession } from "../lib/hooks.ts";
-import type { LiveState } from "../lib/live.ts";
-import { signIn } from "./Auth.tsx";
+import { api, ApiError, getSession } from "../../lib/api.ts";
+import { useNow, useSession } from "../../lib/hooks.ts";
+import type { LiveState } from "../../lib/live.ts";
+import { signIn } from "../../ui/Auth.tsx";
 
 export function Chat({ live }: { live: LiveState }) {
   const session = useSession();

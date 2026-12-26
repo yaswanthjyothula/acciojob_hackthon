@@ -5,10 +5,10 @@ import { Commentator } from "./ai/commentary.ts";
 import { askJson, rememberGatewayToken, type Llm } from "./ai/llm.ts";
 import { summarise } from "./ai/summary.ts";
 import { createApp } from "./app.ts";
-import { Auth } from "./auth.ts";
-import type { Db } from "./db.ts";
-import { Matches } from "./matches.ts";
-import { Push } from "./push.ts";
+import { Auth } from "./core/auth.ts";
+import type { Db } from "./core/db.ts";
+import { Matches } from "./fan/matches.ts";
+import { Push } from "./fan/push.ts";
 import type { Bus } from "./realtime/bus.ts";
 import { Hub } from "./realtime/hub.ts";
 

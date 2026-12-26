@@ -3,9 +3,9 @@ import type { PGlite } from "@electric-sql/pglite";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
 import type { Llm } from "../server/ai/llm.ts";
-import type { Db } from "../server/db.ts";
+import type { Db } from "../server/core/db.ts";
 import { createServer } from "../server/index.ts";
-import { openLocalDb } from "../server/local-db.ts";
+import { openLocalDb } from "../server/core/local-db.ts";
 import { LiteBus } from "../server/realtime/lite-bus.ts";
 import type { Desk } from "../shared/desk.ts";
 
