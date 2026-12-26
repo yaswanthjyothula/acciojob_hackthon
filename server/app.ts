@@ -1,6 +1,4 @@
-import { Hono } from "hono";
-import { bodyLimit } from "hono/body-limit";
-import { cors } from "hono/cors";
+import express, { Router, type ErrorRequestHandler } from "express";
 import { rememberGatewayToken, type Llm } from "./ai/llm.ts";
 import type { Auth } from "./core/auth.ts";
 import type { Db } from "./core/db.ts";
@@ -15,31 +13,42 @@ import { studioRoutes } from "./studio/routes.ts";
 
 export interface Deps { db: Db; matches: Matches; auth: Auth; bus: Bus; push: Push; llm: Llm; limit: Limit }
 
+/** The whole HTTP API. A route that throws, or whose promise rejects, ends up in `onError`. */
 export function createApp(deps: Deps) {
-  const app = new Hono().basePath("/api");
+  const app = express(), api = Router();
+  app.disable("x-powered-by");
+  app.set("etag", false); // answers are live, so nothing here is worth caching
 
-  app.use("*", cors({ origin: "*", allowMethods: ["GET", "POST", "PATCH", "PUT", "DELETE"], allowHeaders: ["authorization", "content-type"], exposeHeaders: ["retry-after"] }));
-  app.use("*", bodyLimit({ maxSize: 64 * 1024, onError: (c) => c.json({ error: "That request is too large." }, 413) }));
-  app.use("*", async (c, next) => {
-    rememberGatewayToken(c.req.header("x-vercel-oidc-token"));
-    await next();
-    c.header("cache-control", "no-store");
-    c.header("x-content-type-options", "nosniff");
+  api.use((req, res, next) => {
+    rememberGatewayToken(req.get("x-vercel-oidc-token"));
+    res.set({ "cache-control": "no-store", "x-content-type-options": "nosniff", "access-control-allow-origin": "*", "access-control-expose-headers": "retry-after" });
+    if (req.method !== "OPTIONS") return next();
+    res.set({ "access-control-allow-methods": "GET, POST, PATCH, PUT, DELETE", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "86400" }).sendStatus(204);
   });
-  app.onError((err, c) => {
-    const known = asRefusal(err);
-    if (known) {
-      if (known.extra.retryAfterMs) c.header("retry-after", String(Math.ceil(Number(known.extra.retryAfterMs) / 1000)));
-      return c.json({ error: known.message, ...known.extra }, known.status as 400);
-    }
-    console.error(c.req.method, c.req.path, err);
-    return c.json({ error: "Something went wrong on our side. Try again." }, 500);
-  });
-  app.notFound((c) => c.json({ error: "There is nothing at this address." }, 404));
+  // Read as JSON whatever the content type says, so a client that forgets the header still works.
+  api.use(express.json({ limit: "64kb", type: () => true }));
 
-  app.get("/health", (c) => c.json({ status: "ok" }));
-  app.route("/", accountRoutes(deps));
-  app.route("/", fanRoutes(deps));
-  app.route("/studio", studioRoutes(deps));
+  api.get("/health", (_, res) => void res.json({ status: "ok" }));
+  api.use(accountRoutes(deps));
+  api.use(fanRoutes(deps));
+  api.use("/studio", studioRoutes(deps));
+
+  app.use("/api", api);
+  app.use((_, res) => void res.status(404).json({ error: "There is nothing at this address." }));
+  app.use(onError);
   return app;
 }
+
+const onError: ErrorRequestHandler = (err, req, res, next) => {
+  if (res.headersSent) return next(err);
+  const known = asRefusal(err);
+  if (known) {
+    if (known.extra.retryAfterMs) res.set("retry-after", String(Math.ceil(Number(known.extra.retryAfterMs) / 1000)));
+    return void res.status(known.status).json({ error: known.message, ...known.extra });
+  }
+  if (err?.type === "entity.too.large") return void res.status(413).json({ error: "That request is too large." });
+  if (err?.type === "entity.parse.failed") return void res.status(400).json({ error: "Send the request body as JSON." });
+  if (err?.status >= 400 && err?.status < 500) return void res.status(err.status).json({ error: "That request isn't valid." });
+  console.error(req.method, req.path, err);
+  res.status(500).json({ error: "Something went wrong on our side. Try again." });
+};

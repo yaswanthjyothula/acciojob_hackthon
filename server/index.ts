@@ -1,5 +1,4 @@
-import type { Server } from "node:http";
-import { createAdaptorServer } from "@hono/node-server";
+import { createServer as createHttpServer } from "node:http";
 import { WebSocketServer } from "ws";
 import { Commentator } from "./ai/commentary.ts";
 import { askJson, rememberGatewayToken, type Llm } from "./ai/llm.ts";
@@ -25,7 +24,7 @@ export function createServer({ db, bus, llm: model = askJson }: { db: Db; bus: B
   };
 
   const app = createApp({ db, matches, bus, llm, auth: new Auth(db), push: new Push(db), limit: limiter(db) });
-  const server = createAdaptorServer({ fetch: app.fetch }) as Server;
+  const server = createHttpServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
 
   server.on("upgrade", (req, socket, head) => {

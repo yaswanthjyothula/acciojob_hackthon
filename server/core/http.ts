@@ -1,14 +1,14 @@
-import type { Context } from "hono";
+import type { Request } from "express";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
 
-export async function readJson(c: Context): Promise<any> {
-  try { return (await c.req.json()) ?? {}; } catch { throw new HttpError(400, "Send the request body as JSON."); }
-}
-export const param = (c: Context, name = "id") => c.req.param(name)!;
-export const bearer = (c: Context) => c.req.header("authorization");
+/** Small readers for a request, so every route treats missing and odd input the same way. */
+export const body = (req: Request): any => (req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {});
+export const param = (req: Request, name = "id") => String(req.params[name]);
+export const query = (req: Request, name: string) => (typeof req.query[name] === "string" ? (req.query[name] as string) : undefined);
+export const bearer = (req: Request) => req.get("authorization");
 /** Who is asking, for rate limits. Vercel writes x-real-ip itself, so a client can't choose it. */
-export const clientIp = (c: Context) => c.req.header("x-real-ip") ?? c.req.header("x-forwarded-for")?.split(",")[0] ?? "local";
+export const clientIp = (req: Request) => req.get("x-real-ip") ?? req.get("x-forwarded-for")?.split(",")[0] ?? "local";
 
 export type Limit = (key: string, max: number, ms: number, message: string) => Promise<void>;
 /** Counted in the database, so the limit holds whichever server instance answers. */
