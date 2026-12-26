@@ -39,7 +39,7 @@ export async function summarise(db: Db, matches: Matches, bus: Bus, llm: Llm, ma
   const [row] = await db.query("select result from krikbuzz.innings where match_id = $1 and fixture = $2 and innings = $3", [matchId, fixture, innings]);
   const plain = plainSummary(card, row?.result ?? null);
   const facts = JSON.stringify({ ...plain, team: card.batting.name, opponents: card.bowling.name, score: `${card.score.runs}/${card.score.wickets}`, overs: card.score.overs });
-  const reply = await llm({ feature: "summary", size: "big", system: SYSTEM, user: facts, maxTokens: 600, timeoutMs: 7000 });
+  const reply = await llm({ feature: "summary", lane: "later", system: SYSTEM, user: facts, maxTokens: 600, timeoutMs: 7000 });
   const lines: unknown[] = [reply?.headline, ...(Array.isArray(reply?.highlights) ? reply.highlights : [])];
   const roster = [...card.batters, ...card.bowlers].map((p) => p.name);
   const good = lines.length === 4 && lines.every((l) => typeof l === "string" && l.length > 5 && l.length < 200

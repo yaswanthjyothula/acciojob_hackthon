@@ -71,7 +71,7 @@ export class Commentator {
       const roster = (await this.db.query(`select p.name from krikbuzz.players p where p.team_id in
         (select unnest(array[i.batting_team, i.bowling_team]) from krikbuzz.innings i join krikbuzz.matches m on m.id = i.match_id and m.fixture = i.fixture where m.id = $1)`, [matchId])).map((r) => r.name as string);
       const balls = new Map(rows.map((r) => { const b = toBall(r.b); return [b.seq, b] as const; }));
-      const reply = await this.llm({ feature: "commentary", system: SYSTEM, user: JSON.stringify([...balls.values()].map(factsFor)), maxTokens: 1200, timeoutMs: 7000 });
+      const reply = await this.llm({ feature: "commentary", lane: "later", system: SYSTEM, user: JSON.stringify([...balls.values()].map(factsFor)), maxTokens: 1200, timeoutMs: 7000 });
       const lines: any[] = Array.isArray(reply?.lines) ? reply.lines : [];
       const items = lines.flatMap((l) => {
         const ball = balls.get(Number(l?.seq));

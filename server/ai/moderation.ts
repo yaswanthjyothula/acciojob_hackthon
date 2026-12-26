@@ -13,6 +13,6 @@ Reply as JSON: {"abusive":boolean}`;
  */
 export async function caughtBy(text: string, llm: Llm): Promise<"rules" | "ai" | null> {
   if (brokenRules(text)) return "rules";
-  const verdict = await llm({ feature: "moderation", system: SYSTEM, user: JSON.stringify({ message: text }), maxTokens: 200, timeoutMs: 2000 });
+  const verdict = await llm({ feature: "moderation", lane: "now", system: SYSTEM, user: JSON.stringify({ message: text }), maxTokens: 200, timeoutMs: 2000 });
   return verdict?.abusive === true ? "ai" : null;
 }
