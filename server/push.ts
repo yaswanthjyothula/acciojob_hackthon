@@ -1,4 +1,4 @@
-import webpush from "web-push";
+import * as webpush from "web-push";
 import type { Ball } from "../shared/types.ts";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
