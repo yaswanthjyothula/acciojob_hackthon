@@ -4,6 +4,7 @@ import type { Matches } from "../fan/matches.ts";
 import type { Bus } from "../realtime/bus.ts";
 import { namesGrounded, numbersGrounded } from "./guard.ts";
 import type { Llm } from "./llm.ts";
+import { rejected } from "./meter.ts";
 
 const SYSTEM = `You write the innings-break summary for a cricket app.
 From the facts, write a headline of at most 12 words and exactly 3 highlights of at most 20 words each.
@@ -38,11 +39,12 @@ export async function summarise(db: Db, matches: Matches, bus: Bus, llm: Llm, ma
   const [row] = await db.query("select result from krikbuzz.innings where match_id = $1 and fixture = $2 and innings = $3", [matchId, fixture, innings]);
   const plain = plainSummary(card, row?.result ?? null);
   const facts = JSON.stringify({ ...plain, team: card.batting.name, opponents: card.bowling.name, score: `${card.score.runs}/${card.score.wickets}`, overs: card.score.overs });
-  const reply = await llm({ size: "big", system: SYSTEM, user: facts, maxTokens: 600, timeoutMs: 7000 });
+  const reply = await llm({ feature: "summary", size: "big", system: SYSTEM, user: facts, maxTokens: 600, timeoutMs: 7000 });
   const lines: unknown[] = [reply?.headline, ...(Array.isArray(reply?.highlights) ? reply.highlights : [])];
   const roster = [...card.batters, ...card.bowlers].map((p) => p.name);
   const good = lines.length === 4 && lines.every((l) => typeof l === "string" && l.length > 5 && l.length < 200
     && numbersGrounded(l.replace(/\bhighlights?\b/g, ""), facts) && namesGrounded(l, roster, roster.filter((n) => facts.includes(n))));
+  if (reply && !good) await rejected(db, "summary", 1);
   const summary: Summary = good ? { headline: reply.headline, highlights: reply.highlights, source: "ai" } : plain;
   await db.query(`update krikbuzz.summaries set headline = $4, highlights = $5::jsonb, source = $6
     where match_id = $1 and fixture = $2 and innings = $3`, [matchId, fixture, innings, summary.headline, JSON.stringify(summary.highlights), summary.source]);

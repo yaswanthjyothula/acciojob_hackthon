@@ -3,8 +3,8 @@ import type { Ball, BatterRow, BowlerRow, InningsCard, MatchInfo } from "../../s
 import { namesGrounded, numbersGrounded } from "./guard.ts";
 import type { Llm } from "./llm.ts";
 
-export interface MatchData { match: MatchInfo; innings: InningsCard[]; balls: Ball[]; squads: { name: string; team: string }[] }
-export interface Answer { answer: string; grounded: boolean; refused: boolean; source: "data" | "ai" }
+export interface MatchData { match: MatchInfo; innings: InningsCard[]; balls: Ball[]; squads: { name: string; team: string; captain?: boolean }[] }
+export interface Answer { answer: string; grounded: boolean; refused: boolean; source: "data" | "ai"; /** The model wrote something the data doesn't say, so its words were thrown away. */ rejected?: boolean }
 
 interface Args { player?: string; over?: number; innings?: number }
 type Query = (d: MatchData, a: Args) => string | null;
@@ -172,6 +172,7 @@ export const QUERIES: Record<string, { about: string; run: Query }> = {
       return `${t.winner === d.match.home.id ? d.match.home.name : d.match.away.name} won the toss and chose to ${t.choice}.`;
     },
   },
+  captains: { about: "who captains each side", run: (d) => { const c = d.squads.filter((p) => p.captain); return c.length ? `${list(c.map((p) => `${p.name} captains ${p.team}`))}.` : null; } },
   venue: { about: "where the match is being played", run: (d) => (d.match.venue ? `This match is at ${d.match.venue}.` : null) },
   result: { about: "who won, once the match is over", run: (d) => (d.match.result ? `${d.match.result}.` : null) },
 };
@@ -184,7 +185,7 @@ export function route(q: string, d: MatchData): ({ query: string } & Args)[] {
   const over = Number(t.match(/\bover (?:number )?(\d{1,2})\b/)?.[1] ?? t.match(/\b(\d{1,2})(?:st|nd|rd|th) over\b/)?.[1]) || undefined;
   const innings = /\b(first|1st) innings\b/.test(t) ? 1 : /\b(second|2nd) innings\b/.test(t) ? 2 : undefined;
   // Predictions, opinions and anything from outside this match are not in the data.
-  if (/\b(will|going to|predict|weather|rain|umpire|captain|coach|age|career|world cup|ipl|yesterday|tomorrow|history|ever|record|president|capital)\b/.test(t)) return [];
+  if (/\b(will|going to|predict|weather|rain|umpire|coach|age|career|world cup|ipl|yesterday|tomorrow|history|ever|record|president|capital)\b/.test(t)) return [];
   // A capitalised name we do not know is somebody we have no data about.
   const known = [...d.innings.flatMap((i) => [i.batting.name, i.bowling.name]), ...d.squads.map((p) => p.name)].join(" ").toLowerCase();
   const names = [...q.matchAll(/(?<!^)(?<![.?!]\s)\b[A-Z][a-z]{2,}\b/g)];
@@ -192,7 +193,7 @@ export function route(q: string, d: MatchData): ({ query: string } & Args)[] {
   const player = findPlayer(d, q);
   if (player) return [{ query: "player", player: player.name }];
   const rules: [RegExp, string][] = [
-    [/\btoss\b/, "toss"], [/\b(stadium|venue|ground)\b|where.{0,20}(match|played|playing)/, "venue"], [/who won|\bresult\b/, "result"],
+    [/\btoss\b/, "toss"], [/\bcaptains?\b|\bskippers?\b/, "captains"], [/\b(stadium|venue|ground)\b|where.{0,20}(match|played|playing)/, "venue"], [/who won|\bresult\b/, "result"],
     [/(top|highest|leading|most|best).{0,12}(scor|runs|bat)|who.{0,20}most runs/, "top_scorer"],
     [/(top|leading|most|best).{0,14}(wicket|bowl)/, "top_wicket_taker"],
     [/(expensive|costl|biggest|best|most runs).{0,14}over\b/, "costliest_over"],
@@ -227,7 +228,7 @@ Use only the facts. Copy every number and name exactly. Do not calculate, compar
  * number and name by name before anyone sees them.
  */
 export async function answer(question: string, d: MatchData, llm: Llm): Promise<Answer> {
-  const plan = await llm({ size: "big", system: PLAN(d), user: JSON.stringify({ question }), maxTokens: 500, timeoutMs: 4000 });
+  const plan = await llm({ feature: "ask", size: "big", system: PLAN(d), user: JSON.stringify({ question }), maxTokens: 500, timeoutMs: 4000 });
   const wanted: any[] = Array.isArray(plan?.lookups) ? plan.lookups.slice(0, 3) : route(question, d);
   const source = plan ? "ai" : "data";
   const facts: string[] = [];
@@ -243,12 +244,13 @@ export async function answer(question: string, d: MatchData, llm: Llm): Promise<
   if (!facts.length) return { answer: REFUSAL, grounded: true, refused: true, source };
   const plain = facts.join(" ");
   if (facts.length > 1) {
-    const worded = await llm({ size: "big", system: WORD, user: JSON.stringify({ question, facts }), maxTokens: 400, timeoutMs: 3000 });
+    const worded = await llm({ feature: "ask", size: "big", system: WORD, user: JSON.stringify({ question, facts }), maxTokens: 400, timeoutMs: 3000 });
     const text = worded?.answer;
     const roster = d.squads.map((p) => p.name);
     if (typeof text === "string" && text.length < 500 && numbersGrounded(text, plain) && namesGrounded(text, roster, roster.filter((n) => plain.includes(n)))) {
       return { answer: text, grounded: true, refused: false, source: "ai" };
     }
+    if (worded) return { answer: plain, grounded: true, refused: false, source, rejected: true };
   }
   return { answer: plain, grounded: true, refused: false, source };
 }

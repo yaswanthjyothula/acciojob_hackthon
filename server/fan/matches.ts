@@ -1,6 +1,7 @@
 import { autoCommentary } from "../../shared/auto-commentary.ts";
-import { oversText, runRate } from "../../shared/cricket.ts";
-import type { Ball, InningsCard, LeaderRow, MatchInfo, MatchStatus, Prediction, Score, Snapshot, Team } from "../../shared/types.ts";
+import { oversText, runRate, standing } from "../../shared/cricket.ts";
+import type { Ball, InningsCard, LeaderRow, MatchInfo, MatchStatus, Prediction, Score, Snapshot, SquadPlayer, Team } from "../../shared/types.ts";
+import type { MatchData } from "../ai/ask.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
 
@@ -35,7 +36,8 @@ const INFO = `
 
 function toInfo(m: any): MatchInfo {
   const status: MatchStatus = m.mode === "auto" ? "live" : STATUS[m.phase]!; // the demo's breaks last one ball
-  const home: Team = m.home ?? m.bat ?? NOBODY, away: Team = m.away ?? m.bowl_team ?? NOBODY;
+  // The simulator has no home side, so the one that batted first stands in.
+  const home: Team = m.home ?? (m.innings === 2 ? m.bowl_team : m.bat) ?? NOBODY, away: Team = m.away ?? (m.innings === 2 ? m.bat : m.bowl_team) ?? NOBODY;
   const homeBats = !m.toss_winner || (m.toss_choice === "bat") === (m.toss_winner === m.home_team);
   return {
     id: m.id, title: m.title, venue: m.venue, status, fixture: m.fixture, seq: m.last_seq, overs: m.overs,
@@ -142,20 +144,30 @@ export class Matches {
     });
   }
 
-  /** Both sides as picked, for a match that hasn't started. */
-  async lineups(id: string) {
-    const rows = await this.db.query(`select l.team_id as team, p.name, l.captain, l.keeper from krikbuzz.lineups l
-      join krikbuzz.players p on p.id = l.player_id where l.match_id = $1 order by l.position`, [id]);
-    return Object.groupBy(rows, (r) => r.team as string);
+  /** Both sides as picked for this match, in batting order. */
+  async squads(id: string, teams: string[]): Promise<Record<string, SquadPlayer[]>> {
+    const rows = await this.db.query(`select v.team, p.id, p.name, p.role, p.bowl_style as style, coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
+      from unnest($2::text[]) v (team) cross join lateral krikbuzz.side($1, v.team) s join krikbuzz.players p on p.id = s.player_id
+      left join krikbuzz.lineups l on l.match_id = $1 and l.player_id = p.id order by v.team, s.spot`, [id, teams]);
+    return Object.fromEntries(teams.map((t) => [t, rows.filter((r) => r.team === t).map(({ team: _, ...p }) => p as SquadPlayer)]));
   }
 
   async snapshot(id: string): Promise<Snapshot> {
     const match = await this.info(id);
-    const [innings, recent] = await Promise.all([
+    const [innings, recent, squads] = await Promise.all([
       this.scorecard(id, match.fixture),
       this.db.query("select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and seq <= $2 and kind = 'ball' and not undone order by seq desc limit 60", [id, match.seq]),
+      this.squads(id, [match.home.id, match.away.id]),
     ]);
-    return { match, innings, balls: recent.reverse().map((r) => toBall(r.b)), savedAt: new Date().toISOString() };
+    return { match, innings, balls: recent.reverse().map((r) => toBall(r.b)), squads, savedAt: new Date().toISOString() };
+  }
+
+  /** Everything "Ask the match" is allowed to know. */
+  async data(id: string): Promise<MatchData> {
+    const [match, row] = await Promise.all([this.info(id), this.row(id)]);
+    const [innings, balls, squads] = await Promise.all([
+      this.scorecard(id, match.fixture), this.ballsAfter(id, row.fixture_start_seq - 1, 3000), this.squads(id, [match.home.id, match.away.id])]);
+    return { match, innings, balls: standing(balls), squads: [match.home, match.away].flatMap((t) => squads[t.id]!.map((p) => ({ name: p.name, team: t.name, captain: p.captain }))) };
   }
 
   async leaderboard(id: string, scope: "match" | "all", me?: string) {
@@ -173,6 +185,19 @@ export class Matches {
       from ranked where pos <= 50 or user_id = $3::uuid order by pos`,
       [id, scope === "match" ? m.fixture : null, me ?? null]);
     return { leaderboard: rows, me: rows.find((r) => r.userId === me) ?? null, scope };
+  }
+
+  /** What a fan has done here, for their own page. */
+  async history(user: string) {
+    const [[stats], predictions] = await Promise.all([
+      this.db.query(`select (count(*) filter (where status = 'scored'))::int as predictions, coalesce(sum(points), 0)::int as points,
+        (count(*) filter (where points = 10))::int as exact, count(distinct (match_id, fixture))::int as matches from krikbuzz.predictions where user_id = $1`, [user]),
+      this.db.query(`select p.id, p.match_id as "matchId", m.title, t.short as team, p.innings, p.over_no as over, p.bucket, p.status, p.actual_runs as "actualRuns", p.points, p.created_at as at
+        from krikbuzz.predictions p join krikbuzz.matches m on m.id = p.match_id
+        left join krikbuzz.innings i on (i.match_id, i.fixture, i.innings) = (p.match_id, p.fixture, p.innings) left join krikbuzz.teams t on t.id = i.batting_team
+        where p.user_id = $1 order by p.id desc limit 60`, [user]),
+    ]);
+    return { stats, predictions };
   }
 
   async myPredictions(id: string, user: string): Promise<Prediction[]> {

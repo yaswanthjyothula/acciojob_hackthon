@@ -5,7 +5,7 @@ import type { Db } from "../core/db.ts";
 import { toBall, type Matches } from "../fan/matches.ts";
 import type { Bus, BusEvent } from "./bus.ts";
 
-interface Client { ws: WebSocket; lastSeq: number; live: boolean; alive: boolean }
+interface Client { ws: WebSocket; lastSeq: number; live: boolean; alive: boolean; cheers: number }
 interface Room {
   clients: Set<Client>;
   /** The newest balls, oldest first, with no gaps. Most reconnects are served from here. */
@@ -13,10 +13,15 @@ interface Room {
   last: number;
   filling?: Promise<void>;
   fans: Map<string, { n: number; at: number }>;
+  /** Cheers from this instance's fans, waiting to be shared as one number. */
+  cheers: number;
 }
 
 const RING = 1000;
 const MAX_BUFFER = 1_000_000;
+/** Cheers go out in batches, so a full stadium costs no more than a quiet one. */
+const CHEER_MS = 500;
+const CHEERS_PER_BATCH = 4;
 
 export interface HubHooks { onBall?(ball: Ball): void; onInnings?(matchId: string, fixture: number, innings: number): void }
 
@@ -48,6 +53,7 @@ export class Hub {
         setInterval(() => void this.reconcile(), 1000),
         setInterval(() => this.heartbeat(), 25_000),
         setInterval(() => void this.sharePresence(), 10_000),
+        setInterval(() => this.shareCheers(), CHEER_MS),
       ];
       await this.bus.start((e) => this.onEvent(e));
     })();
@@ -71,7 +77,7 @@ export class Hub {
       opening = (async () => {
         const m = await this.matches.row(matchId);
         const ring = await this.matches.ballsAfter(matchId, Math.max(m.fixture_start_seq - 1, m.last_seq - 400));
-        const room: Room = { clients: new Set(), ring, last: ring.at(-1)?.seq ?? m.last_seq, fans: new Map() };
+        const room: Room = { clients: new Set(), ring, last: ring.at(-1)?.seq ?? m.last_seq, fans: new Map(), cheers: 0 };
         this.rooms.set(matchId, room);
         return room;
       })().finally(() => this.opening.delete(matchId));
@@ -82,11 +88,13 @@ export class Hub {
 
   /** since === null means "no replay, just go live". */
   async join(ws: WebSocket, matchId: string, since: number | null) {
-    const client: Client = { ws, lastSeq: 0, live: false, alive: true };
+    const client: Client = { ws, lastSeq: 0, live: false, alive: true, cheers: 0 };
     ws.on("pong", () => (client.alive = true));
     ws.on("message", (data) => {
       client.alive = true;
-      if (String(data).includes("ping")) this.send(client, JSON.stringify({ type: "pong" } satisfies ServerEvent));
+      const text = String(data);
+      if (text.includes("ping")) this.send(client, JSON.stringify({ type: "pong" } satisfies ServerEvent));
+      else if (text.includes("cheer") && client.cheers++ < CHEERS_PER_BATCH) { const room = this.rooms.get(matchId); if (room) room.cheers++; }
     });
     ws.on("error", () => ws.terminate());
 
@@ -164,7 +172,17 @@ export class Hub {
         }
         this.broadcast(room, { type: "commentary", items: e.items });
         break;
+      case "edit": {
+        const ball = toBall(e.b);
+        const at = room.ring.findIndex((b) => b.seq === ball.seq);
+        if (at >= 0) room.ring[at] = ball;
+        this.broadcast(room, { type: "edit", ball });
+        break;
+      }
+      case "match": this.broadcast(room, { type: "match" }); break;
+      case "cheer": this.broadcast(room, { type: "cheer", n: e.n }); break;
       case "chat": this.broadcast(room, { type: "chat", message: e.message }); break;
+      case "chat-hidden": this.broadcast(room, { type: "chat-hidden", id: e.id }); break;
       case "over": this.broadcast(room, { type: "over", fixture: e.fixture, innings: e.innings, over: e.over, runs: e.runs, bucket: e.bucket }); break;
       case "innings":
         this.broadcast(room, { type: "innings", fixture: e.fixture, innings: e.innings, result: e.result ?? null });
@@ -191,7 +209,7 @@ export class Hub {
       c.lastSeq = ball.seq;
       this.send(c, text);
     }
-    this.hooks.onBall?.(ball);
+    if (ball.type === "ball") this.hooks.onBall?.(ball);
   }
 
   /** A notification went missing. Read the balls we lack, in order, from the database. */
@@ -218,7 +236,7 @@ export class Hub {
       if (!room.clients.size) continue;
       try {
         const [m] = await this.db.query(
-          "select last_seq, clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late from krikbuzz.matches where id = $1", [id]);
+          "select last_seq, mode = 'auto' and clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late from krikbuzz.matches where id = $1", [id]);
         if (m && m.last_seq > room.last) await this.fill(id, room);
         else if (m?.late) await this.db.query("select krikbuzz.tick($1)", [id]);
       } catch (err: any) {
@@ -244,7 +262,23 @@ export class Hub {
   private async sharePresence() {
     for (const [m, room] of this.rooms) {
       if (!room.clients.size) continue;
-      await this.bus.publish({ k: "presence", m, from: this.id, n: room.clients.size, hello: true }).catch(() => {});
+      const n = room.clients.size;
+      await Promise.all([
+        this.bus.publish({ k: "presence", m, from: this.id, n, hello: true }),
+        // Studio may be answered by an instance with no sockets, so the count is kept in the database too.
+        this.db.query(`insert into krikbuzz.presence (instance, match_id, fans) values ($1, $2, $3)
+          on conflict (instance, match_id) do update set fans = excluded.fans, at = clock_timestamp()`, [this.id, m, n]),
+      ]).catch(() => {});
+    }
+  }
+
+  private shareCheers() {
+    for (const [m, room] of this.rooms) {
+      if (!room.cheers) continue;
+      const n = room.cheers;
+      room.cheers = 0;
+      for (const c of room.clients) c.cheers = 0;
+      void this.bus.publish({ k: "cheer", m, n }).catch(() => {});
     }
   }
 }
