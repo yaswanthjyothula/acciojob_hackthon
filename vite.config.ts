@@ -23,5 +23,5 @@ export default defineConfig({
   build: { target: "es2022", chunkSizeWarningLimit: 700 },
   // npm run preview serves the production build against the API that npm run dev starts.
   preview: { port: 4173, proxy: { "/api": "http://localhost:8787", "/ws": { target: "ws://localhost:8787", ws: true } } },
-  test: { testTimeout: 15_000 },
+  test: { testTimeout: 15_000, hookTimeout: 30_000, globalSetup: "tests/setup.ts", maxWorkers: 4 }, // each worker holds a whole Postgres in memory
 } as any);

@@ -117,10 +117,21 @@ create table krikbuzz.ai_stats (
   calls int not null default 0, failed int not null default 0, rejected int not null default 0, ms bigint not null default 0,
   primary key (hour, feature)
 );
+-- How many fans each server instance is serving. A row not refreshed for 30 seconds no longer counts.
+create table krikbuzz.presence (
+  instance uuid not null,
+  match_id text not null references krikbuzz.matches (id) on delete cascade,
+  fans int not null,
+  at timestamptz not null default clock_timestamp(),
+  primary key (instance, match_id)
+);
+-- One phone can follow the wickets of more than one match.
+alter table krikbuzz.push_subscriptions drop constraint push_subscriptions_pkey, add primary key (endpoint, match_id);
+
 do $$
 declare t text;
 begin
-  foreach t in array array['ball_undo', 'audit', 'chat_blocked', 'ask_log', 'ai_stats', 'lineups', 'match_scorers', 'desk_actions'] loop
+  foreach t in array array['ball_undo', 'audit', 'chat_blocked', 'ask_log', 'ai_stats', 'lineups', 'match_scorers', 'desk_actions', 'presence'] loop
     execute format('alter table krikbuzz.%I enable row level security', t);
   end loop;
 end $$;
@@ -788,8 +799,9 @@ begin
   return true;
 end $$;
 
--- Everything the desk shows, read in one statement so its parts always agree.
-create function krikbuzz.desk_json(m_id text) returns jsonb
+-- Everything the desk shows, read in one statement so its parts always agree. It carries the
+-- last `recent` balls: two overs after each press, the whole innings when the desk opens.
+create function krikbuzz.desk_json(m_id text, recent int default 12) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object(
     'id', m.id, 'title', m.title, 'venue', m.venue, 'mode', m.mode, 'practice', m.practice, 'startsAt', m.starts_at, 'archived', m.archived,
@@ -820,7 +832,7 @@ language sql stable set search_path = '' as $$
       from krikbuzz.bowling w where w.match_id = m.id and w.fixture = m.fixture and w.innings = m.innings),
     'balls', (select coalesce(jsonb_agg(krikbuzz.ball_json(x) order by x.seq), '[]')
       from (select * from krikbuzz.balls z where z.match_id = m.id and z.fixture = m.fixture and z.innings = m.innings and z.kind = 'ball' and not z.undone
-        order by z.seq desc limit 80) x))
+        order by z.seq desc limit recent) x))
   from krikbuzz.matches m
   left join krikbuzz.innings i on i.match_id = m.id and i.fixture = m.fixture and i.innings = m.innings
   where m.id = m_id
@@ -860,7 +872,10 @@ language sql set search_path = '' as $$
   delete from krikbuzz.audit where at < now() - interval '90 days';
   delete from krikbuzz.desk_actions where at < now() - interval '3 days';
   delete from krikbuzz.ball_undo u using krikbuzz.balls b where b.match_id = u.match_id and b.seq = u.seq and b.bowled_at < now() - interval '3 days';
-  update krikbuzz.matches set archived = true where practice and not archived and created_at < now() - interval '2 days';
+  delete from krikbuzz.presence where at < now() - interval '1 hour';
+  -- Practice matches, and matches made with a public test login, are tidied away after two days.
+  update krikbuzz.matches m set archived = true where m.mode = 'manual' and not m.archived and m.created_at < now() - interval '2 days'
+    and (m.practice or exists (select 1 from krikbuzz.users u where u.id = m.created_by and u.shared));
   delete from krikbuzz.batting b using krikbuzz.innings i, krikbuzz.matches m
     where m.id = i.match_id and m.mode = 'auto' and (b.match_id, b.fixture, b.innings) = (i.match_id, i.fixture, i.innings) and i.started_at < now() - interval '7 days';
   delete from krikbuzz.bowling b using krikbuzz.innings i, krikbuzz.matches m

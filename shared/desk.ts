@@ -1,5 +1,5 @@
 import { oversText, runRate } from "./cricket.ts";
-import type { Ball, Team } from "./types.ts";
+import type { Ball, SquadPlayer, Team } from "./types.ts";
 
 /**
  * The scoring desk's copy of the cricket rules. The database has the last word; this one
@@ -36,7 +36,6 @@ export type Action = { id: string; after: number } & (
   | { kind: "start"; striker: string; nonStriker: string; bowler: string }
   | { kind: "revise"; overs: number; target?: number | null });
 
-export interface DeskPlayer { id: string; name: string; role: "bat" | "wk" | "ar" | "bowl"; style: "pace" | "spin" | null; captain: boolean; keeper: boolean }
 export interface DeskBatter { id: string; runs: number; balls: number; fours: number; sixes: number; out: string | null; outKind: string | null }
 export interface DeskBowler { id: string; legalBalls: number; runs: number; wickets: number; wides: number; noBalls: number; maidens: number }
 export type Phase = "scheduled" | "live" | "innings_over" | "match_over" | "finished";
@@ -52,9 +51,9 @@ export interface Desk {
   score: { runs: number; wickets: number; legalBalls: number; extras: number; target: number | null };
   /** The first innings, once it is over. */
   first: { team: string; runs: number; wickets: number; legalBalls: number } | null;
-  teams: Record<string, Team>; squads: Record<string, DeskPlayer[]>;
+  teams: Record<string, Team>; squads: Record<string, SquadPlayer[]>;
   batters: DeskBatter[]; bowlers: DeskBowler[];
-  /** The latest balls of this innings, oldest first, with undone ones left out. */
+  /** The latest balls of this innings, oldest first, with undone ones left out. A reply to a press carries only the last 12. */
   balls: DeskBall[];
 }
 
@@ -209,6 +208,12 @@ export function preview(d: Desk, a: Action): Desk | null {
     case "swap": return d.phase === "live" ? { ...d, striker: d.nonStriker, nonStriker: d.striker } : no("Nobody is batting right now.");
     default: return null;
   }
+}
+/** Puts a reply's few recent balls after the older ones this desk already had. */
+export function withHistory(old: Desk, now: Desk): Desk {
+  const first = now.balls[0]?.seq;
+  if (first === undefined || old.innings !== now.innings) return now;
+  return { ...now, balls: [...old.balls.filter((b) => b.seq < first && b.innings === now.innings), ...now.balls] };
 }
 /** Presses that can be made, and queued, with no connection. */
 export const worksOffline = (kind: Action["kind"]) => kind === "ball" || kind === "bowler" || kind === "swap";

@@ -79,7 +79,8 @@ export interface MatchInfo {
   first: { team: Team; score: Score } | null;
   nextOver: NextOver | null; ballIntervalMs: number;
 }
-export interface Snapshot { match: MatchInfo; innings: InningsCard[]; balls: Ball[]; savedAt: string }
+export interface SquadPlayer { id: string; name: string; role: "bat" | "wk" | "ar" | "bowl"; style: "pace" | "spin" | null; captain: boolean; keeper: boolean }
+export interface Snapshot { match: MatchInfo; innings: InningsCard[]; balls: Ball[]; /** Both sides, by team id, in batting order. */ squads: Record<string, SquadPlayer[]>; savedAt: string }
 export interface ChatMessage { id: number; userId: string; name: string; text: string; at: string }
 export interface LeaderRow { rank: number; userId: string; name: string; points: number; predictions: number; exact: number }
 export interface Prediction {
@@ -87,7 +88,14 @@ export interface Prediction {
   actualRuns: number | null; points: number; fixture: number;
 }
 export type Role = "fan" | "admin" | "owner";
-export interface User { id: string; email: string; name: string; role: Role; /** May open Studio: an admin, or the scorer of a match. */ studio: boolean; shared?: boolean }
+export interface User {
+  id: string; email: string; name: string; role: Role;
+  /** May open Studio: an admin, or the scorer of a match. */
+  studio: boolean;
+  /** One of the public test logins. Its name and password stay as published. */
+  shared: boolean;
+  mutedUntil: string | null;
+}
 
 /** Everything the server can push down the WebSocket. */
 export type ServerEvent =

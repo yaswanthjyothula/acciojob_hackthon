@@ -27,17 +27,17 @@ export class Push {
     let host = "";
     try { const u = new URL(endpoint); if (u.protocol === "https:" && !u.port) host = u.hostname; } catch { /* handled below */ }
     if (!SERVICES.test(host) || typeof keys?.p256dh !== "string" || typeof keys?.auth !== "string") throw new HttpError(400, "This browser's notification details aren't valid.");
-    // Alerts last for this match only. A new match starts every ten minutes, and nobody wants that forever.
+    // Alerts last for this match only: the one being played, or the next one if it hasn't started.
     const [row] = await this.db.query(`insert into krikbuzz.push_subscriptions (endpoint, p256dh, auth, match_id, until_fixture)
-      select $1, $2, $3, id, fixture from krikbuzz.matches where id = $4
-      on conflict (endpoint) do update set until_fixture = excluded.until_fixture returning until_fixture as fixture`,
+      select $1, $2, $3, m.id, n.fixture from krikbuzz.matches m cross join lateral krikbuzz.next_over(m) n where m.id = $4
+      on conflict (endpoint, match_id) do update set until_fixture = excluded.until_fixture returning until_fixture as fixture`,
       [endpoint, keys.p256dh, keys.auth, matchId]);
     if (!row) throw new HttpError(404, "There is no match with that id.");
     return { subscribed: true, fixture: row.fixture };
   }
 
-  async unsubscribe(body: any) {
-    await this.db.query("delete from krikbuzz.push_subscriptions where endpoint = $1", [String(body?.endpoint ?? "")]);
+  async unsubscribe(matchId: string, body: any) {
+    await this.db.query("delete from krikbuzz.push_subscriptions where endpoint = $1 and match_id = $2", [String(body?.endpoint ?? ""), matchId]);
     return { subscribed: false };
   }
 
@@ -45,9 +45,10 @@ export class Push {
     const subs = await this.db.query("select * from krikbuzz.push_subscriptions where match_id = $1 and until_fixture >= $2 limit 500", [b.matchId, b.fixture]);
     if (!subs.length) return 0;
     const { publicKey, privateKey } = await this.vapid();
+    const facing = b.out!.id === b.batter.id;
     const payload = JSON.stringify({
       title: `Wicket! ${b.batting} ${b.score.runs}/${b.score.wickets}`,
-      body: `${b.batter.name} ${b.wicketKind} for ${b.batter.runs} off ${b.batter.balls}. Bowler: ${b.bowler.name}.`,
+      body: facing ? `${b.batter.name} ${b.wicketKind} for ${b.batter.runs} off ${b.batter.balls}. Bowler: ${b.bowler.name}.` : `${b.out!.name} run out by ${b.fielder}.`,
       tag: `wicket-${b.matchId}`, url: `/match/${b.matchId}`,
     });
     const sent = await Promise.all(subs.map(async (s) => {
@@ -56,7 +57,8 @@ export class Push {
           { vapidDetails: { subject: "https://github.com/yaswanthjyothula/acciojob_hackthon", publicKey, privateKey }, TTL: 60, timeout: 5000 });
         return 1;
       } catch (err: any) {
-        if (err.statusCode === 404 || err.statusCode === 410) await this.unsubscribe(s);
+        // This browser has gone for good, so forget it in every match.
+        if (err.statusCode === 404 || err.statusCode === 410) await this.db.query("delete from krikbuzz.push_subscriptions where endpoint = $1", [s.endpoint]);
         else console.error("push failed:", err.statusCode ?? err.message);
         return 0;
       }

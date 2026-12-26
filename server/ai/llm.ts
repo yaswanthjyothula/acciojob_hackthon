@@ -57,9 +57,10 @@ function modelFor(p: Provider, size: Size, key: string): Promise<string> {
   return found;
 }
 
-export const aiReady = () => PROVIDERS.some((p) => p.key());
+export const providersReady = () => PROVIDERS.filter((p) => p.key()).map((p) => p.name);
 
-export interface AskOptions { size?: Size; system: string; user: string; maxTokens?: number; timeoutMs?: number }
+export type Feature = "commentary" | "ask" | "moderation" | "summary";
+export interface AskOptions { feature: Feature; size?: Size; system: string; user: string; maxTokens?: number; timeoutMs?: number }
 export type Llm = (o: AskOptions) => Promise<any | null>;
 
 /** Returns parsed JSON, or null if no provider could answer in time. Never throws. */

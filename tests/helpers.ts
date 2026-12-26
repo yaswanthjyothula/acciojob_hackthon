@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
 import type { PGlite } from "@electric-sql/pglite";
 import type { AddressInfo } from "node:net";
 import { WebSocket } from "ws";
@@ -8,10 +9,11 @@ import { createServer } from "../server/index.ts";
 import { openLocalDb } from "../server/core/local-db.ts";
 import { LiteBus } from "../server/realtime/lite-bus.ts";
 import type { Desk } from "../shared/desk.ts";
+import { TEMPLATE } from "./setup.ts";
 
 /** A real Postgres (compiled to WASM) with our real migrations. No mocks. */
 export async function freshDb(seed = 0.42) {
-  const { lite, db } = await openLocalDb();
+  const { lite, db } = await openLocalDb(new Blob([await readFile(TEMPLATE)]));
   await lite.query("select setseed($1)", [seed]);
   return { lite, db };
 }
@@ -76,7 +78,7 @@ export async function deskMatch(db: Db, { id = "m1", overs = 5, toss = true } = 
   const desk = async () => (await db.query("select krikbuzz.desk_json($1) as d", [id]))[0]!.d as Desk;
   /** Sends one press the way the desk does, with a fresh id and the latest seq unless told otherwise. */
   const act = async (a: Record<string, unknown>) => {
-    const after = (await db.query("select last_seq from krikbuzz.matches where id = $1", [id]))[0]!.last_seq;
+    const after = a.after ?? (await db.query("select last_seq from krikbuzz.matches where id = $1", [id]))[0]!.last_seq;
     return (await db.query("select krikbuzz.act($1, $2::jsonb, null) as done", [id, JSON.stringify({ id: randomUUID(), after, ...a })]))[0]!.done as boolean;
   };
   return { id, desk, act };

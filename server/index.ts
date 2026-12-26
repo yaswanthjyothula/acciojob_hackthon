@@ -3,16 +3,19 @@ import { createAdaptorServer } from "@hono/node-server";
 import { WebSocketServer } from "ws";
 import { Commentator } from "./ai/commentary.ts";
 import { askJson, rememberGatewayToken, type Llm } from "./ai/llm.ts";
+import { metered } from "./ai/meter.ts";
 import { summarise } from "./ai/summary.ts";
 import { createApp } from "./app.ts";
 import { Auth } from "./core/auth.ts";
 import type { Db } from "./core/db.ts";
+import { limiter } from "./core/http.ts";
 import { Matches } from "./fan/matches.ts";
 import { Push } from "./fan/push.ts";
 import type { Bus } from "./realtime/bus.ts";
 import { Hub } from "./realtime/hub.ts";
 
-export function createServer({ db, bus, llm = askJson }: { db: Db; bus: Bus; llm?: Llm }) {
+export function createServer({ db, bus, llm: model = askJson }: { db: Db; bus: Bus; llm?: Llm }) {
+  const llm = metered(db, model);
   const matches = new Matches(db);
   const hub = new Hub(db, matches, bus);
   const commentator = new Commentator(db, bus, llm);
@@ -21,7 +24,7 @@ export function createServer({ db, bus, llm = askJson }: { db: Db; bus: Bus; llm
     onInnings: (m, fixture, innings) => void summarise(db, matches, bus, llm, m, fixture, innings).catch((err) => console.error("summary failed:", err.message)),
   };
 
-  const app = createApp({ db, matches, bus, llm, auth: new Auth(db), push: new Push(db) });
+  const app = createApp({ db, matches, bus, llm, auth: new Auth(db), push: new Push(db), limit: limiter(db) });
   const server = createAdaptorServer({ fetch: app.fetch }) as Server;
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
 

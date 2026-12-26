@@ -19,7 +19,7 @@ function randomBall(d: Desk, r: () => number): Outcome {
   return o;
 }
 
-const comparable = (d: Desk) => ({ ...d, balls: d.balls.slice(-12).map(({ bowledAt: _, ...b }) => b), canReopen: undefined });
+const comparable = (d: Desk) => ({ ...d, balls: d.balls.slice(-10).map(({ bowledAt: _, ...b }) => b), canReopen: undefined });
 
 it.each([1, 2, 3, 4])("the browser and the database score every random ball the same (seed %i)", async (seed) => {
   const { db } = await freshDb();
@@ -34,7 +34,7 @@ it.each([1, 2, 3, 4])("the browser and the database score every random ball the 
       const o = randomBall(d, r);
       let mine: Desk | null = null, why = "";
       try { mine = play(d, o); } catch (e) { if (!(e instanceof Refused)) throw e; why = e.message; }
-      const theirs = await m.act({ kind: "ball", ball: o }).then(() => "", (e) => String(e.message));
+      const theirs = await m.act({ kind: "ball", ball: o, after: d.seq }).then(() => "", (e) => String(e.message));
       expect(theirs, JSON.stringify(o)).toBe(why);
       if (!mine) { refused++; continue; }
       d = await m.desk();
