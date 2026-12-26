@@ -82,13 +82,16 @@ export class LiveMatch {
     document.addEventListener("visibilitychange", this.onVisibility);
     addEventListener("online", this.reconnectNow);
     addEventListener("offline", this.onOffline);
+    addEventListener("pagehide", this.save);
     void this.load();
   }
   private stop() {
+    this.save();
     this.running = false;
     document.removeEventListener("visibilitychange", this.onVisibility);
     removeEventListener("online", this.reconnectNow);
     removeEventListener("offline", this.onOffline);
+    removeEventListener("pagehide", this.save);
     [this.timer, this.slow, this.quiet, this.hiddenTimer].forEach(clearTimeout);
     this.slow = undefined;
     this.ws?.close();
@@ -98,8 +101,9 @@ export class LiveMatch {
   // A forgotten background tab costs everyone money. It gets every ball back when it returns.
   private onVisibility = () => {
     clearTimeout(this.hiddenTimer);
-    if (document.hidden) this.hiddenTimer = setTimeout(() => { clearTimeout(this.timer); this.ws?.close(); }, HIDDEN_LIMIT);
-    else this.reconnectNow();
+    if (!document.hidden) return this.reconnectNow();
+    this.save(); // a phone may never come back to this page
+    this.hiddenTimer = setTimeout(() => { clearTimeout(this.timer); this.ws?.close(); }, HIDDEN_LIMIT);
   };
   reconnectNow = () => {
     if (!this.running || (this.ws && this.ws.readyState <= WebSocket.OPEN)) return;
@@ -109,12 +113,13 @@ export class LiveMatch {
   };
 
   private saveKey = () => `krikbuzz.saved.${this.id}`;
-  private save() {
-    const { match, innings, balls, squads } = this.state;
-    if (!match) return;
+  /** Keeps the scorecard on this device for when there is no network: after each over, and whenever the feed or the page goes away. */
+  private save = () => {
+    const { status, match, innings, balls, squads } = this.state;
+    if (!match || status !== "live") return;
     const copy: Snapshot = { match, innings, squads, balls: balls.slice(-60), savedAt: new Date().toISOString() };
     try { localStorage.setItem(this.saveKey(), JSON.stringify(copy)); } catch { /* full or private: no offline copy */ }
-  }
+  };
   private showSaved() {
     if (this.state.match) return this.set({ status: "offline" });
     try {
@@ -160,6 +165,7 @@ export class LiveMatch {
   /** Lets go of a socket and plans the next one, without waiting for a dead network to confirm the close. */
   private lost(ws: WebSocket | undefined) {
     if (!ws || this.ws !== ws) return;
+    this.save();
     this.ws = undefined;
     ws.close();
     clearTimeout(this.quiet);
