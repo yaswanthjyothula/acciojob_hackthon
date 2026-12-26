@@ -7,6 +7,8 @@ export function standing(balls: Ball[]): Ball[] {
 }
 
 export const oversText = (legal: number) => `${Math.floor(legal / 6)}.${legal % 6}`;
+/** For a sentence: "2 overs", "1 over", "2.3 overs". */
+export const oversWords = (legal: number) => `${legal % 6 ? oversText(legal) : legal / 6} over${legal === 6 ? "" : "s"}`;
 export const runRate = (runs: number, legal: number) => (legal ? Math.round((runs * 600) / legal) / 100 : 0);
 export const bucketOf = (runs: number): Bucket => (runs <= 5 ? "0-5" : runs <= 10 ? "6-10" : "11+");
 
