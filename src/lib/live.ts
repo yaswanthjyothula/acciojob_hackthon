@@ -1,27 +1,39 @@
 import { useSyncExternalStore } from "react";
 import { applyBall } from "../../shared/apply.ts";
-import type { Ball, ChatMessage, InningsCard, MatchInfo, ServerEvent, Snapshot, Summary } from "../../shared/types.ts";
+import { standing } from "../../shared/cricket.ts";
+import type { Ball, ChatMessage, InningsCard, MatchInfo, NextOver, ServerEvent, Snapshot, SquadPlayer, Summary } from "../../shared/types.ts";
 import { api, ApiError } from "./api.ts";
+import { wearKit } from "./kit.ts";
 
 export type Status = "loading" | "live" | "reconnecting" | "offline" | "missing";
 export interface LiveState {
   status: Status;
   match: MatchInfo | null;
   innings: InningsCard[];
-  /** Every ball of the match being played, oldest first. */
+  squads: Record<string, SquadPlayer[]>;
+  /** Every ball of the match being played, oldest first, without the ones a scorer took back. */
   balls: Ball[];
   latest: Ball | null;
+  /** The newest sequence number seen. A correction has one too. */
+  seq: number;
   fans: number;
   chat: ChatMessage[];
   overs: { fixture: number; innings: number; over: number; runs: number; bucket: string } | null;
-  summary: { innings: number; fixture: number; summary: Summary } | null;
   /** How many missed balls the last reconnect brought back. */
   caughtUp: { count: number; at: number } | null;
+  /** The scorer took this ball back. */
+  corrected: { ball: Ball; at: number } | null;
+  /** Fans cheering, this one included. */
+  cheers: { n: number; at: number } | null;
   savedAt: string | null;
+  /** Goes up when something other than a ball changed: the toss, a new bowler, rain. */
+  changes: number;
 }
 
-const EMPTY: LiveState = { status: "loading", match: null, innings: [], balls: [], latest: null, fans: 0, chat: [], overs: null, summary: null, caughtUp: null, savedAt: null };
+const EMPTY: LiveState = { status: "loading", match: null, innings: [], squads: {}, balls: [], latest: null, seq: 0, fans: 0, chat: [], overs: null, caughtUp: null, corrected: null, cheers: null, savedAt: null, changes: 0 };
 const HIDDEN_LIMIT = 120_000;
+/** After this much silence, ask the server if it is still there. Give up if it doesn't answer. */
+const QUIET = 8000, ANSWER = 5000;
 
 /**
  * One live match in the browser. It remembers the last seq it has seen. Whenever the socket
@@ -31,7 +43,6 @@ export class LiveMatch {
   state = EMPTY;
   private watchers = new Set<() => void>();
   private ws?: WebSocket;
-  private seq = 0;
   private tries = 0;
   private timer?: ReturnType<typeof setTimeout>;
   private slow?: ReturnType<typeof setTimeout>;
@@ -40,6 +51,11 @@ export class LiveMatch {
   private running = false;
   private replaying = 0;
   private refreshing = false;
+  private again = false;
+  private everLive = false;
+  private loaded = false;
+  /** The scorecard already includes every ball up to this one. */
+  private cardSeq = 0;
 
   constructor(private id: string) {}
 
@@ -54,6 +70,8 @@ export class LiveMatch {
   get = () => this.state;
   private set(patch: Partial<LiveState>) {
     this.state = { ...this.state, ...patch };
+    const m = this.state.match;
+    if (m) wearKit(m.batting.colour, m.bowling.colour);
     this.watchers.forEach((fn) => fn());
   }
 
@@ -70,6 +88,7 @@ export class LiveMatch {
     removeEventListener("online", this.reconnectNow);
     removeEventListener("offline", this.onOffline);
     [this.timer, this.slow, this.quiet, this.hiddenTimer].forEach(clearTimeout);
+    this.slow = undefined;
     this.ws?.close();
     this.ws = undefined;
   }
@@ -84,21 +103,21 @@ export class LiveMatch {
     if (!this.running || (this.ws && this.ws.readyState <= WebSocket.OPEN)) return;
     clearTimeout(this.timer);
     this.tries = 0;
-    if (this.seq) this.connect(); else void this.load();
+    if (this.loaded) this.connect(); else void this.load();
   };
 
   private saveKey = () => `krikbuzz.saved.${this.id}`;
   private save() {
-    const { match, innings, balls } = this.state;
+    const { match, innings, balls, squads } = this.state;
     if (!match) return;
-    const copy: Snapshot = { match, innings, balls: balls.slice(-60), savedAt: new Date().toISOString() };
+    const copy: Snapshot = { match, innings, squads, balls: balls.slice(-60), savedAt: new Date().toISOString() };
     try { localStorage.setItem(this.saveKey(), JSON.stringify(copy)); } catch { /* full or private: no offline copy */ }
   }
   private showSaved() {
     if (this.state.match) return this.set({ status: "offline" });
     try {
       const s: Snapshot | null = JSON.parse(localStorage.getItem(this.saveKey()) ?? "null");
-      if (s) return this.set({ status: "offline", match: s.match, innings: s.innings, balls: s.balls, latest: s.balls.at(-1) ?? null, savedAt: s.savedAt });
+      if (s) return this.set({ status: "offline", match: s.match, innings: s.innings, squads: s.squads ?? {}, balls: s.balls, latest: s.balls.at(-1) ?? null, savedAt: s.savedAt });
     } catch { /* fall through */ }
     this.set({ status: "offline" });
   }
@@ -110,10 +129,11 @@ export class LiveMatch {
         api<{ balls: Ball[] }>("GET", `/matches/${this.id}/balls?since=0`),
         api<{ messages: ChatMessage[] }>("GET", `/matches/${this.id}/chat`),
       ]);
-      const balls = (all.balls.length ? all.balls : snap.balls).filter((b) => b.seq <= snap.match.seq);
-      this.seq = snap.match.seq;
+      const balls = standing(all.balls.filter((b) => b.seq <= snap.match.seq));
       this.tries = 0;
-      this.set({ status: "live", match: snap.match, innings: snap.innings, balls, latest: balls.at(-1) ?? null, chat: chat.messages, savedAt: null });
+      this.loaded = true;
+      this.cardSeq = snap.match.seq;
+      this.set({ status: "live", match: snap.match, innings: snap.innings, squads: snap.squads, balls, latest: balls.at(-1) ?? null, seq: snap.match.seq, chat: chat.messages, savedAt: null });
       this.save();
       this.connect();
     } catch (err) {
@@ -128,7 +148,7 @@ export class LiveMatch {
     if (!this.running) return;
     clearTimeout(this.timer);
     this.ws?.close();
-    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?matchId=${this.id}&since=${this.seq}`);
+    const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?matchId=${this.id}&since=${this.state.seq}`);
     this.ws = ws;
     ws.onmessage = (m) => { if (this.ws === ws) this.receive(JSON.parse(m.data)); };
     ws.onclose = () => this.lost(ws);
@@ -149,78 +169,110 @@ export class LiveMatch {
   }
   private onOffline = () => this.lost(this.ws);
 
-  /** A dead network can leave a socket "open" for minutes. With a ball every 2.5 s, silence means it is gone. */
+  /** A dead network can leave a socket "open" for minutes, so silence is checked with a ping. */
   private listen(ws: WebSocket) {
     clearTimeout(this.quiet);
-    this.quiet = setTimeout(() => this.lost(ws), 12_000);
+    this.quiet = setTimeout(() => {
+      if (ws.readyState === WebSocket.OPEN) ws.send('{"type":"ping"}');
+      this.quiet = setTimeout(() => this.lost(ws), ANSWER);
+    }, QUIET);
+  }
+
+  /** Shown at once here, and on everyone else's screen a moment later. */
+  cheer() {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send('{"type":"cheer"}');
+    this.set({ cheers: { n: 1, at: Date.now() } });
   }
 
   private receive(e: ServerEvent) {
     if (this.ws) this.listen(this.ws);
     switch (e.type) {
-      case "hello": this.replaying = this.seq ? e.replaying : 0; break;
+      case "hello": this.replaying = this.everLive ? e.replaying : 0; break;
       case "live":
         this.tries = 0;
         clearTimeout(this.slow);
         this.slow = undefined;
         this.set({ status: "live", savedAt: null, ...(this.replaying > 1 ? { caughtUp: { count: this.replaying, at: Date.now() } } : {}) });
+        if (this.everLive) { void this.refresh(); void this.reloadChat(); } // things other than balls can change while we were away
+        this.everLive = true;
         this.replaying = 0;
         break;
-      case "ball": this.onBall(e); break;
+      case "ball": case "undo": this.onBall(e); break;
+      case "match": this.set({ changes: this.state.changes + 1 }); void this.refresh(); break;
+      case "edit": this.rewrite((b) => (b.seq === e.ball.seq ? e.ball : b)); break;
       case "commentary": {
         const lines = new Map(e.items.map((i) => [i.seq, i.text]));
-        const write = (b: Ball): Ball => (lines.has(b.seq) ? { ...b, commentary: lines.get(b.seq)!, commentarySource: "ai" } : b);
-        this.set({ balls: this.state.balls.map(write), latest: this.state.latest && write(this.state.latest) });
+        this.rewrite((b) => (lines.has(b.seq) ? { ...b, commentary: lines.get(b.seq)!, commentarySource: "ai" } : b));
         break;
       }
       case "chat":
         if (!this.state.chat.some((m) => m.id === e.message.id)) this.set({ chat: [...this.state.chat, e.message].slice(-100) });
         break;
+      case "chat-hidden": this.set({ chat: this.state.chat.filter((m) => m.id !== e.id) }); break;
+      case "cheer": this.set({ cheers: { n: e.n, at: Date.now() } }); break;
       case "presence": this.set({ fans: e.fans }); break;
       case "over": this.set({ overs: e }); this.save(); break;
-      case "innings": this.save(); break;
+      case "innings": if (this.state.match?.mode === "manual") void this.refresh(); this.save(); break;
       case "summary":
-        this.set({ summary: e, innings: this.state.innings.map((c) => (c.innings === e.innings && this.state.match?.fixture === e.fixture ? { ...c, summary: e.summary } : c)) });
+        this.set({ innings: this.state.innings.map((c) => (c.innings === e.innings && this.state.match?.fixture === e.fixture ? { ...c, summary: e.summary } : c)) });
         break;
     }
   }
+  private rewrite(change: (b: Ball) => Ball) {
+    const balls = this.state.balls.map(change);
+    this.set({ balls, latest: balls.at(-1) ?? null });
+  }
+  private async reloadChat() {
+    try { this.set({ chat: (await api<{ messages: ChatMessage[] }>("GET", `/matches/${this.id}/chat`)).messages }); } catch { /* the old messages stay */ }
+  }
 
   private onBall(b: Ball) {
-    if (b.seq <= this.seq) return;
-    if (this.seq && b.seq !== this.seq + 1 && this.state.match?.fixture === b.fixture) return this.lost(this.ws); // a gap: ask again from the last good ball
-    this.seq = b.seq;
-    const { match } = this.state;
-    if (!match) return;
+    const { match, seq, balls, innings } = this.state;
+    if (b.seq <= seq || !match) return;
     const same = match.fixture === b.fixture;
-    const cards = same ? applyBall(this.state.innings, b) : null;
-    const over = b.over + 1; // the over in progress is already locked
-    const nextOver = b.inningsDone ? { innings: b.innings === 1 ? 2 : 1, over: 1 } : over <= match.overs ? { innings: b.innings, over } : null;
+    if (seq && b.seq !== seq + 1 && same) return this.lost(this.ws); // a gap: ask again from the last good ball
+    if (b.type === "undo") {
+      const ball = balls.find((x) => x.seq === b.undoes), left = balls.filter((x) => x.seq !== b.undoes);
+      this.set({ seq: b.seq, balls: left, latest: left.at(-1) ?? null, match: { ...match, seq: b.seq, score: b.score, result: null }, ...(ball ? { corrected: { ball, at: Date.now() } } : {}) });
+      return void this.refresh();
+    }
+    const cards = !same ? null : b.seq <= this.cardSeq ? innings : applyBall(innings, b, balls);
+    if (cards) this.cardSeq = Math.max(this.cardSeq, b.seq);
     this.set({
-      latest: b,
-      balls: same ? [...this.state.balls, b] : [b],
-      match: { ...match, fixture: b.fixture, seq: b.seq, innings: b.innings, score: b.score, nextOver, result: null },
+      seq: b.seq, latest: b, balls: same ? [...balls, b] : [b],
+      match: { ...match, fixture: b.fixture, seq: b.seq, innings: b.innings, score: b.score, nextOver: nextOver(match, b), result: null },
       ...(cards ? { innings: cards } : {}),
     });
     if (!cards) void this.refresh();
   }
 
-  /** A new innings or a new match: fetch the teams, then add any balls that arrived meanwhile. */
+  /** A new innings, a correction, the toss: fetch the card again, then add any balls that arrived meanwhile. */
   private async refresh() {
-    if (this.refreshing) return;
+    if (this.refreshing) return void (this.again = true);
     this.refreshing = true;
     try {
       const snap = await api<Snapshot>("GET", `/matches/${this.id}`);
-      let cards: InningsCard[] | null = snap.innings;
-      let last = snap.match;
-      for (const b of this.state.balls) if (b.seq > snap.match.seq && cards) {
-        cards = applyBall(cards, b) ?? cards;
-        last = { ...last, seq: b.seq, score: b.score };
+      let cards = snap.innings, last = snap.match;
+      const { balls } = this.state;
+      for (const b of balls) if (b.seq > snap.match.seq) {
+        cards = applyBall(cards, b, balls) ?? cards;
+        last = { ...last, seq: b.seq, score: b.score, nextOver: nextOver(last, b) };
       }
-      this.set({ match: { ...last, nextOver: this.state.match?.nextOver ?? last.nextOver }, innings: cards });
+      this.cardSeq = last.seq;
+      // A snapshot can be newer than the socket. Only the socket moves state.seq on, or a ball would be skipped.
+      this.set({ match: last, innings: cards, squads: snap.squads });
+      this.save();
     } catch { /* the next ball tries again */ } finally {
       this.refreshing = false;
+      if (this.again) { this.again = false; void this.refresh(); }
     }
   }
+}
+
+/** The over fans can still call. The one being bowled is already locked. */
+function nextOver(m: MatchInfo, b: Ball): NextOver | null {
+  if (b.inningsDone) return b.innings === 1 ? { innings: 2, over: 1 } : m.mode === "auto" ? { innings: 1, over: 1 } : null;
+  return b.over + 1 <= m.overs ? { innings: b.innings, over: b.over + 1 } : null;
 }
 
 const open = new Map<string, LiveMatch>();

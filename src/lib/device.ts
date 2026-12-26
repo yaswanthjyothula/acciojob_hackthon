@@ -1,5 +1,5 @@
 import { api } from "./api.ts";
-import { createStore } from "./hooks.ts";
+import { createStore } from "./store.ts";
 
 /** Browser features that may or may not exist: installing, notifications and speech. */
 

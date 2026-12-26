@@ -1,0 +1,32 @@
+/*
+ * Colours and type. The site wears the batting side's kit: --kit and its partners are set
+ * from the live match by src/lib/kit.ts, so every page changes colour when the innings does.
+ */
+@font-face { font-family: "Anybody"; font-style: normal; font-weight: 100 900; font-stretch: 50% 150%; font-display: swap; src: url("@fontsource-variable/anybody/files/anybody-latin-standard-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Onest"; font-style: normal; font-weight: 100 900; font-display: swap; src: url("@fontsource-variable/onest/files/onest-latin-wght-normal.woff2") format("woff2-variations"); }
+
+@property --kit { syntax: "<color>"; inherits: true; initial-value: #ff8a3d; }
+@property --kit-deep { syntax: "<color>"; inherits: true; initial-value: #a34200; }
+@property --kit-wash { syntax: "<color>"; inherits: true; initial-value: #fff0e5; }
+@property --kit2 { syntax: "<color>"; inherits: true; initial-value: #4aa8ff; }
+
+:root {
+  /* The batting side: as a fill, as words on white, and as a pale background. Then the bowling side. */
+  --kit: #ff8a3d; --kit-ink: #1b1a4b; --kit-deep: #a34200; --kit-wash: #fff0e5; --kit2: #4aa8ff; --kit-light: #ff8a3d;
+
+  --ink: #1b1a4b; --ink-2: #514f86; --ink-3: #7674a8;
+  --paper: #fff; --wash: #f3f4fc; --line: #dadcf0; --line-2: #a9abd0;
+  /* Pink is the ball. It marks the ball, and wickets, and nothing else. */
+  --pink: #ff4f8b; --pink-ink: #b0124f; --pink-wash: #ffe6ee;
+  --good: #0b7547; --good-wash: #dcf5e8; --warn: #7d4b00; --warn-wash: #fff0d0; --bad: #b0124f;
+
+  --display: "Anybody", "Arial Narrow", system-ui, sans-serif;
+  --body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --round: 14px; --round-s: 9px;
+  --gutter: clamp(18px, 4.5vw, 64px);
+  --page: 1240px;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+
+  color: var(--ink); background: var(--paper); font: 400 1rem/1.6 var(--body);
+  -webkit-text-size-adjust: 100%; transition: --kit .9s, --kit-deep .9s, --kit-wash .9s, --kit2 .9s;
+}
