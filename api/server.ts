@@ -1,6 +1,6 @@
+import { getDb } from "../server/db.ts";
 import { createServer } from "../server/index.ts";
-import { getDb, sessionUrl } from "../server/db.ts";
-import { PgBus } from "../server/realtime/bus.ts";
+import { chooseBus } from "../server/realtime/choose-bus.ts";
 
 const db = getDb();
-export default createServer({ db, bus: new PgBus(db, sessionUrl()!) }).server;
+export default createServer({ db, bus: chooseBus(db) }).server;

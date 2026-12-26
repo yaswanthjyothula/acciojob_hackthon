@@ -11,6 +11,7 @@
     "skipLibCheck": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "types": ["node", "vite/client"]
   },
   "include": ["api", "server", "shared", "src", "scripts", "tests", "*.ts"]
