@@ -1,12 +1,22 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { openLocalDb } from "../server/core/local-db.ts";
 
-export const TEMPLATE = "node_modules/.cache/krikbuzz-test-db.tar";
+const DIR = "node_modules/.cache";
+const hash = createHash("sha256");
+for (const f of readdirSync("db/migrations").sort()) hash.update(readFileSync(`db/migrations/${f}`));
+/** A database with every migration applied. Its name changes when a migration does. */
+export const TEMPLATE = `${DIR}/krikbuzz-test-${hash.digest("hex").slice(0, 12)}.tar`;
 
-/** Runs once: applies every migration, and saves the result for each test to start from its own copy. */
+/** Applies the migrations once and saves the result, so each test starts from its own copy in milliseconds. */
 export default async function () {
+  if (existsSync(TEMPLATE)) return;
   const { lite } = await openLocalDb();
-  await mkdir("node_modules/.cache", { recursive: true });
-  await writeFile(TEMPLATE, Buffer.from(await (await lite.dumpDataDir("none")).arrayBuffer()));
+  await mkdir(DIR, { recursive: true });
+  // Written under another name first, so two runs side by side never read half a file.
+  const part = `${TEMPLATE}.${process.pid}`;
+  await writeFile(part, Buffer.from(await (await lite.dumpDataDir("none")).arrayBuffer()));
+  await rename(part, TEMPLATE);
   await lite.close();
 }
