@@ -19,7 +19,7 @@ export function parseRoster(text: string): NewPlayer[] {
   return text.split(/\r?\n/).flatMap((line): NewPlayer[] => {
     const plain = line.replace(/^\s*(?:\d+\s*[.):-]?|[-*•])\s*/, "").trim();
     const first = plain.split(/[,;\t(\[|]/)[0]!, tail = first.trimEnd().match(TAIL)?.[1] ?? "";
-    const name = first.replace(TAIL, "").replace(/\s+/g, " ").trim().slice(0, 40);
+    const name = first.replace(TAIL, "").replace(/\s*[-–:]\s*$/, "").replace(/\s+/g, " ").trim().slice(0, 40);
     if (!name || seen.has(name.toLowerCase())) return [];
     seen.add(name.toLowerCase());
     const rest = `${tail} ${plain.slice(first.length)}`;
