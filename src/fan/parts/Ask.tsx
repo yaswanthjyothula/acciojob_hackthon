@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api } from "../lib/api.ts";
-import { canListen, listen, speak } from "../lib/device.ts";
+import { api } from "../../lib/api.ts";
+import { canListen, listen, speak } from "../../lib/device.ts";
 
 interface Turn { id: number; q: string; a?: string; refused?: boolean; error?: string }
 const IDEAS = ["Who is the top scorer?", "What was the most expensive over?", "Who got out last?", "How far was the longest six?"];

@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Db } from "../../server/db.ts";
+import type { Db } from "../../server/core/db.ts";
 import { bowl, Fan, freshDb, http, startServer } from "../helpers.ts";
 
 /** One test per line of the "Required contract" and each mandatory rule in the brief. */

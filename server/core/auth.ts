@@ -1,7 +1,7 @@
 import { randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { SignJWT, jwtVerify } from "jose";
-import type { User } from "../shared/types.ts";
+import type { User } from "../../shared/types.ts";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
 

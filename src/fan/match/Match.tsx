@@ -1,14 +1,14 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { chase } from "../../shared/cricket.ts";
-import type { Ball } from "../../shared/types.ts";
-import { installPrompt, turnOffAlerts, turnOnAlerts } from "../lib/device.ts";
-import { toast, useMedia, useStore, useTitle } from "../lib/hooks.ts";
-import { useLive, type LiveState } from "../lib/live.ts";
-import { Ask } from "../ui/Ask.tsx";
-import { Account } from "../ui/Auth.tsx";
-import { Link, Plates, Wordmark } from "../ui/bits.tsx";
-import { Chat } from "../ui/Chat.tsx";
-import { usePredictions } from "../ui/Predict.tsx";
+import { chase } from "../../../shared/cricket.ts";
+import type { Ball } from "../../../shared/types.ts";
+import { installPrompt, turnOffAlerts, turnOnAlerts } from "../../lib/device.ts";
+import { toast, useMedia, useStore, useTitle } from "../../lib/hooks.ts";
+import { useLive, type LiveState } from "../../lib/live.ts";
+import { Ask } from "../parts/Ask.tsx";
+import { Account } from "../../ui/Auth.tsx";
+import { Link, Plates, Wordmark } from "../../ui/bits.tsx";
+import { Chat } from "../parts/Chat.tsx";
+import { usePredictions } from "../parts/Predict.tsx";
 import { CardPanel, LivePanel, PredictPanel } from "./Panels.tsx";
 
 const TABS = ["Live", "Scorecard", "Predict", "Chat", "Ask"] as const;

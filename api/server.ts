@@ -1,4 +1,4 @@
-import { getDb } from "../server/db.ts";
+import { getDb } from "../server/core/db.ts";
 import { createServer } from "../server/index.ts";
 import { chooseBus } from "../server/realtime/choose-bus.ts";
 

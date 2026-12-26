@@ -1,7 +1,7 @@
 import * as webpush from "web-push";
-import type { Ball } from "../shared/types.ts";
-import type { Db } from "./db.ts";
-import { HttpError } from "./errors.ts";
+import type { Ball } from "../../shared/types.ts";
+import type { Db } from "../core/db.ts";
+import { HttpError } from "../core/errors.ts";
 
 // We make requests to whatever endpoint a browser registers, so only real push services are accepted.
 const SERVICES = /(^|\.)(googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;

@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { chase } from "../../shared/cricket.ts";
-import { api } from "../lib/api.ts";
-import { useMedia, useTitle } from "../lib/hooks.ts";
-import { useLive } from "../lib/live.ts";
-import { Ground, type GroundHandle } from "../three/Ground.tsx";
-import type { View } from "../three/stadium.ts";
-import { Ask } from "../ui/Ask.tsx";
-import { Account } from "../ui/Auth.tsx";
-import { Link, Mark, OverStrip, Plates, Wordmark } from "../ui/bits.tsx";
-import { PredictBox, usePredictions } from "../ui/Predict.tsx";
+import { chase } from "../../../shared/cricket.ts";
+import { api } from "../../lib/api.ts";
+import { useMedia, useTitle } from "../../lib/hooks.ts";
+import { useLive } from "../../lib/live.ts";
+import { Ground, type GroundHandle } from "../../three/Ground.tsx";
+import type { View } from "../../three/stadium.ts";
+import { Ask } from "../parts/Ask.tsx";
+import { Account } from "../../ui/Auth.tsx";
+import { Link, Mark, OverStrip, Plates, Wordmark } from "../../ui/bits.tsx";
+import { PredictBox, usePredictions } from "../parts/Predict.tsx";
 
 const STOPS: View[] = ["aerial", "arm", "top"];
 interface Result { fixture: number; result: string; first: string; firstRuns: number; firstWickets: number; second: string; secondRuns: number; secondWickets: number }

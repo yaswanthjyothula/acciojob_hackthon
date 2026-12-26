@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import type { WebSocket } from "ws";
 import type { Ball, ServerEvent } from "../../shared/types.ts";
-import type { Db } from "../db.ts";
-import { toBall, type Matches } from "../matches.ts";
+import type { Db } from "../core/db.ts";
+import { toBall, type Matches } from "../fan/matches.ts";
 import type { Bus, BusEvent } from "./bus.ts";
 
 interface Client { ws: WebSocket; lastSeq: number; live: boolean; alive: boolean }

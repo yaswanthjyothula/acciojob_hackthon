@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { BUCKETS, type Bucket, type MatchInfo, type Prediction } from "../../shared/types.ts";
-import { api, ApiError, getSession } from "../lib/api.ts";
-import { toast, useSession } from "../lib/hooks.ts";
-import type { LiveState } from "../lib/live.ts";
-import { signIn } from "./Auth.tsx";
+import { BUCKETS, type Bucket, type MatchInfo, type Prediction } from "../../../shared/types.ts";
+import { api, ApiError, getSession } from "../../lib/api.ts";
+import { toast, useSession } from "../../lib/hooks.ts";
+import type { LiveState } from "../../lib/live.ts";
+import { signIn } from "../../ui/Auth.tsx";
 
 const NAMES: Record<Bucket, string> = { "0-5": "Quiet", "6-10": "Steady", "11+": "Big" };
 

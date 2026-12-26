@@ -1,6 +1,6 @@
 import type { Ball } from "../../shared/types.ts";
-import type { Db } from "../db.ts";
-import { toBall } from "../matches.ts";
+import type { Db } from "../core/db.ts";
+import { toBall } from "../fan/matches.ts";
 import type { Bus } from "../realtime/bus.ts";
 import { namesGrounded, numbersGrounded } from "./guard.ts";
 import type { Llm } from "./llm.ts";

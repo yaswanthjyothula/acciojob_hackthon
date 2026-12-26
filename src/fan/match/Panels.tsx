@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { LeaderRow, Prediction } from "../../shared/types.ts";
-import { api } from "../lib/api.ts";
-import { toast, useSession } from "../lib/hooks.ts";
-import type { LiveState } from "../lib/live.ts";
-import { Ground, type GroundHandle } from "../three/Ground.tsx";
-import { Mark, OverStrip, tone } from "../ui/bits.tsx";
-import { signIn } from "../ui/Auth.tsx";
-import { PredictBox } from "../ui/Predict.tsx";
+import type { LeaderRow, Prediction } from "../../../shared/types.ts";
+import { api } from "../../lib/api.ts";
+import { toast, useSession } from "../../lib/hooks.ts";
+import type { LiveState } from "../../lib/live.ts";
+import { Ground, type GroundHandle } from "../../three/Ground.tsx";
+import { Mark, OverStrip, tone } from "../../ui/bits.tsx";
+import { signIn } from "../../ui/Auth.tsx";
+import { PredictBox } from "../parts/Predict.tsx";
 import { OverChart } from "./OverChart.tsx";
 
 export function LivePanel({ live }: { live: LiveState }) {

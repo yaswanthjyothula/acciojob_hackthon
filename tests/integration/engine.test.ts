@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { bowl, freshDb } from "../helpers.ts";
-import type { Db } from "../../server/db.ts";
+import type { Db } from "../../server/core/db.ts";
 
 describe("cricket engine", () => {
   let db: Db;

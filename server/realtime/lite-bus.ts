@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import type { Db } from "../db.ts";
+import type { Db } from "../core/db.ts";
 import { CHANNEL, type Bus, type BusEvent } from "./bus.ts";
 
 /** The same NOTIFY events the real server hears, delivered by the in-process database. */

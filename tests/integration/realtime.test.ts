@@ -1,6 +1,6 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { Db } from "../../server/db.ts";
+import type { Db } from "../../server/core/db.ts";
 import { bowl, Fan, freshDb, range, startServer, until } from "../helpers.ts";
 
 describe("realtime hub", () => {

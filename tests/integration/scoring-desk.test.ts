@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Db } from "../../server/db.ts";
-import { Matches } from "../../server/matches.ts";
+import type { Db } from "../../server/core/db.ts";
+import { Matches } from "../../server/fan/matches.ts";
 import { deskMatch, freshDb } from "../helpers.ts";
 
 /** A person scoring a match. Hyderabad (hyd-1 to hyd-11) bat, Mumbai bowl. */

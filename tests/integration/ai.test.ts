@@ -4,8 +4,8 @@ import { answer, type MatchData, QUERIES, REFUSAL } from "../../server/ai/ask.ts
 import { acceptable, Commentator } from "../../server/ai/commentary.ts";
 import type { AskOptions, Llm } from "../../server/ai/llm.ts";
 import { summarise } from "../../server/ai/summary.ts";
-import type { Db } from "../../server/db.ts";
-import { Matches } from "../../server/matches.ts";
+import type { Db } from "../../server/core/db.ts";
+import { Matches } from "../../server/fan/matches.ts";
 import { tally } from "../../shared/cricket.ts";
 import { bowl, freshDb, LiteBus, noLlm } from "../helpers.ts";
 
