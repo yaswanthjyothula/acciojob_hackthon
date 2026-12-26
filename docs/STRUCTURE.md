@@ -41,9 +41,11 @@ krikbuzz-live/
 │   ├── studio/                FOR SCORERS AND THE OWNER: the scoring desk (desk/) and the control-room pages
 │   └── styles/                tokens (colours, type), base, then one file per area
 │
+├── vite/                      The build: an HTML file for each page, and the offline file list
+│
 ├── scripts/                   npm run dev, and the 50-fan load test
 ├── tests/                     unit/ (rules), integration/ (real Postgres, real sockets), contract/ (the required API)
-└── docs/                      This map, the API reference, the scorer's guide, the design notes
+└── docs/                      This map and the build plan
 ```
 
 ## Every page
@@ -54,18 +56,20 @@ krikbuzz-live/
 | `/features` | `src/site/pages/Features.tsx` | Everyone |
 | `/solutions/agencies`, `/solutions/developers`, `/solutions/clubs` | `src/site/pages/Solution.tsx` + `content/solutions.ts` | Everyone |
 | `/integrations`, `/integrations/:tool` | `src/site/pages/Integrations.tsx`, `Integration.tsx` + `content/integrations.ts` | Everyone |
-| `/docs`, `/docs/:page` | `src/site/pages/Docs.tsx` + `content/docs.tsx` | Everyone |
+| `/docs` | `src/site/pages/Docs.tsx` + `content/endpoints.ts`, `content/samples.ts` | Everyone |
 | `/changelog` | `src/site/pages/Changelog.tsx` + `content/changelog.ts` | Everyone |
 | `/security` | `src/site/pages/Security.tsx` | Everyone |
 | `/status` | `src/site/pages/Status.tsx` | Everyone |
 | `/about` | `src/site/pages/About.tsx` | Everyone |
-| `/privacy`, `/terms`, `/acceptable-use`, `/dpa`, `/subprocessors` | `src/site/pages/Legal.tsx` + `content/legal.tsx` | Everyone |
+| `/privacy`, `/terms`, `/acceptable-use`, `/dpa`, `/subprocessors` | `src/site/pages/Legal.tsx` + `content/legal/` | Everyone |
 | `/signup`, `/login` | `src/site/pages/SignIn.tsx` | Everyone |
 | `/reset-password` | `src/site/pages/ResetPassword.tsx` | Everyone |
 | `/demo` | `src/site/pages/BookDemo.tsx` | Everyone |
+| `/support` | `src/site/pages/Support.tsx` | Everyone |
 | `/unsubscribe` | `src/site/pages/Unsubscribe.tsx` | Everyone |
 | `/not-found`, and any wrong address | `src/site/pages/NotFound.tsx` | Everyone |
 | `/match/:id` | `src/fan/match/Match.tsx` | Everyone. The demo is `/match/demo` |
+| `/overlay/:id` | `src/fan/overlay/Overlay.tsx` | Anyone with the link. It goes on top of a video stream |
 | `/me` | `src/fan/account/Me.tsx` | Signed-in fans |
 | `/studio` and everything under it | `src/studio/Studio.tsx` | Scorers, admins, the owner |
 | `/studio/match/:id` | `src/studio/desk/Desk.tsx` | That match's scorers |
