@@ -14,7 +14,7 @@
   /* The batting side: as a fill, as words on white, and as a pale background. Then the bowling side. */
   --kit: #ff8a3d; --kit-ink: #1b1a4b; --kit-deep: #a34200; --kit-wash: #fff0e5; --kit2: #4aa8ff; --kit-light: #ff8a3d;
 
-  --ink: #1b1a4b; --ink-2: #514f86; --ink-3: #7674a8;
+  --ink: #1b1a4b; --ink-2: #514f86; --ink-3: #6d6ba0;
   --paper: #fff; --wash: #f3f4fc; --line: #dadcf0; --line-2: #a9abd0;
   /* Pink is the ball. It marks the ball, and wickets, and nothing else. */
   --pink: #ff4f8b; --pink-ink: #b0124f; --pink-wash: #ffe6ee;
