@@ -1,7 +1,7 @@
 import { autoCommentary } from "../../shared/auto-commentary.ts";
 import { oversText, runRate, standing } from "../../shared/cricket.ts";
 import type { Ball, InningsCard, LeaderRow, MatchInfo, MatchStatus, Prediction, Score, Snapshot, SquadPlayer, Team } from "../../shared/types.ts";
-import type { MatchData } from "../ai/ask.ts";
+import type { MatchData } from "../ai/lookups.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
 
