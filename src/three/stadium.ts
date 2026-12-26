@@ -18,7 +18,7 @@ export type View = "model" | "broadcast" | "arm" | "top" | "bat";
 interface Spot { pos: [number, number, number]; look: [number, number, number]; fov: number; /** Radius that must fit in the picture. */ fit?: number; tall?: number; figure: number; ball: number }
 const VIEWS: Record<View, Spot> = {
   model: { pos: [-150, 285, -330], look: [0, 8, 0], fov: 30, fit: 128, tall: 0.8, figure: 3, ball: 2.5 },
-  broadcast: { pos: [0, 40, -106], look: [0, 0, 6], fov: 38, figure: 1.75, ball: 1.3 },
+  broadcast: { pos: [0, 47, -112], look: [0, 9, 8], fov: 41, figure: 1.75, ball: 1.3 },
   arm: { pos: [-3.4, 6.2, -31], look: [0.4, 1.9, 14], fov: 44, figure: 1.05, ball: 0.42 },
   top: { pos: [0, 240, -0.5], look: [0, 0, 0], fov: 36, fit: 78, tall: 1, figure: 2.2, ball: 1.8 },
   bat: { pos: [2.3, 3.6, 19.5], look: [-0.5, 1.5, -12], fov: 46, figure: 1.05, ball: 0.3 },

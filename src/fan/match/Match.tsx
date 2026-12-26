@@ -1,70 +1,26 @@
-import { useEffect, useState, type ReactNode } from "react";
-import { chase } from "../../../shared/cricket.ts";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import "../../styles/fan.css";
+import "../../styles/match.css";
 import type { Ball } from "../../../shared/types.ts";
-import { installPrompt, turnOffAlerts, turnOnAlerts } from "../../lib/device.ts";
-import { toast, useMedia, useStore, useTitle } from "../../lib/hooks.ts";
-import { useLive, type LiveState } from "../../lib/live.ts";
+import { ballWords } from "../../../shared/cricket.ts";
+import { toast, useMedia, useTitle } from "../../lib/hooks.ts";
+import { paintBar } from "../../lib/kit.ts";
+import { useLive } from "../../lib/live.ts";
+import { Bones, Link, Message, plural, Wordmark } from "../../ui/bits.tsx";
+import { Icon, type IconName } from "../../ui/icons.tsx";
 import { Ask } from "../parts/Ask.tsx";
-import { Account } from "../../ui/Auth.tsx";
-import { Link, Plates, Wordmark } from "../../ui/bits.tsx";
 import { Chat } from "../parts/Chat.tsx";
-import { usePredictions } from "../parts/Predict.tsx";
-import { CardPanel, LivePanel, PredictPanel } from "./Panels.tsx";
+import { openOver, usePredictions } from "../parts/Predict.tsx";
+import { Before } from "./Before.tsx";
+import { CardPanel } from "./Card.tsx";
+import { Commentary } from "./Commentary.tsx";
+import { PredictPanel } from "./PredictPanel.tsx";
+import { Scoreboard, SlimScore } from "./Scoreboard.tsx";
 
-const TABS = ["Live", "Scorecard", "Predict", "Chat", "Ask"] as const;
-type Tab = (typeof TABS)[number];
+const TABS = [["live", "Live", "live"], ["card", "Card", "card"], ["predict", "Predict", "predict"], ["chat", "Chat", "chat"], ["ask", "Ask", "ask"]] as const satisfies readonly (readonly [string, string, IconName])[];
+type Tab = (typeof TABS)[number][0];
 
-export default function Match({ id }: { id: string }) {
-  const live = useLive(id);
-  const wide = useMedia("(min-width: 1120px)");
-  const [tab, setTab] = useState<Tab>("Live");
-  const { mine, load } = usePredictions(live);
-  const m = live.match;
-  useTitle(m ? `${m.batting.short} ${m.score.runs}/${m.score.wickets} (${m.score.overs}) Krikbuzz Live` : "Krikbuzz Live");
-  useEffect(() => { if (live.caughtUp) toast(`You're back. ${live.caughtUp.count} balls you missed have been filled in.`, "good"); }, [live.caughtUp]);
-
-  if (live.status === "missing") return <Message title="There's no match here"><p>The link may be old. The demo match is always on.</p><Link className="btn primary" href="/match/demo">Open the live match</Link></Message>;
-  if (!m) return live.status === "offline"
-    ? <Message title="You're offline"><p>Open the match once while you're connected, and its scorecard will be saved here for next time.</p><button className="btn primary" onClick={() => location.reload()}>Try again</button></Message>
-    : <Skeleton />;
-
-  const panels: Record<Tab, ReactNode> = {
-    Live: <LivePanel live={live} />, Scorecard: <CardPanel live={live} />, Predict: <PredictPanel live={live} mine={mine} reload={load} />,
-    Chat: <><h2>Fan chat</h2><Chat live={live} /></>, Ask: <><h2>Ask the match</h2><Ask matchId={id} /></>,
-  };
-  return (
-    <div className="match">
-      <a className="skip" href="#content">Skip to the match</a>
-      <Scoreboard live={live} id={id} />
-      <Announcer latest={live.latest} />
-      {wide ? (
-        <main id="content" className="columns">
-          <div className="col">{<section className="panel live">{panels.Live}</section>}</div>
-          <div className="col">{(["Predict", "Scorecard"] as const).map((t) => <section className="panel" key={t}>{panels[t]}</section>)}</div>
-          <div className="col">{(["Ask", "Chat"] as const).map((t) => <section className="panel" key={t}>{panels[t]}</section>)}</div>
-        </main>
-      ) : (
-        <>
-          <main id="content" className="single">{TABS.map((t) => <section key={t} id={`panel-${t}`} role="tabpanel" aria-labelledby={`tab-${t}`} hidden={tab !== t} className={`panel ${t === "Live" ? "live" : ""}`}>{panels[t]}</section>)}</main>
-          <nav className="tab-bar" aria-label="Match sections"><div className="tabs" role="tablist" aria-label="Match sections" onKeyDown={(e) => {
-            const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return;
-            const next = TABS[(TABS.indexOf(tab) + by + TABS.length) % TABS.length]!; setTab(next); document.getElementById(`tab-${next}`)?.focus();
-          }}>
-            {TABS.map((t) => <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1} onClick={() => { setTab(t); scrollTo(0, 0); }}><Icon name={t} />{t}</button>)}
-          </div></nav>
-        </>
-      )}
-    </div>
-  );
-}
-
-const PATHS: Record<Tab, string> = {
-  Live: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8", Scorecard: "M5 4h14v16H5zM5 9h14M12 9v11",
-  Predict: "M12 3a9 9 0 1 0 9 9M12 8a4 4 0 1 0 4 4M12 12l8-8M17 3v4h4", Chat: "M4 5h16v11H10l-5 4v-4H4z", Ask: "M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4M12 17.5v.5",
-};
-const Icon = ({ name }: { name: Tab }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={PATHS[name]} fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinejoin="round" strokeLinecap="round" /></svg>;
-
-/** Speaks the moments that matter. Reading out every ball, every 2.5 seconds, would drown a screen reader. */
+/** Speaks the moments that matter. Reading out every ball, every few seconds, would drown a screen reader. */
 function Announcer({ latest }: { latest: Ball | null }) {
   const [text, setText] = useState("");
   useEffect(() => {
@@ -75,54 +31,56 @@ function Announcer({ latest }: { latest: Ball | null }) {
   return <p className="sr" role="status">{text}</p>;
 }
 
-function Scoreboard({ live, id }: { live: LiveState; id: string }) {
-  const m = live.match!, s = m.score, c = chase(s, m.overs), b = live.latest;
-  const first = m.innings === 2 ? live.innings.find((i) => i.innings === 1) : null;
-  const winner = b?.inningsDone && b.innings === 2;
-  const [alerts, setAlerts] = useState(false);
-  const install = useStore(installPrompt);
-  useEffect(() => { setAlerts(false); }, [m.fixture]);
-  async function toggle() {
-    try {
-      if (alerts) { await turnOffAlerts(id); setAlerts(false); return toast("Wicket alerts are off."); }
-      const problem = await turnOnAlerts(id);
-      if (problem) return toast(problem, "bad");
-      setAlerts(true); toast("Wicket alerts are on for the rest of this match.", "good");
-    } catch { toast("Alerts didn't turn on. Check your connection and try again.", "bad"); }
-  }
-  return (
-    <header className="scoreboard">
-      <div className="bar">
-        <Wordmark />
-        <div className="bar-tools">
-          {install && <button className="btn quiet" onClick={() => { install.prompt(); installPrompt.set(null); }}>Install app</button>}
-          <button className="btn quiet" aria-pressed={alerts} onClick={() => void toggle()}>{alerts ? "Alerts on" : "Wicket alerts"}</button>
-          <Account />
-        </div>
-      </div>
-      <div className="score">
-        <div className="teams"><h1><i style={{ background: m.batting.colour }} />{m.batting.name}</h1><p>batting against {m.bowling.name}</p></div>
-        <Plates text={`${s.runs}/${s.wickets}`} label={`${s.runs} for ${s.wickets}`} size="big" />
-        <dl>
-          <div><dt>Overs</dt><dd>{s.overs}</dd></div>
-          <div><dt>Run rate</dt><dd>{s.runRate.toFixed(2)}</dd></div>
-          {c && <div><dt>Target</dt><dd>{s.target}</dd></div>}
-          {c && !b?.inningsDone && <div><dt>Need</dt><dd>{c.need} off {c.ballsLeft}</dd></div>}
-        </dl>
-        {b && <p className="pair"><span><strong>{b.batter.name}</strong> {b.batter.runs} off {b.batter.balls}</span><span><strong>{b.bowler.name}</strong> {b.bowler.wickets} for {b.bowler.runs}</span></p>}
-      </div>
-      <p className={`state ${live.status}`} role="status">
-        {live.status === "live" ? <><i /> {winner ? "That's the match. The next one is about to start." : b?.inningsDone ? "Innings over. The chase is about to start." : <>Live{live.fans > 1 ? `, ${live.fans} fans watching` : ""}{first ? `. ${first.batting.name} made ${first.score.runs}/${first.score.wickets}` : ""}</>}</>
-          : live.status === "reconnecting" ? <><i /> Connection lost. Reconnecting, and you'll get every ball you miss.</>
-          : <><i /> You're offline. Score saved {live.savedAt ? new Date(live.savedAt).toLocaleString("en-IN", { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" }) : "earlier"}.</>}
-      </p>
-    </header>
-  );
-}
+export default function Match({ id }: { id: string }) {
+  const live = useLive(id), wide = useMedia("(min-width: 1080px)"), [tab, setTab] = useState<Tab>("live");
+  const { mine, load } = usePredictions(live), m = live.match, read = useRef(0), main = useRef<HTMLElement>(null);
+  useTitle(m ? (m.status === "scheduled" ? `${m.home.name} v ${m.away.name}` : `${m.batting.short} ${m.score.runs}/${m.score.wickets} (${m.score.overs}) v ${m.bowling.short}`) + " | Krikbuzz Live" : "Krikbuzz Live");
+  const kit = m?.batting.colour;
+  useEffect(() => { if (kit) paintBar(kit); return () => paintBar("#ffffff"); }, [kit]);
+  useEffect(() => { if (live.caughtUp) toast(`You're back. ${plural(live.caughtUp.count, "missed ball")} filled in, in order.`, "good"); }, [live.caughtUp]);
+  useEffect(() => { if (live.corrected) { const b = live.corrected.ball; toast(`Correction: the scorer took back ball ${b.overText} (${ballWords(b)}).`); } }, [live.corrected]);
+  if (tab === "chat" || wide) read.current = live.chat.at(-1)?.id ?? 0;
 
-function Message({ title, children }: { title: string; children: ReactNode }) {
-  return <main className="message"><Wordmark /><h1>{title}</h1>{children}</main>;
-}
-function Skeleton() {
-  return <div className="match" aria-busy="true"><header className="scoreboard"><div className="bar"><Wordmark /></div><div className="score"><p className="sr" role="status">Loading the match</p><span className="bone w40" /><span className="bone tall" /></div></header><main className="single"><section className="panel live"><span className="bone view" />{[1, 2, 3, 4].map((n) => <span className="bone" key={n} />)}</section></main></div>;
+  if (live.status === "missing") return <Message title="There's no match here"><p>The link may be old, or the match was taken down. The demo match is always on.</p><Link className="btn primary" href="/match/demo">Watch the live match</Link></Message>;
+  if (!m) return live.status === "offline"
+    ? <Message title="You're offline"><p>Open a match once while you're connected, and its scorecard is saved on this device for next time.</p><button type="button" className="btn primary" onClick={() => location.reload()}>Try again</button></Message>
+    : <div className="match" aria-busy="true"><header className="sb on-kit"><div className="sb-bar"><Wordmark /></div><div className="sb-main"><p className="sr" role="status">Loading the match</p></div></header><main id="content" className="cols"><section className="panel"><Bones n={8} /></section></main></div>;
+  if (m.status === "scheduled" && !live.balls.length) return <Before live={live} id={id} />;
+
+  const panel: Record<Tab, ReactNode> = {
+    live: <Commentary live={live} />, card: <CardPanel live={live} />, predict: <PredictPanel live={live} mine={mine} reload={load} />,
+    chat: <><h2>Fan chat</h2><Chat live={live} /></>, ask: <><h2>Ask the match</h2><Ask matchId={id} /></>,
+  };
+  const next = openOver(m), waiting = m.status !== "finished" && !!next && !mine.some((p) => p.fixture === m.fixture && p.innings === next.innings && p.over === next.over);
+  const dot: Partial<Record<Tab, string>> = { ...(waiting ? { predict: "an over is open" } : {}), ...(read.current && (live.chat.at(-1)?.id ?? 0) > read.current ? { chat: "new messages" } : {}) };
+  const open = (t: Tab) => { setTab(t); scrollTo({ top: 0 }); };
+  const arrows = (e: KeyboardEvent) => {
+    const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key], keys = TABS.map(([t]) => t);
+    if (!by) return;
+    const to = keys[(keys.indexOf(tab) + by + keys.length) % keys.length]!;
+    open(to); document.getElementById(`tab-${to}`)?.focus();
+  };
+
+  return (
+    <>
+      <div className={`match ${wide ? "" : "has-tabs"}`}>
+        <a className="skip" href="#content">Skip to the match</a>
+        <Scoreboard live={live} id={id} ground={wide || tab === "live"} />
+        <SlimScore live={live} />
+        <Announcer latest={live.latest} />
+        {wide ? (
+          <main id="content" ref={main} className="cols three-up" tabIndex={-1}>
+            <div><section className="panel">{panel.live}</section></div>
+            <div><section className="panel">{panel.predict}</section><section className="panel">{panel.card}</section></div>
+            <div><section className="panel">{panel.ask}</section><section className="panel">{panel.chat}</section></div>
+          </main>
+        ) : (
+          <main id="content" ref={main} className="cols" tabIndex={-1}>{TABS.map(([t]) => <section key={t} id={`panel-${t}`} role="tabpanel" aria-labelledby={`tab-${t}`} hidden={tab !== t} className="panel">{(tab === t || t === "chat" || t === "ask") && panel[t]}</section>)}</main>
+        )}
+      </div>
+      {!wide && <nav className="tab-bar has-tabs" aria-label="Match sections"><div role="tablist" aria-label="Match sections" onKeyDown={arrows}>
+        {TABS.map(([t, name, icon]) => <button key={t} type="button" id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1} onClick={() => open(t)}><Icon name={icon} />{name}{dot[t] && tab !== t && <i><span className="sr">, {dot[t]}</span></i>}</button>)}
+      </div></nav>}
+    </>
+  );
 }
