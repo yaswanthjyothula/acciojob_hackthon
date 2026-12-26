@@ -9,7 +9,7 @@ export type Press = Each<Action>;
 export type Detail = Partial<Pick<DeskBall, "length" | "speed">> & { angle?: number | null; distance?: number | null; commentary?: string };
 
 export interface DeskState {
-  status: "loading" | "ready" | "missing" | "failed";
+  status: "loading" | "ready" | "missing" | "simulated" | "failed";
   problem: string;
   /** The desk with every press on it, sent or not. This is what the scorer sees. */
   view: Desk | null;
@@ -109,7 +109,7 @@ export class DeskStore {
         this.base ??= saved!.base;
         this.set({ status: "ready", link: "offline", can: { score: true, manage: false } });
         this.retry = setTimeout(() => void this.load(), 5000);
-      } else this.set({ status: x.status === 404 ? "missing" : "failed", problem: x.message });
+      } else this.set({ status: x.status === 404 ? "missing" : x.status === 409 ? "simulated" : "failed", problem: x.message });
     }
   }
 
