@@ -1,12 +1,11 @@
-import type { ReactNode } from "react";
 import { Link } from "../../ui/bits.tsx";
 import { ENDPOINTS } from "../content/endpoints.ts";
 import { FEED_SAMPLE, HOOK_SAMPLE, SCORE_SAMPLE, SIGNATURE_SAMPLE, withSite } from "../content/samples.ts";
 import { DocsLayout, type DocGroup } from "../layout/DocsLayout.tsx";
 import { CodeBlock } from "../parts/CodeBlock.tsx";
 import { EndpointCard } from "../parts/EndpointCard.tsx";
+import { Table } from "../parts/Table.tsx";
 
-const Table = ({ head, rows }: { head: string[]; rows: ReactNode[][] }) => <div className="scroll-x"><table><thead><tr>{head.map((h) => <th key={h}>{h}</th>)}</tr></thead><tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => <td key={j}>{c}</td>)}</tr>)}</tbody></table></div>;
 const code = (t: string) => <code>{t}</code>;
 
 const guides = (): DocGroup[] => [
