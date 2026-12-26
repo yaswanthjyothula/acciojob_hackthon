@@ -6,7 +6,7 @@
 
 .nav { position: sticky; z-index: 50; top: 0; background: var(--paper); box-shadow: 0 1px 0 var(--line); } .in-kit .nav { background: var(--kit); color: var(--kit-ink); box-shadow: none; transition: background .9s; } .nav.open { background: var(--ink) !important; color: #fff; }
 .nav-row { display: flex; align-items: center; gap: 14px; max-width: calc(var(--page) + 2 * var(--gutter)); height: 64px; margin: 0 auto; padding: 0 var(--gutter); }
-.in-kit .nav .wordmark circle { fill: var(--ink); } .nav.open .wordmark circle { fill: var(--pink) !important; }
+.in-kit .nav .wordmark circle { fill: var(--ink); } .in-kit .nav:not(.open) .avatar { background: var(--ink); color: #fff; } .nav.open .wordmark circle { fill: var(--pink) !important; }
 .nav-links { display: none; align-items: center; gap: 2px; margin-left: 12px; } .nav-links > a, .nav-more { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 8px 12px; border-radius: 10px; font-weight: 600; font-size: .97rem; text-decoration: none; } .nav-more svg { width: 14px; height: 14px; } .nav-links > a:hover, .nav-more:hover, .nav-more[aria-expanded="true"] { background: #1b1a4b14; } .nav-links > a[aria-current] { box-shadow: inset 0 -3px 0 var(--kit); border-radius: 0; } .in-kit .nav-links > a[aria-current] { box-shadow: none; }
 .live-chip { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; min-height: 36px; padding: 6px 13px; border-radius: 18px; background: var(--ink); color: #fff; font: 750 .95rem/1 var(--display); text-decoration: none; white-space: nowrap; } .nav.open .live-chip { background: #ffffff24; }
 .nav-end { display: none; align-items: center; gap: 4px; } .nav-toggle { margin-right: -10px; } .nav-toggle:hover { background: none; }
