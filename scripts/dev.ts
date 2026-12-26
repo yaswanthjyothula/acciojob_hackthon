@@ -6,10 +6,11 @@
 import { existsSync } from "node:fs";
 import { createServer as createVite } from "vite";
 import { hashPassword } from "../server/auth.ts";
-import { getDb, poolUrl, sessionUrl, type Db } from "../server/db.ts";
+import { getDb, poolUrl, type Db } from "../server/db.ts";
 import { createServer } from "../server/index.ts";
 import { openLocalDb } from "../server/local-db.ts";
-import { PgBus, type Bus } from "../server/realtime/bus.ts";
+import type { Bus } from "../server/realtime/bus.ts";
+import { chooseBus } from "../server/realtime/choose-bus.ts";
 import { LiteBus } from "../server/realtime/lite-bus.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -19,7 +20,7 @@ const WEB = Number(process.env.PORT) || 5173;
 let db: Db, bus: Bus;
 if (poolUrl()) {
   db = getDb();
-  bus = new PgBus(db, sessionUrl()!);
+  bus = chooseBus(db);
 } else {
   const local = await openLocalDb();
   db = local.db;
