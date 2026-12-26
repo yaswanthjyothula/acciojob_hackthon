@@ -14,7 +14,10 @@ describe("realtime hub", () => {
     await bowl(db, 40);
     [a, b] = await Promise.all([startServer(lite, db), startServer(lite, db)]);
   }, 30_000);
-  afterAll(async () => { await a.close(); await b.close(); });
+  afterAll(async () => {
+    await a.close();
+    await b.close();
+  });
 
   it("sends every ball to 50 fans on two instances, quickly and in order", async () => {
     const from = await last();

@@ -31,7 +31,8 @@ describe("cricket engine", () => {
         count(*) filter (where legal)::int r_legal, sum(extras)::int r_extras from krikbuzz.balls b
         where b.match_id = i.match_id and b.fixture = i.fixture and b.innings = i.innings) r on true`);
     expect(rows.length).toBeGreaterThan(8);
-    for (const r of rows) expect([r.runs, r.wickets, r.legal_balls, r.extras]).toEqual([r.r_runs, r.r_wkts, r.r_legal, r.r_extras]);
+    for (const r of rows)
+      expect([r.runs, r.wickets, r.legal_balls, r.extras]).toEqual([r.r_runs, r.r_wkts, r.r_legal, r.r_extras]);
   });
 
   it("batting and bowling cards add up to the innings", async () => {
@@ -75,7 +76,8 @@ describe("cricket engine", () => {
     expect(share((b) => b.isWicket)).toBeGreaterThan(0.025);
     expect(share((b) => b.isWicket)).toBeLessThan(0.1);
     expect(share((b) => b.extras > 0)).toBeLessThan(0.12);
-    for (const kind of ["caught", "bowled", "lbw", "run out"]) expect(balls.some((b) => b.wicketKind === kind)).toBe(true);
+    for (const kind of ["caught", "bowled", "lbw", "run out"])
+      expect(balls.some((b) => b.wicketKind === kind)).toBe(true);
   });
 
   it("tick only bowls when a ball is due", async () => {

@@ -1,35 +1,62 @@
 export type ChangeKind = "New" | "Improved" | "Fixed";
-export interface Release { version: string; at: string; title: string; about: string; changes: [ChangeKind, string][] }
+export interface Release {
+  version: string;
+  at: string;
+  title: string;
+  about: string;
+  changes: [ChangeKind, string][];
+}
 
 /** Newest first. Times are when the work was finished in the public repository, in India. */
 export const RELEASES: Release[] = [
   {
-    version: "2.2.0", at: "2026-12-27T04:30:00+05:30", title: "Documentation you can run",
+    version: "2.2.0",
+    at: "2026-12-27T04:30:00+05:30",
+    title: "Documentation you can run",
     about: "Everything around the match got a proper home, and the answers got sharper.",
     changes: [
       ["New", "Documentation with a Run button on every call that's safe to try, against the match that is on now."],
       ["New", "A status page fed by a check every five minutes, and a list of integrations with a guide for each."],
       ["New", "Book a demo with a calendar, ask for help, or choose which emails you get."],
-      ["Improved", "Ask the match knows eleven more things: dot balls, economy, strike rates, fifties, catches, head to heads and more."],
-      ["Fixed", "When an AI model is busy, the next one answers. Before, the match fell back to simpler answers for minutes at a time."],
+      [
+        "Improved",
+        "Ask the match knows eleven more things: dot balls, economy, strike rates, fifties, catches, head to heads and more.",
+      ],
+      [
+        "Fixed",
+        "When an AI model is busy, the next one answers. Before, the match fell back to simpler answers for minutes at a time.",
+      ],
     ],
   },
   {
-    version: "2.1.0", at: "2026-12-27T01:54:00+05:30", title: "The site wears the batting side's colours",
+    version: "2.1.0",
+    at: "2026-12-27T01:54:00+05:30",
+    title: "The site wears the batting side's colours",
     about: "Watching got the same care as scoring.",
     changes: [
-      ["New", "The page, the scoreboard and the 3D ground take on the colour of whoever is batting, and change over at the innings break."],
+      [
+        "New",
+        "The page, the scoreboard and the 3D ground take on the colour of whoever is batting, and change over at the innings break.",
+      ],
       ["New", "A see-through score strip for live streams, with boundaries and wickets across the full width."],
       ["New", "Two-step login with recovery codes, and logging in with Google or GitHub."],
-      ["Improved", "Every shot on the 3D ground goes where the scorer marked it. If nobody marked it, the page says so."],
+      [
+        "Improved",
+        "Every shot on the 3D ground goes where the scorer marked it. If nobody marked it, the page says so.",
+      ],
       ["Improved", "Predicting an over takes one tap, and you can watch the runs climb towards your call."],
     ],
   },
   {
-    version: "2.0.0", at: "2026-12-27T01:29:00+05:30", title: "Score your own match",
+    version: "2.0.0",
+    at: "2026-12-27T01:29:00+05:30",
+    title: "Score your own match",
     about: "Studio, the other half of the product. Anyone can start a practice match and score it from a phone.",
     changes: [
-      ["New", "A scoring desk that takes one tap for most balls and knows the laws, down to who may bowl the next over."],
+      [
+        "New",
+        "A scoring desk that takes one tap for most balls and knows the laws, down to who may bowl the next over.",
+      ],
       ["New", "Scoring with no signal. Taps wait on the phone and go out in order when it comes back."],
       ["New", "Undo any ball. The correction reaches every fan as its own message, so nobody's score is left wrong."],
       ["New", "Teams from a pasted list, scorers for each match, chat moderation, an activity log and exports."],
@@ -38,7 +65,9 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: "1.2.0", at: "2026-12-27T00:02:00+05:30", title: "Room for a crowd",
+    version: "1.2.0",
+    at: "2026-12-27T00:02:00+05:30",
+    title: "Room for a crowd",
     about: "Made ready for more than one server, and measured with 50 fans at once.",
     changes: [
       ["New", "Balls reach every server through Redis when it's there, and through Postgres when it isn't."],
@@ -48,7 +77,9 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: "1.1.0", at: "2026-12-26T23:56:00+05:30", title: "The match in your pocket",
+    version: "1.1.0",
+    at: "2026-12-26T23:56:00+05:30",
+    title: "The match in your pocket",
     about: "For the bus, the back of the class and everywhere else with bad signal.",
     changes: [
       ["New", "Install it like an app. The last scorecard opens with no network at all."],
@@ -58,17 +89,27 @@ export const RELEASES: Release[] = [
     ],
   },
   {
-    version: "1.0.0", at: "2026-12-26T23:42:00+05:30", title: "First ball",
+    version: "1.0.0",
+    at: "2026-12-26T23:42:00+05:30",
+    title: "First ball",
     about: "A match that never stops, and everything a fan needs to follow it.",
     changes: [
-      ["New", "Every ball on every phone within a second. Lose your network and the balls you missed come back in order."],
+      [
+        "New",
+        "Every ball on every phone within a second. Lose your network and the balls you missed come back in order.",
+      ],
       ["New", "Call the runs in the next over and climb a live leaderboard."],
       ["New", "Match chat, where abuse is stopped before anyone sees it."],
-      ["New", "Commentary for each ball, a summary for each innings, and answers to your questions, all checked against the scorebook."],
+      [
+        "New",
+        "Commentary for each ball, a summary for each innings, and answers to your questions, all checked against the scorebook.",
+      ],
     ],
   },
   {
-    version: "0.1.0", at: "2026-12-26T23:35:00+05:30", title: "The scorebook",
+    version: "0.1.0",
+    at: "2026-12-26T23:35:00+05:30",
+    title: "The scorebook",
     about: "Before there was anything to look at, there was a book that adds up.",
     changes: [
       ["New", "A T20 engine inside the database, with free hits, run outs, extras and a chase."],

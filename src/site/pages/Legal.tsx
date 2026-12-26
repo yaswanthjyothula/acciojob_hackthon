@@ -6,7 +6,13 @@ import { terms } from "../content/legal/terms.tsx";
 import { LegalLayout } from "../layout/LegalLayout.tsx";
 import NotFound from "./NotFound.tsx";
 
-const DOCS: Record<string, Parameters<typeof LegalLayout>[0]> = { privacy, terms, "acceptable-use": acceptableUse, dpa, subprocessors };
+const DOCS: Record<string, Parameters<typeof LegalLayout>[0]> = {
+  privacy,
+  terms,
+  "acceptable-use": acceptableUse,
+  dpa,
+  subprocessors,
+};
 
 /** One layout for every legal document. The words are in content/legal. */
 export default function Legal({ doc }: { doc: string }) {

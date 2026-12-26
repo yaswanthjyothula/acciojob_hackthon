@@ -19,10 +19,17 @@ export class RedisBus implements Bus {
   private sub: ReturnType<typeof createClient>;
   private timer?: NodeJS.Timeout;
 
-  constructor(private source: Bus, url: string) {
+  constructor(
+    private source: Bus,
+    url: string,
+  ) {
     this.pub = createClient({ url });
     this.sub = this.pub.duplicate();
-    for (const c of [this.pub, this.sub]) c.on("error", (err) => { this.healthy = false; console.error("redis:", err.message); });
+    for (const c of [this.pub, this.sub])
+      c.on("error", (err) => {
+        this.healthy = false;
+        console.error("redis:", err.message);
+      });
     this.sub.on("ready", () => (this.healthy = true));
   }
 
@@ -35,9 +42,14 @@ export class RedisBus implements Bus {
 
   private async lead() {
     if (this.relaying) {
-      const mine = await this.pub.eval("if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) end return 0",
-        { keys: [LOCK], arguments: [this.id, String(LEASE_MS)] });
-      if (!mine) { this.relaying = false; await this.source.stop(); }
+      const mine = await this.pub.eval(
+        "if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('pexpire', KEYS[1], ARGV[2]) end return 0",
+        { keys: [LOCK], arguments: [this.id, String(LEASE_MS)] },
+      );
+      if (!mine) {
+        this.relaying = false;
+        await this.source.stop();
+      }
     } else if (await this.pub.set(LOCK, this.id, { NX: true, PX: LEASE_MS } as any)) {
       this.relaying = true;
       await this.source.start((e) => void this.publish(e).catch((err) => console.error("relay:", err.message)));
@@ -55,10 +67,18 @@ export class RedisBus implements Bus {
     if (this.relaying) {
       this.relaying = false;
       await this.source.stop();
-      await this.pub.eval("if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0", { keys: [LOCK], arguments: [this.id] }).catch(() => {});
+      await this.pub
+        .eval("if redis.call('get', KEYS[1]) == ARGV[1] then return redis.call('del', KEYS[1]) end return 0", {
+          keys: [LOCK],
+          arguments: [this.id],
+        })
+        .catch(() => {});
     }
     if (this.sub.isOpen) await this.sub.unsubscribe(CHANNEL).catch(() => {});
   }
 
-  async close() { await this.stop(); for (const c of [this.pub, this.sub]) if (c.isOpen) c.destroy(); }
+  async close() {
+    await this.stop();
+    for (const c of [this.pub, this.sub]) if (c.isOpen) c.destroy();
+  }
 }

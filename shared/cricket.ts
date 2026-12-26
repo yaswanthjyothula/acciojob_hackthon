@@ -3,12 +3,15 @@ import type { Ball, BatterRow, BowlerRow, Bucket, Score } from "./types.ts";
 /** Drops every ball that was taken back, along with the rows that took them back. */
 export function standing(balls: Ball[]): Ball[] {
   const gone = new Set(balls.filter((b) => b.type === "undo").map((b) => b.undoes));
-  return gone.size || balls.some((b) => b.type === "undo") ? balls.filter((b) => b.type === "ball" && !gone.has(b.seq)) : balls;
+  return gone.size || balls.some((b) => b.type === "undo")
+    ? balls.filter((b) => b.type === "ball" && !gone.has(b.seq))
+    : balls;
 }
 
 export const oversText = (legal: number) => `${Math.floor(legal / 6)}.${legal % 6}`;
 /** For a sentence: "2 overs", "1 over", "2.3 overs". */
-export const oversWords = (legal: number) => `${legal % 6 ? oversText(legal) : legal / 6} over${legal === 6 ? "" : "s"}`;
+export const oversWords = (legal: number) =>
+  `${legal % 6 ? oversText(legal) : legal / 6} over${legal === 6 ? "" : "s"}`;
 export const runRate = (runs: number, legal: number) => (legal ? Math.round((runs * 600) / legal) / 100 : 0);
 export const bucketOf = (runs: number): Bucket => (runs <= 5 ? "0-5" : runs <= 10 ? "6-10" : "11+");
 
@@ -28,7 +31,15 @@ export function ballWords(b: Pick<Ball, "isWicket" | "wicketKind" | "extraType" 
   if (b.extraType === "wide") return "wide";
   if (b.extraType === "noball") return `no-ball, ${b.runs} in total`;
   if (b.extraType) return `${b.runs} ${b.extraType === "bye" ? "bye" : "leg bye"}`;
-  return b.runs === 0 ? "no run" : b.runs === 1 ? "1 run" : b.runs === 4 ? "four" : b.runs === 6 ? "six" : `${b.runs} runs`;
+  return b.runs === 0
+    ? "no run"
+    : b.runs === 1
+      ? "1 run"
+      : b.runs === 4
+        ? "four"
+        : b.runs === 6
+          ? "six"
+          : `${b.runs} runs`;
 }
 
 /** Chase arithmetic, or null when no chase is on. */
@@ -40,8 +51,12 @@ export function chase(score: Score, overs = 20) {
 }
 
 export interface Tally {
-  runs: number; wickets: number; legalBalls: number; extras: number;
-  batters: BatterRow[]; bowlers: BowlerRow[];
+  runs: number;
+  wickets: number;
+  legalBalls: number;
+  extras: number;
+  batters: BatterRow[];
+  bowlers: BowlerRow[];
 }
 
 /**
@@ -61,7 +76,22 @@ export function tally(balls: Ball[]): Tally {
     const bat = batter(b.batter.id, b.batter.name);
     batter(b.nonStriker.id, b.nonStriker.name);
     let bowl = bowls.get(b.bowler.id);
-    if (!bowl) bowls.set(b.bowler.id, (bowl = { id: b.bowler.id, name: b.bowler.name, overs: "0.0", legalBalls: 0, runs: 0, wickets: 0, wides: 0, noBalls: 0, maidens: 0, economy: 0 }));
+    if (!bowl)
+      bowls.set(
+        b.bowler.id,
+        (bowl = {
+          id: b.bowler.id,
+          name: b.bowler.name,
+          overs: "0.0",
+          legalBalls: 0,
+          runs: 0,
+          wickets: 0,
+          wides: 0,
+          noBalls: 0,
+          maidens: 0,
+          economy: 0,
+        }),
+      );
     t.runs += b.runs;
     t.extras += b.extras;
     t.legalBalls += Number(b.legal);

@@ -1,5 +1,6 @@
 /** Code shown on the site, written once. {site} becomes the address of the site it is read on. */
-export const withSite = (text: string) => text.replaceAll("{site}", location.origin).replaceAll("{ws}", location.origin.replace("http", "ws"));
+export const withSite = (text: string) =>
+  text.replaceAll("{site}", location.origin).replaceAll("{ws}", location.origin.replace("http", "ws"));
 
 /** Follows a match and never loses its place. Runs as it is on Node 22 or newer. */
 export const FEED_SAMPLE = `// node feed.mjs

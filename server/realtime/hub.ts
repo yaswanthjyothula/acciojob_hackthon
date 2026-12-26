@@ -5,7 +5,13 @@ import type { Db } from "../core/db.ts";
 import { toBall, type Matches } from "../fan/matches.ts";
 import type { Bus, BusEvent } from "./bus.ts";
 
-interface Client { ws: WebSocket; lastSeq: number; live: boolean; alive: boolean; cheers: number }
+interface Client {
+  ws: WebSocket;
+  lastSeq: number;
+  live: boolean;
+  alive: boolean;
+  cheers: number;
+}
 interface Room {
   clients: Set<Client>;
   /** The newest balls, oldest first, with no gaps. Most reconnects are served from here. */
@@ -23,7 +29,10 @@ const MAX_BUFFER = 1_000_000;
 const CHEER_MS = 500;
 const CHEERS_PER_BATCH = 4;
 
-export interface HubHooks { onBall?(ball: Ball): void; onInnings?(matchId: string, fixture: number, innings: number): void }
+export interface HubHooks {
+  onBall?(ball: Ball): void;
+  onInnings?(matchId: string, fixture: number, innings: number): void;
+}
 
 /**
  * Holds the sockets of one server instance. The promise it keeps to each client:
@@ -38,7 +47,11 @@ export class Hub {
   private stopTimer?: NodeJS.Timeout;
   hooks: HubHooks = {};
 
-  constructor(private db: Db, private matches: Matches, private bus: Bus) {}
+  constructor(
+    private db: Db,
+    private matches: Matches,
+    private bus: Bus,
+  ) {}
 
   get clientCount() {
     let n = 0;
@@ -77,7 +90,13 @@ export class Hub {
       opening = (async () => {
         const m = await this.matches.row(matchId);
         const ring = await this.matches.ballsAfter(matchId, Math.max(m.fixture_start_seq - 1, m.last_seq - 400));
-        const room: Room = { clients: new Set(), ring, last: ring.at(-1)?.seq ?? m.last_seq, fans: new Map(), cheers: 0 };
+        const room: Room = {
+          clients: new Set(),
+          ring,
+          last: ring.at(-1)?.seq ?? m.last_seq,
+          fans: new Map(),
+          cheers: 0,
+        };
         this.rooms.set(matchId, room);
         return room;
       })().finally(() => this.opening.delete(matchId));
@@ -94,7 +113,10 @@ export class Hub {
       client.alive = true;
       const text = String(data);
       if (text.includes("ping")) this.send(client, JSON.stringify({ type: "pong" } satisfies ServerEvent));
-      else if (text.includes("cheer") && client.cheers++ < CHEERS_PER_BATCH) { const room = this.rooms.get(matchId); if (room) room.cheers++; }
+      else if (text.includes("cheer") && client.cheers++ < CHEERS_PER_BATCH) {
+        const room = this.rooms.get(matchId);
+        if (room) room.cheers++;
+      }
     });
     ws.on("error", () => ws.terminate());
 
@@ -110,7 +132,15 @@ export class Hub {
 
     const from = since === null ? room.last : await this.matches.replayFrom(matchId, since);
     client.lastSeq = from;
-    this.send(client, JSON.stringify({ type: "hello", matchId, seq: room.last, replaying: Math.max(0, room.last - from) } satisfies ServerEvent));
+    this.send(
+      client,
+      JSON.stringify({
+        type: "hello",
+        matchId,
+        seq: room.last,
+        replaying: Math.max(0, room.last - from),
+      } satisfies ServerEvent),
+    );
     await this.catchUp(room, matchId, client);
     void this.sharePresence();
   }
@@ -179,16 +209,35 @@ export class Hub {
         this.broadcast(room, { type: "edit", ball });
         break;
       }
-      case "match": this.broadcast(room, { type: "match" }); break;
-      case "cheer": this.broadcast(room, { type: "cheer", n: e.n }); break;
-      case "chat": this.broadcast(room, { type: "chat", message: e.message }); break;
-      case "chat-hidden": this.broadcast(room, { type: "chat-hidden", id: e.id }); break;
-      case "over": this.broadcast(room, { type: "over", fixture: e.fixture, innings: e.innings, over: e.over, runs: e.runs, bucket: e.bucket }); break;
+      case "match":
+        this.broadcast(room, { type: "match" });
+        break;
+      case "cheer":
+        this.broadcast(room, { type: "cheer", n: e.n });
+        break;
+      case "chat":
+        this.broadcast(room, { type: "chat", message: e.message });
+        break;
+      case "chat-hidden":
+        this.broadcast(room, { type: "chat-hidden", id: e.id });
+        break;
+      case "over":
+        this.broadcast(room, {
+          type: "over",
+          fixture: e.fixture,
+          innings: e.innings,
+          over: e.over,
+          runs: e.runs,
+          bucket: e.bucket,
+        });
+        break;
       case "innings":
         this.broadcast(room, { type: "innings", fixture: e.fixture, innings: e.innings, result: e.result ?? null });
         this.hooks.onInnings?.(e.m, e.fixture, e.innings);
         break;
-      case "summary": this.broadcast(room, { type: "summary", fixture: e.fixture, innings: e.innings, summary: e.summary }); break;
+      case "summary":
+        this.broadcast(room, { type: "summary", fixture: e.fixture, innings: e.innings, summary: e.summary });
+        break;
       case "presence": {
         const before = this.fans(room);
         room.fans.set(e.from, { n: e.n, at: Date.now() });
@@ -236,7 +285,9 @@ export class Hub {
       if (!room.clients.size) continue;
       try {
         const [m] = await this.db.query(
-          "select last_seq, mode = 'auto' and clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late from krikbuzz.matches where id = $1", [id]);
+          "select last_seq, mode = 'auto' and clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late from krikbuzz.matches where id = $1",
+          [id],
+        );
         if (m && m.last_seq > room.last) await this.fill(id, room);
         else if (m?.late) await this.db.query("select krikbuzz.tick($1)", [id]);
       } catch (err: any) {
@@ -246,16 +297,22 @@ export class Hub {
   }
 
   private heartbeat() {
-    for (const room of this.rooms.values()) for (const c of room.clients) {
-      if (!c.alive) { c.ws.terminate(); continue; }
-      c.alive = false;
-      c.ws.ping();
-    }
+    for (const room of this.rooms.values())
+      for (const c of room.clients) {
+        if (!c.alive) {
+          c.ws.terminate();
+          continue;
+        }
+        c.alive = false;
+        c.ws.ping();
+      }
   }
 
   private fans(room: Room) {
     let n = 0;
-    for (const [from, f] of room.fans) if (Date.now() - f.at < 30_000) n += f.n; else room.fans.delete(from);
+    for (const [from, f] of room.fans)
+      if (Date.now() - f.at < 30_000) n += f.n;
+      else room.fans.delete(from);
     return n;
   }
 
@@ -266,8 +323,11 @@ export class Hub {
       await Promise.all([
         this.bus.publish({ k: "presence", m, from: this.id, n, hello: true }),
         // Studio may be answered by an instance with no sockets, so the count is kept in the database too.
-        this.db.query(`insert into krikbuzz.presence (instance, match_id, fans) values ($1, $2, $3)
-          on conflict (instance, match_id) do update set fans = excluded.fans, at = clock_timestamp()`, [this.id, m, n]),
+        this.db.query(
+          `insert into krikbuzz.presence (instance, match_id, fans) values ($1, $2, $3)
+          on conflict (instance, match_id) do update set fans = excluded.fans, at = clock_timestamp()`,
+          [this.id, m, n],
+        ),
       ]).catch(() => {});
     }
   }

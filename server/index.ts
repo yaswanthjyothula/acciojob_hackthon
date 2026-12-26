@@ -14,17 +14,42 @@ import type { Bus } from "./realtime/bus.ts";
 import { Hub } from "./realtime/hub.ts";
 import type { Send } from "./site/hooks.ts";
 
-export function createServer({ db, bus, llm: model = askJson, send, web }: { db: Db; bus: Bus; llm?: Llm; send?: Send; web?: typeof fetch }) {
+export function createServer({
+  db,
+  bus,
+  llm: model = askJson,
+  send,
+  web,
+}: {
+  db: Db;
+  bus: Bus;
+  llm?: Llm;
+  send?: Send;
+  web?: typeof fetch;
+}) {
   const llm = metered(db, model);
   const matches = new Matches(db);
   const hub = new Hub(db, matches, bus);
   const commentator = new Commentator(db, bus, llm);
   hub.hooks = {
     onBall: (ball) => commentator.onBall(ball),
-    onInnings: (m, fixture, innings) => void summarise(db, matches, bus, llm, m, fixture, innings).catch((err) => console.error("summary failed:", err.message)),
+    onInnings: (m, fixture, innings) =>
+      void summarise(db, matches, bus, llm, m, fixture, innings).catch((err) =>
+        console.error("summary failed:", err.message),
+      ),
   };
 
-  const app = createApp({ db, matches, bus, llm, auth: new Auth(db), push: new Push(db), limit: limiter(db), send, web });
+  const app = createApp({
+    db,
+    matches,
+    bus,
+    llm,
+    auth: new Auth(db),
+    push: new Push(db),
+    limit: limiter(db),
+    send,
+    web,
+  });
   const server = createHttpServer(app);
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4096, perMessageDeflate: false });
 
@@ -32,7 +57,8 @@ export function createServer({ db, bus, llm: model = askJson, send, web }: { db:
     socket.on("error", () => socket.destroy());
     const url = new URL(req.url ?? "/", "http://localhost");
     rememberGatewayToken(req.headers["x-vercel-oidc-token"] as string | undefined);
-    if (!["/ws", "/api/ws", "/api/server"].includes(url.pathname.replace(/\/$/, ""))) return void socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
+    if (!["/ws", "/api/ws", "/api/server"].includes(url.pathname.replace(/\/$/, "")))
+      return void socket.end("HTTP/1.1 404 Not Found\r\n\r\n");
     wss.handleUpgrade(req, socket, head, (ws) => {
       const raw = url.searchParams.get("since");
       const since = raw === null || raw === "" ? null : Math.max(0, Math.floor(Number(raw)) || 0);

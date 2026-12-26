@@ -28,10 +28,21 @@ if (poolUrl()) {
   lite = local.lite;
   bus = new LiteBus(local.lite, db);
   for (const role of ["fan", "admin", "owner"]) {
-    await db.query("insert into krikbuzz.users (email, name, password_hash, role, shared) values ($1, $2, $3, $4, $5)",
-      [`${role}@krikbuzz.test`, `Test ${role[0]!.toUpperCase()}${role.slice(1)}`, await hashPassword(`${role}-pass-2026`), role, role !== "owner"]);
+    await db.query(
+      "insert into krikbuzz.users (email, name, password_hash, role, shared) values ($1, $2, $3, $4, $5)",
+      [
+        `${role}@krikbuzz.test`,
+        `Test ${role[0]!.toUpperCase()}${role.slice(1)}`,
+        await hashPassword(`${role}-pass-2026`),
+        role,
+        role !== "owner",
+      ],
+    );
   }
-  await db.query("insert into krikbuzz.config (key, value) values ('site_url', $1) on conflict (key) do update set value = excluded.value", [`http://localhost:${WEB}`]);
+  await db.query(
+    "insert into krikbuzz.config (key, value) values ('site_url', $1) on conflict (key) do update set value = excluded.value",
+    [`http://localhost:${WEB}`],
+  );
   for (let i = 0; i < 75; i++) await db.query("select krikbuzz.bowl('demo')"); // open mid-match, not on an empty board
   setInterval(() => void db.query("select krikbuzz.tick('demo')").catch(console.error), 250);
 }
@@ -39,15 +50,29 @@ if (poolUrl()) {
 createServer({ db, bus }).server.listen(API);
 if (lite) {
   // On Supabase the database makes these calls. See the migrations with "supabase" in their name.
-  const [{ value: secret }] = (await db.query("select value from krikbuzz.config where key = 'hook_secret'")) as [{ value: string }];
+  const [{ value: secret }] = (await db.query("select value from krikbuzz.config where key = 'hook_secret'")) as [
+    { value: string },
+  ];
   const call = (path: string, body: object = {}) =>
-    fetch(`http://localhost:${API}/api/internal/${path}`, { method: "POST", headers: { "x-hook-secret": secret }, body: JSON.stringify(body) }).catch(console.error);
+    fetch(`http://localhost:${API}/api/internal/${path}`, {
+      method: "POST",
+      headers: { "x-hook-secret": secret },
+      body: JSON.stringify(body),
+    }).catch(console.error);
   const check = async () => call("check", { at: (await db.query("select krikbuzz.start_check()::text as at"))[0]!.at });
   setInterval(() => void call("deliver"), 2000);
   setInterval(() => void check(), 60_000);
   setTimeout(() => void check(), 5000);
-  await lite.listen(CHANNEL, (message) => { const { k, m, b } = JSON.parse(message); if (k === "ball" && b.isWicket) void call("wicket", { matchId: m, seq: b.seq }); });
+  await lite.listen(CHANNEL, (message) => {
+    const { k, m, b } = JSON.parse(message);
+    if (k === "ball" && b.isWicket) void call("wicket", { matchId: m, seq: b.seq });
+  });
 }
-const vite = await createVite({ server: { port: WEB, proxy: { "/api": `http://localhost:${API}`, "/ws": { target: `ws://localhost:${API}`, ws: true } } } });
+const vite = await createVite({
+  server: {
+    port: WEB,
+    proxy: { "/api": `http://localhost:${API}`, "/ws": { target: `ws://localhost:${API}`, ws: true } },
+  },
+});
 await vite.listen();
 vite.printUrls();

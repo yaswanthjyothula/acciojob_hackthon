@@ -16,29 +16,58 @@ const home = (user: User) => (user.studio || user.role !== "fan" ? "/studio" : "
 /** After Google or GitHub, the server sends people back here with a login, or what went wrong, after the # in the address. */
 function arrived() {
   const from = new URLSearchParams(location.hash.slice(1));
-  return { token: from.get("token"), problem: from.get("problem") ?? "", next: onSite(from.get("next") ?? new URLSearchParams(location.search).get("next")) };
+  return {
+    token: from.get("token"),
+    problem: from.get("problem") ?? "",
+    next: onSite(from.get("next") ?? new URLSearchParams(location.search).get("next")),
+  };
 }
 
 const FirstSteps = ({ name }: { name: string }) => (
-  <CardLayout title={`You're in, ${name.split(" ")[0]}`} about="What would you like to do first? You can do the other one later.">
+  <CardLayout
+    title={`You're in, ${name.split(" ")[0]}`}
+    about="What would you like to do first? You can do the other one later."
+  >
     <div className="first-steps">
-      <Link href="/match/demo"><Icon name="live" /><strong>Follow a match</strong><span>Call the next over, chat with other fans and ask anything about the score.</span></Link>
-      <Link href="/studio"><Icon name="card" /><strong>Score a match</strong><span>Start a practice match with teams that are ready to go. Nobody else sees it.</span></Link>
+      <Link href="/match/demo">
+        <Icon name="live" />
+        <strong>Follow a match</strong>
+        <span>Call the next over, chat with other fans and ask anything about the score.</span>
+      </Link>
+      <Link href="/studio">
+        <Icon name="card" />
+        <strong>Score a match</strong>
+        <span>Start a practice match with teams that are ready to go. Nobody else sees it.</span>
+      </Link>
     </div>
   </CardLayout>
 );
 
 /** /signup and /login. */
 export default function SignIn({ mode }: { mode: AuthMode }) {
-  const session = useSession(), [{ token, problem, next }] = useState(arrived);
-  const [failed, setFailed] = useState(problem), [step, setStep] = useState<"form" | "first" | "leaving">(token ? "leaving" : "form");
+  const session = useSession(),
+    [{ token, problem, next }] = useState(arrived);
+  const [failed, setFailed] = useState(problem),
+    [step, setStep] = useState<"form" | "first" | "leaving">(token ? "leaving" : "form");
 
-  const leave = (user: User) => { setStep("leaving"); void go(next || home(user), { replace: true }); };
+  const leave = (user: User) => {
+    setStep("leaving");
+    void go(next || home(user), { replace: true });
+  };
   useEffect(() => {
     if (location.hash) history.replaceState(null, "", location.pathname + location.search); // a login must not stay in the address bar
     if (!token) return;
-    api<{ user: User }>("GET", "/me", undefined, { token }).then(({ user }) => { setSession({ token, user }); toast(`Welcome, ${user.name}.`, "good"); leave(user); },
-      () => { setStep("form"); setFailed("That login didn't go through. Try again, or use your email."); });
+    api<{ user: User }>("GET", "/me", undefined, { token }).then(
+      ({ user }) => {
+        setSession({ token, user });
+        toast(`Welcome, ${user.name}.`, "good");
+        leave(user);
+      },
+      () => {
+        setStep("form");
+        setFailed("That login didn't go through. Try again, or use your email.");
+      },
+    );
   }, []);
   const done = ({ user }: Session) => {
     if (mode !== "signup" || next) return leave(user);
@@ -46,18 +75,59 @@ export default function SignIn({ mode }: { mode: AuthMode }) {
     scrollTo({ top: 0 });
   };
 
-  if (step === "leaving") return <CardLayout title="Logging you in"><Bones n={4} /></CardLayout>;
+  if (step === "leaving")
+    return (
+      <CardLayout title="Logging you in">
+        <Bones n={4} />
+      </CardLayout>
+    );
   if (step === "first" && session) return <FirstSteps name={session.user.name} />;
-  if (session) return (
-    <CardLayout title="You're logged in" about={`As ${session.user.name}, ${session.user.email}.`}>
-      <Link className="btn primary big block" href={next || home(session.user)}>Carry on</Link><Link className="btn quiet big block" href="/me">Your account</Link>
-      <p className="auth-swap">Not you? <button type="button" className="link" onClick={logOut}>Log out</button></p>
-    </CardLayout>);
+  if (session)
+    return (
+      <CardLayout title="You're logged in" about={`As ${session.user.name}, ${session.user.email}.`}>
+        <Link className="btn primary big block" href={next || home(session.user)}>
+          Carry on
+        </Link>
+        <Link className="btn quiet big block" href="/me">
+          Your account
+        </Link>
+        <p className="auth-swap">
+          Not you?{" "}
+          <button type="button" className="link" onClick={logOut}>
+            Log out
+          </button>
+        </p>
+      </CardLayout>
+    );
   return (
-    <CardLayout title={mode === "signup" ? "Create your account" : "Log in"} about={mode === "signup" ? "Free. Call overs, chat, and score your own matches." : "Your points, your calls and your matches are where you left them."}
-      below={<p>Only here to watch? <Link className="link" href="/match/demo">Open the live match</Link>. You don't need an account for that.</p>}>
-      {failed && <p className="error" role="alert">{failed}</p>}
-      <AuthForm mode={mode} next={next || "/match/demo"} onDone={done} onMode={(m) => void go(`/${m}${location.search}`)} />
+    <CardLayout
+      title={mode === "signup" ? "Create your account" : "Log in"}
+      about={
+        mode === "signup"
+          ? "Free. Call overs, chat, and score your own matches."
+          : "Your points, your calls and your matches are where you left them."
+      }
+      below={
+        <p>
+          Only here to watch?{" "}
+          <Link className="link" href="/match/demo">
+            Open the live match
+          </Link>
+          . You don't need an account for that.
+        </p>
+      }
+    >
+      {failed && (
+        <p className="error" role="alert">
+          {failed}
+        </p>
+      )}
+      <AuthForm
+        mode={mode}
+        next={next || "/match/demo"}
+        onDone={done}
+        onMode={(m) => void go(`/${m}${location.search}`)}
+      />
     </CardLayout>
   );
 }

@@ -13,10 +13,17 @@ const SIDE = 11;
 
 /** Creating, preparing and scoring matches. */
 export class StudioMatches {
-  constructor(private db: Db, private limit: Limit) {}
+  constructor(
+    private db: Db,
+    private limit: Limit,
+  ) {}
 
-  async list(user: User, { archived = false, only }: { archived?: boolean; only?: "now" } = {}): Promise<StudioMatch[]> {
-    const rows = await this.db.query(`
+  async list(
+    user: User,
+    { archived = false, only }: { archived?: boolean; only?: "now" } = {},
+  ): Promise<StudioMatch[]> {
+    const rows = await this.db.query(
+      `
       select m.id, m.title, m.venue, m.mode, m.practice, m.archived, m.overs, m.phase, m.starts_at as "startsAt", m.created_at as "createdAt", m.result, m.innings, m.last_seq as seq,
         coalesce(${teamSql("h")}, ${teamSql("bt")}) as home, coalesce(${teamSql("a")}, ${teamSql("bw")}) as away, bt.short as batting,
         coalesce(i.runs, 0) as runs, coalesce(i.wickets, 0) as wickets, coalesce(i.legal_balls, 0) as "legalBalls", i.target, u.name as "createdBy",
@@ -30,14 +37,19 @@ export class StudioMatches {
       where m.archived = $3 and (not m.practice or $1 = 'owner' or m.created_by = $2) and ($1 <> 'fan' or ${mayScore})
         and (not $4 or m.phase <> 'finished')
       order by m.mode = 'auto' desc, array_position(array['live', 'innings_over', 'scheduled', 'finished'], m.phase), coalesce(m.starts_at, m.created_at) desc
-      limit 100`, [user.role, user.id, archived, only === "now"]);
+      limit 100`,
+      [user.role, user.id, archived, only === "now"],
+    );
     return rows as StudioMatch[];
   }
 
   private async sides(home: unknown, away: unknown) {
     if (home === away) throw new HttpError(400, "Choose two different teams.");
-    const teams = await this.db.query(`select t.id, t.name, t.short, (select count(*)::int from krikbuzz.players p where p.team_id = t.id and p.active) as players
-      from krikbuzz.teams t where t.id in ($1, $2)`, [home, away]);
+    const teams = await this.db.query(
+      `select t.id, t.name, t.short, (select count(*)::int from krikbuzz.players p where p.team_id = t.id and p.active) as players
+      from krikbuzz.teams t where t.id in ($1, $2)`,
+      [home, away],
+    );
     if (teams.length !== 2) throw new HttpError(400, "Choose both teams.");
     const thin = teams.find((t) => t.players < 2);
     if (thin) throw new HttpError(400, `${thin.name} needs at least 2 players first. Add them under Teams.`);
@@ -46,37 +58,57 @@ export class StudioMatches {
 
   async create(user: User, body: any): Promise<{ id: string }> {
     const practice = body.practice === true;
-    if (user.role === "fan" && !practice) throw new HttpError(403, "Only an admin can create a match. You can start a practice match.");
-    await this.limit(`studio:match:${user.id}`, 20, 3_600_000, "That's 20 new matches in an hour. Take a break, then carry on.");
+    if (user.role === "fan" && !practice)
+      throw new HttpError(403, "Only an admin can create a match. You can start a practice match.");
+    await this.limit(
+      `studio:match:${user.id}`,
+      20,
+      3_600_000,
+      "That's 20 new matches in an hour. Take a break, then carry on.",
+    );
     const teams = await this.sides(body.home, body.away);
     const title = words(body.title ?? (practice ? "Practice match" : ""), 60, "a title");
     const venue = words(body.venue ?? "", 80, "the venue", true);
     const overs = whole(body.overs, 1, 50, "Overs");
     const smallest = Math.min(SIDE, ...Object.values(teams).map((t: any) => t.players));
     // A fifth of the innings is the usual limit. A small side needs a higher one, or it would run out of bowlers.
-    const limit = body.bowlerLimit == null ? Math.max(Math.ceil(overs / 5), Math.ceil(overs / smallest)) : whole(body.bowlerLimit, 1, 50, "Overs per bowler");
+    const limit =
+      body.bowlerLimit == null
+        ? Math.max(Math.ceil(overs / 5), Math.ceil(overs / smallest))
+        : whole(body.bowlerLimit, 1, 50, "Overs per bowler");
     const startsAt = moment(body.startsAt);
     const short = (t: any) => t.short.toLowerCase().replace(/[^a-z0-9]/g, "") || "team";
     const id = `${short(teams[body.home])}-${short(teams[body.away])}-${randomBytes(3).toString("hex")}`;
-    await this.db.query(`insert into krikbuzz.matches (id, title, venue, overs, bowler_limit, mode, phase, practice, home_team, away_team, starts_at, created_by)
-      values ($1, $2, $3, $4, $5, 'manual', 'scheduled', $6, $7, $8, $9, $10)`, [id, title, venue, overs, limit, practice, body.home, body.away, startsAt, user.id]);
+    await this.db.query(
+      `insert into krikbuzz.matches (id, title, venue, overs, bowler_limit, mode, phase, practice, home_team, away_team, starts_at, created_by)
+      values ($1, $2, $3, $4, $5, 'manual', 'scheduled', $6, $7, $8, $9, $10)`,
+      [id, title, venue, overs, limit, practice, body.home, body.away, startsAt, user.id],
+    );
     // The first eleven names are a fair guess at the side. The scorer can change it until the first ball.
-    await this.db.query(`insert into krikbuzz.lineups (match_id, team_id, player_id, position, keeper)
+    await this.db.query(
+      `insert into krikbuzz.lineups (match_id, team_id, player_id, position, keeper)
       select $1, team_id, id, n, role = 'wk' and row_number() over (partition by team_id, role order by n) = 1
-      from (select p.*, row_number() over (partition by p.team_id order by p.bat_order, p.id)::int as n from krikbuzz.players p where p.active and p.team_id in ($2, $3)) x where n <= ${SIDE}`, [id, body.home, body.away]);
+      from (select p.*, row_number() over (partition by p.team_id order by p.bat_order, p.id)::int as n from krikbuzz.players p where p.active and p.team_id in ($2, $3)) x where n <= ${SIDE}`,
+      [id, body.home, body.away],
+    );
     await audit(this.db, user, "create", id, practice ? "Started a practice match" : `Created ${title}`);
     return { id };
   }
 
   /** One press from nothing to a match in play: sides picked, toss done, openers in. */
   async practice(user: User, body: any): Promise<{ id: string }> {
-    const home = body.home ?? "hyd", away = body.away ?? "mum";
+    const home = body.home ?? "hyd",
+      away = body.away ?? "mum";
     const { id } = await this.create(user, { practice: true, home, away, overs: body.overs ?? 5 });
-    const desk = await this.read(id, 0), bats = desk.squads[home]!, bowler = desk.squads[away]!.find((p) => p.role === "bowl") ?? desk.squads[away]!.at(-1)!;
-    const { reply } = await this.score(user, id, { actions: [
-      { id: randomUUID(), after: 0, kind: "toss", winner: home, choice: "bat" },
-      { id: randomUUID(), after: 0, kind: "start", striker: bats[0]!.id, nonStriker: bats[1]!.id, bowler: bowler.id },
-    ] });
+    const desk = await this.read(id, 0),
+      bats = desk.squads[home]!,
+      bowler = desk.squads[away]!.find((p) => p.role === "bowl") ?? desk.squads[away]!.at(-1)!;
+    const { reply } = await this.score(user, id, {
+      actions: [
+        { id: randomUUID(), after: 0, kind: "toss", winner: home, choice: "bat" },
+        { id: randomUUID(), after: 0, kind: "start", striker: bats[0]!.id, nonStriker: bats[1]!.id, bowler: bowler.id },
+      ],
+    });
     if (reply.error) throw new HttpError(409, reply.error);
     return { id };
   }
@@ -95,14 +127,28 @@ export class StudioMatches {
     if (body.archived !== undefined) set.archived = body.archived === true;
     const names = Object.keys(set);
     if (!names.length) throw new HttpError(400, "There is nothing to change.");
-    await this.db.query(`update krikbuzz.matches set ${names.map((n, i) => `${n} = $${i + 2}`).join(", ")} where id = $1`, [id, ...Object.values(set)]);
+    await this.db.query(
+      `update krikbuzz.matches set ${names.map((n, i) => `${n} = $${i + 2}`).join(", ")} where id = $1`,
+      [id, ...Object.values(set)],
+    );
     await this.db.query("select krikbuzz.changed($1)", [id]);
-    await audit(this.db, user, set.archived ? "archive" : "edit", id, set.archived ? `Archived ${m.title}` : `Changed the ${names.map((n) => n.replace("_at", " time").replace("_", " ")).join(", ")}`);
+    await audit(
+      this.db,
+      user,
+      set.archived ? "archive" : "edit",
+      id,
+      set.archived
+        ? `Archived ${m.title}`
+        : `Changed the ${names.map((n) => n.replace("_at", " time").replace("_", " ")).join(", ")}`,
+    );
     return { ok: true };
   }
 
   async restore(user: User, id: string) {
-    const [m] = await this.db.query(`update krikbuzz.matches m set archived = false where m.id = $3 and m.archived and ${mayManage} returning title`, [user.role, user.id, id]);
+    const [m] = await this.db.query(
+      `update krikbuzz.matches m set archived = false where m.id = $3 and m.archived and ${mayManage} returning title`,
+      [user.role, user.id, id],
+    );
     if (!m) throw new HttpError(404, "There is no archived match with that id.");
     await audit(this.db, user, "restore", id, `Restored ${m.title}`);
     return { ok: true };
@@ -113,28 +159,49 @@ export class StudioMatches {
     const m = await matchAccess(this.db, user, id, "score");
     if (m.phase !== "scheduled") throw new HttpError(409, "The match has started, so the sides are fixed.");
     const [row] = await this.db.query("select home_team, away_team from krikbuzz.matches where id = $1", [id]);
-    if (body.team !== row!.home_team && body.team !== row!.away_team) throw new HttpError(400, "That team isn't playing.");
-    const players: string[] = Array.isArray(body.players) ? body.players.filter((p: unknown) => typeof p === "string") : [];
-    if (players.length < 2 || players.length > SIDE || new Set(players).size !== players.length) throw new HttpError(400, `Pick from 2 to ${SIDE} different players.`);
-    const known = await this.db.query("select id from krikbuzz.players where team_id = $1 and active and id = any($2)", [body.team, players]);
+    if (body.team !== row!.home_team && body.team !== row!.away_team)
+      throw new HttpError(400, "That team isn't playing.");
+    const players: string[] = Array.isArray(body.players)
+      ? body.players.filter((p: unknown) => typeof p === "string")
+      : [];
+    if (players.length < 2 || players.length > SIDE || new Set(players).size !== players.length)
+      throw new HttpError(400, `Pick from 2 to ${SIDE} different players.`);
+    const known = await this.db.query(
+      "select id from krikbuzz.players where team_id = $1 and active and id = any($2)",
+      [body.team, players],
+    );
     if (known.length !== players.length) throw new HttpError(400, "Somebody on that list isn't in the squad.");
     // One statement, so a fan never sees half a side.
-    await this.db.query(`with gone as (delete from krikbuzz.lineups where match_id = $1 and team_id = $2 and player_id <> all($3))
+    await this.db.query(
+      `with gone as (delete from krikbuzz.lineups where match_id = $1 and team_id = $2 and player_id <> all($3))
       insert into krikbuzz.lineups (match_id, team_id, player_id, position, captain, keeper)
       select $1, $2, p, n, p = $4, p = $5 from unnest($3::text[]) with ordinality v (p, n)
       on conflict (match_id, player_id) do update set position = excluded.position, captain = excluded.captain, keeper = excluded.keeper`,
-      [id, body.team, players, String(body.captain ?? ""), String(body.keeper ?? "")]);
+      [id, body.team, players, String(body.captain ?? ""), String(body.keeper ?? "")],
+    );
     await this.db.query("select krikbuzz.changed($1)", [id]);
-    await audit(this.db, user, "lineup", id, `Picked ${players.length} players for ${(await this.db.query("select name from krikbuzz.teams where id = $1", [body.team]))[0]!.name}`);
+    await audit(
+      this.db,
+      user,
+      "lineup",
+      id,
+      `Picked ${players.length} players for ${(await this.db.query("select name from krikbuzz.teams where id = $1", [body.team]))[0]!.name}`,
+    );
     return this.desk(user, id);
   }
 
-  private read = async (id: string, recent = 12) => (await this.db.query("select krikbuzz.desk_json($1, $2) as d", [id, recent]))[0]!.d as Desk;
+  private read = async (id: string, recent = 12) =>
+    (await this.db.query("select krikbuzz.desk_json($1, $2) as d", [id, recent]))[0]!.d as Desk;
 
   async desk(user: User, id: string): Promise<DeskReply> {
     const m = await matchAccess(this.db, user, id, "view");
-    const [desk, scorers] = await Promise.all([this.read(id, 400),
-      this.db.query("select u.id, u.name from krikbuzz.match_scorers s join krikbuzz.users u on u.id = s.user_id where s.match_id = $1 order by s.added_at", [id])]);
+    const [desk, scorers] = await Promise.all([
+      this.read(id, 400),
+      this.db.query(
+        "select u.id, u.name from krikbuzz.match_scorers s join krikbuzz.users u on u.id = s.user_id where s.match_id = $1 order by s.added_at",
+        [id],
+      ),
+    ]);
     return { desk, can: { score: m.score, manage: m.manage }, scorers: scorers as DeskReply["scorers"] };
   }
 
@@ -150,7 +217,10 @@ export class StudioMatches {
       } catch (err) {
         const no = asRefusal(err);
         if (!no) throw err;
-        return { status: no.status, reply: { desk: await this.read(id), done, error: no.message, code: String(no.extra.code ?? "invalid") } };
+        return {
+          status: no.status,
+          reply: { desk: await this.read(id), done, error: no.message, code: String(no.extra.code ?? "invalid") },
+        };
       }
     }
     return { status: 200, reply: { desk: await this.read(id), done } };
@@ -173,22 +243,34 @@ export class StudioMatches {
     await matchAccess(this.db, user, id, "score");
     const change = detail(body);
     if (!Object.keys(change).length) throw new HttpError(400, "There is nothing to change.");
-    const [r] = await this.db.query("select krikbuzz.edit_ball($1, $2, $3::jsonb) as b", [id, whole(seq, 1, Number.MAX_SAFE_INTEGER, "seq"), JSON.stringify(change)]);
+    const [r] = await this.db.query("select krikbuzz.edit_ball($1, $2, $3::jsonb) as b", [
+      id,
+      whole(seq, 1, Number.MAX_SAFE_INTEGER, "seq"),
+      JSON.stringify(change),
+    ]);
     return { ball: r!.b };
   }
 
   async addScorer(user: User, id: string, body: any) {
     const m = await matchAccess(this.db, user, id, "manage");
-    const email = String(body.email ?? "").trim().toLowerCase();
+    const email = String(body.email ?? "")
+      .trim()
+      .toLowerCase();
     const [who] = await this.db.query("select id, name from krikbuzz.users where email = $1", [email]);
     if (!who) throw new HttpError(404, "Nobody has signed up with that email. Ask them to create an account first.");
-    await this.db.query("insert into krikbuzz.match_scorers (match_id, user_id) values ($1, $2) on conflict do nothing", [id, who.id]);
+    await this.db.query(
+      "insert into krikbuzz.match_scorers (match_id, user_id) values ($1, $2) on conflict do nothing",
+      [id, who.id],
+    );
     await audit(this.db, user, "scorer", id, `Made ${who.name} a scorer of ${m.title}`);
     return this.desk(user, id);
   }
   async removeScorer(user: User, id: string, scorer: string) {
     const m = await matchAccess(this.db, user, id, "manage");
-    const [who] = await this.db.query("delete from krikbuzz.match_scorers s using krikbuzz.users u where u.id = s.user_id and s.match_id = $1 and s.user_id::text = $2 returning u.name", [id, scorer]);
+    const [who] = await this.db.query(
+      "delete from krikbuzz.match_scorers s using krikbuzz.users u where u.id = s.user_id and s.match_id = $1 and s.user_id::text = $2 returning u.name",
+      [id, scorer],
+    );
     if (who) await audit(this.db, user, "scorer", id, `${who.name} no longer scores ${m.title}`);
     return this.desk(user, id);
   }
@@ -196,13 +278,63 @@ export class StudioMatches {
   /** Every ball that stands, for a spreadsheet or another program. */
   async export(user: User, id: string, format: string) {
     await matchAccess(this.db, user, id, "view");
-    const rows = (await this.db.query("select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and kind = 'ball' and not undone order by seq", [id])).map((r) => toBall(r.b));
-    if (format === "json") return JSON.stringify({ match: await this.read(id, 0).then(({ balls: _, ...d }) => d), balls: rows }, null, 2);
-    const cells = rows.map((b) => [b.seq, b.innings, b.overText, b.batting, b.batter.name, b.nonStriker.name, b.bowler.name, b.runsBat, b.extras, b.extraType, b.wicketKind, b.out?.name, b.fielder,
-      `${b.score.runs}/${b.score.wickets}`, b.length, b.speed, b.shot.angle, b.shot.distance, b.commentary, b.bowledAt]);
-    const head = ["seq", "innings", "over", "batting", "batter", "non_striker", "bowler", "runs_bat", "extras", "extra_type", "wicket", "out", "fielder", "score", "length", "speed_kph", "angle", "distance_m", "commentary", "bowled_at"];
+    const rows = (
+      await this.db.query(
+        "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and kind = 'ball' and not undone order by seq",
+        [id],
+      )
+    ).map((r) => toBall(r.b));
+    if (format === "json")
+      return JSON.stringify({ match: await this.read(id, 0).then(({ balls: _, ...d }) => d), balls: rows }, null, 2);
+    const cells = rows.map((b) => [
+      b.seq,
+      b.innings,
+      b.overText,
+      b.batting,
+      b.batter.name,
+      b.nonStriker.name,
+      b.bowler.name,
+      b.runsBat,
+      b.extras,
+      b.extraType,
+      b.wicketKind,
+      b.out?.name,
+      b.fielder,
+      `${b.score.runs}/${b.score.wickets}`,
+      b.length,
+      b.speed,
+      b.shot.angle,
+      b.shot.distance,
+      b.commentary,
+      b.bowledAt,
+    ]);
+    const head = [
+      "seq",
+      "innings",
+      "over",
+      "batting",
+      "batter",
+      "non_striker",
+      "bowler",
+      "runs_bat",
+      "extras",
+      "extra_type",
+      "wicket",
+      "out",
+      "fielder",
+      "score",
+      "length",
+      "speed_kph",
+      "angle",
+      "distance_m",
+      "commentary",
+      "bowled_at",
+    ];
     // A cell that starts with = + - or @ would run as a formula in a spreadsheet, so it gets a leading quote.
-    const cell = (v: unknown) => { const t = v == null ? "" : String(v); return `"${(/^[=+@-]/.test(t) && Number.isNaN(Number(t)) ? `'${t}` : t).replace(/"/g, '""')}"`; };
+    const cell = (v: unknown) => {
+      const t = v == null ? "" : String(v);
+      return `"${(/^[=+@-]/.test(t) && Number.isNaN(Number(t)) ? `'${t}` : t).replace(/"/g, '""')}"`;
+    };
     return [head, ...cells].map((r) => r.map(cell).join(",")).join("\r\n");
   }
 }

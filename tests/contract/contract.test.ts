@@ -6,9 +6,15 @@ import { bowl, Fan, freshDb, http, startServer } from "../helpers.ts";
 /** One test per line of the "Required contract" and each mandatory rule in the brief. */
 describe("required contract", () => {
   let lite: PGlite, db: Db, s: Awaited<ReturnType<typeof startServer>>;
-  let call: ReturnType<typeof http>, fan: string, admin: string, n = 0;
-  const newFan = async () => (await call("POST", "/api/auth/signup", { email: `fan${++n}@test.dev`, password: "test-pass-1", name: `Fan ${n}` })).body.token as string;
-  const next = async () => (await call("GET", "/api/matches")).body.matches[0].nextOver as { innings: number; over: number };
+  let call: ReturnType<typeof http>,
+    fan: string,
+    admin: string,
+    n = 0;
+  const newFan = async () =>
+    (await call("POST", "/api/auth/signup", { email: `fan${++n}@test.dev`, password: "test-pass-1", name: `Fan ${n}` }))
+      .body.token as string;
+  const next = async () =>
+    (await call("GET", "/api/matches")).body.matches[0].nextOver as { innings: number; over: number };
 
   beforeAll(async () => {
     ({ lite, db } = await freshDb(0.3));
@@ -28,19 +34,36 @@ describe("required contract", () => {
   });
 
   it("sign up and log in return a token and user, never the password", async () => {
-    const up = await call("POST", "/api/auth/signup", { email: "New@Test.dev", password: "test-pass-1", name: "New Fan" });
+    const up = await call("POST", "/api/auth/signup", {
+      email: "New@Test.dev",
+      password: "test-pass-1",
+      name: "New Fan",
+    });
     expect(up.status).toBe(201);
-    expect(up.body).toMatchObject({ token: expect.any(String), user: { email: "new@test.dev", name: "New Fan", role: "fan" } });
+    expect(up.body).toMatchObject({
+      token: expect.any(String),
+      user: { email: "new@test.dev", name: "New Fan", role: "fan" },
+    });
     const inn = await call("POST", "/api/auth/login", { email: "new@test.dev", password: "test-pass-1" });
     expect(inn.status).toBe(200);
     expect(JSON.stringify(inn.body)).not.toMatch(/scrypt|password/);
     expect((await call("POST", "/api/auth/login", { email: "new@test.dev", password: "wrong-pass" })).status).toBe(401);
-    expect((await call("POST", "/api/auth/signup", { email: "new@test.dev", password: "test-pass-1", name: "Again" })).status).toBe(409);
-    expect((await call("POST", "/api/auth/signup", { email: "bad", password: "test-pass-1", name: "X" })).status).toBe(400);
+    expect(
+      (await call("POST", "/api/auth/signup", { email: "new@test.dev", password: "test-pass-1", name: "Again" }))
+        .status,
+    ).toBe(409);
+    expect((await call("POST", "/api/auth/signup", { email: "bad", password: "test-pass-1", name: "X" })).status).toBe(
+      400,
+    );
   });
 
   it("nobody can sign up as an admin", async () => {
-    const r = await call("POST", "/api/auth/signup", { email: "sneaky@test.dev", password: "test-pass-1", name: "S", role: "admin" });
+    const r = await call("POST", "/api/auth/signup", {
+      email: "sneaky@test.dev",
+      password: "test-pass-1",
+      name: "S",
+      role: "admin",
+    });
     expect(r.body.user.role).toBe("fan");
   });
 
@@ -89,9 +112,14 @@ describe("required contract", () => {
 
     let done: any;
     while (!done) done = (await bowl(db, 1)).find((b) => b.overDone);
-    const [{ r: runs }] = (await db.query("select sum(runs_bat + extras)::int r from krikbuzz.balls where fixture = $1 and innings = $2 and over_no = $3", [done.fixture, o.innings, o.over])) as [any];
+    const [{ r: runs }] = (await db.query(
+      "select sum(runs_bat + extras)::int r from krikbuzz.balls where fixture = $1 and innings = $2 and over_no = $3",
+      [done.fixture, o.innings, o.over],
+    )) as [any];
     const right = runs <= 5 ? 0 : runs <= 10 ? 1 : 2;
-    const points = await Promise.all([x, y, z].map(async (t) => (await call("GET", "/api/matches/demo/leaderboard", undefined, t)).body.me.points));
+    const points = await Promise.all(
+      [x, y, z].map(async (t) => (await call("GET", "/api/matches/demo/leaderboard", undefined, t)).body.me.points),
+    );
     expect(points).toEqual([0, 1, 2].map((i) => [10, 3, 0][Math.abs(i - right)]));
     const board = (await call("GET", "/api/matches/demo/leaderboard")).body.leaderboard;
     expect(board[0]).toMatchObject({ rank: 1, points: 10, exact: 1 });
@@ -109,7 +137,9 @@ describe("required contract", () => {
 
   it("chat allows 5 messages in 10 seconds, even when they arrive together", async () => {
     const t = await newFan();
-    const all = await Promise.all(Array.from({ length: 8 }, (_, i) => call("POST", "/api/matches/demo/chat", { text: `ball ${i}` }, t)));
+    const all = await Promise.all(
+      Array.from({ length: 8 }, (_, i) => call("POST", "/api/matches/demo/chat", { text: `ball ${i}` }, t)),
+    );
     expect(all.map((r) => r.status).sort()).toEqual([201, 201, 201, 201, 201, 429, 429, 429]);
     expect(Number(all.find((r) => r.status === 429)!.headers.get("retry-after"))).toBeGreaterThan(0);
   });
@@ -123,7 +153,8 @@ describe("required contract", () => {
 
   it("ask answers from stored data and refuses the rest", async () => {
     const top = await call("POST", "/api/matches/demo/ask", { question: "who is the top scorer?" }, fan);
-    const [best] = await db.query(`select p.name, b.runs from krikbuzz.batting b join krikbuzz.players p on p.id = b.player_id
+    const [best] =
+      await db.query(`select p.name, b.runs from krikbuzz.batting b join krikbuzz.players p on p.id = b.player_id
       where fixture = (select fixture from krikbuzz.matches) order by runs desc limit 1`);
     expect(top.body.answer).toContain(best!.name);
     expect(top.body.answer).toContain(String(best!.runs));

@@ -8,10 +8,23 @@ import { Menu } from "./Menu.tsx";
 import { Sheet } from "./Sheet.tsx";
 
 export type AuthMode = "signup" | "login";
-const PROVIDERS = [["google", "Google", GoogleLogo], ["github", "GitHub", GitHubLogo]] as const;
+const PROVIDERS = [
+  ["google", "Google", GoogleLogo],
+  ["github", "GitHub", GitHubLogo],
+] as const;
 
 /** Creating an account or logging in. The dialog and the /signup and /login pages all use this one form. */
-export function AuthForm({ mode, next = "/match/demo", onDone, onMode }: { mode: AuthMode; next?: string; onDone(s: Session): void; onMode?(m: AuthMode): void }) {
+export function AuthForm({
+  mode,
+  next = "/match/demo",
+  onDone,
+  onMode,
+}: {
+  mode: AuthMode;
+  next?: string;
+  onDone(s: Session): void;
+  onMode?(m: AuthMode): void;
+}) {
   const { data: ready } = useLoad<Record<"google" | "github", boolean>>("/auth/providers");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -19,12 +32,16 @@ export function AuthForm({ mode, next = "/match/demo", onDone, onMode }: { mode:
   const [code, setCode] = useState(false);
   const form = useRef<HTMLFormElement>(null);
   const signup = mode === "signup";
-  useEffect(() => { setError(""); setCode(false); }, [mode]);
+  useEffect(() => {
+    setError("");
+    setCode(false);
+  }, [mode]);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const values = Object.fromEntries(new FormData(e.currentTarget));
-    setBusy(true); setError("");
+    setBusy(true);
+    setError("");
     try {
       const s = await api<Session>("POST", `/auth/${mode}`, values);
       setSession(s);
@@ -32,33 +49,115 @@ export function AuthForm({ mode, next = "/match/demo", onDone, onMode }: { mode:
       onDone(s);
     } catch (err) {
       const x = err as ApiError;
-      if (x.code === "two_factor" && !code) { setCode(true); setTimeout(() => form.current?.querySelector<HTMLInputElement>("[name=code]")?.focus(), 30); }
-      else setError(x.message);
-    } finally { setBusy(false); }
+      if (x.code === "two_factor" && !code) {
+        setCode(true);
+        setTimeout(() => form.current?.querySelector<HTMLInputElement>("[name=code]")?.focus(), 30);
+      } else setError(x.message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   return (
     <form ref={form} className="auth-form" onSubmit={submit}>
       <div className="providers">
-        {PROVIDERS.map(([id, name, Logo]) => ready?.[id]
-          ? <a key={id} className="btn quiet" href={`/api/auth/${id}?next=${encodeURIComponent(next)}`}><Logo />{signup ? "Sign up" : "Log in"} with {name}</a>
-          : <button key={id} type="button" className="btn quiet" disabled aria-describedby="providers-note"><Logo />{signup ? "Sign up" : "Log in"} with {name}</button>)}
-        {ready && !ready.google && !ready.github && <p id="providers-note" className="field-hint">Google and GitHub aren't connected on this site yet. Use your email.</p>}
+        {PROVIDERS.map(([id, name, Logo]) =>
+          ready?.[id] ? (
+            <a key={id} className="btn quiet" href={`/api/auth/${id}?next=${encodeURIComponent(next)}`}>
+              <Logo />
+              {signup ? "Sign up" : "Log in"} with {name}
+            </a>
+          ) : (
+            <button key={id} type="button" className="btn quiet" disabled aria-describedby="providers-note">
+              <Logo />
+              {signup ? "Sign up" : "Log in"} with {name}
+            </button>
+          ),
+        )}
+        {ready && !ready.google && !ready.github && (
+          <p id="providers-note" className="field-hint">
+            Google and GitHub aren't connected on this site yet. Use your email.
+          </p>
+        )}
       </div>
-      <p className="or"><span>or with your email</span></p>
-      {signup && <label className="field">Name<input name="name" required maxLength={40} autoComplete="name" /><small>Fans see this next to your messages and points.</small></label>}
-      <label className="field">Email<input name="email" type="email" required autoComplete="email" inputMode="email" /></label>
-      <label className="field">Password
-        <span className="with-button"><input name="password" type={seen ? "text" : "password"} required minLength={signup ? 6 : 1} autoComplete={signup ? "new-password" : "current-password"} aria-describedby={signup ? "pw-hint" : undefined} />
-          <button type="button" className="icon-btn" aria-pressed={seen} aria-label="Show password" onClick={() => setSeen(!seen)}><Icon name="eye" /></button></span>
+      <p className="or">
+        <span>or with your email</span>
+      </p>
+      {signup && (
+        <label className="field">
+          Name
+          <input name="name" required maxLength={40} autoComplete="name" />
+          <small>Fans see this next to your messages and points.</small>
+        </label>
+      )}
+      <label className="field">
+        Email
+        <input name="email" type="email" required autoComplete="email" inputMode="email" />
+      </label>
+      <label className="field">
+        Password
+        <span className="with-button">
+          <input
+            name="password"
+            type={seen ? "text" : "password"}
+            required
+            minLength={signup ? 6 : 1}
+            autoComplete={signup ? "new-password" : "current-password"}
+            aria-describedby={signup ? "pw-hint" : undefined}
+          />
+          <button
+            type="button"
+            className="icon-btn"
+            aria-pressed={seen}
+            aria-label="Show password"
+            onClick={() => setSeen(!seen)}
+          >
+            <Icon name="eye" />
+          </button>
+        </span>
         {signup && <small id="pw-hint">At least 6 characters.</small>}
       </label>
-      {!signup && <Link className="link forgot" href="/reset-password">Forgot your password?</Link>}
-      {code && <label className="field">Code from your authenticator app<input name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={12} /><small>Lost your phone? Use one of your recovery codes.</small></label>}
-      {error && <p className="error" role="alert">{error}</p>}
-      <button className="btn primary big block" disabled={busy}>{busy ? "One moment" : signup ? "Create account" : "Log in"}</button>
-      {signup && <p className="field-hint">By creating an account you agree to the <Link className="link" href="/terms">Terms of Service</Link> and the <Link className="link" href="/privacy">Privacy Policy</Link>.</p>}
-      {onMode && <p className="auth-swap">{signup ? "Already have an account?" : "New here?"} <button type="button" className="link" onClick={() => onMode(signup ? "login" : "signup")}>{signup ? "Log in" : "Create an account"}</button></p>}
+      {!signup && (
+        <Link className="link forgot" href="/reset-password">
+          Forgot your password?
+        </Link>
+      )}
+      {code && (
+        <label className="field">
+          Code from your authenticator app
+          <input name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={12} />
+          <small>Lost your phone? Use one of your recovery codes.</small>
+        </label>
+      )}
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+      <button className="btn primary big block" disabled={busy}>
+        {busy ? "One moment" : signup ? "Create account" : "Log in"}
+      </button>
+      {signup && (
+        <p className="field-hint">
+          By creating an account you agree to the{" "}
+          <Link className="link" href="/terms">
+            Terms of Service
+          </Link>{" "}
+          and the{" "}
+          <Link className="link" href="/privacy">
+            Privacy Policy
+          </Link>
+          .
+        </p>
+      )}
+      {onMode && (
+        <p className="auth-swap">
+          {signup ? "Already have an account?" : "New here?"}{" "}
+          <button type="button" className="link" onClick={() => onMode(signup ? "login" : "signup")}>
+            {signup ? "Log in" : "Create an account"}
+          </button>
+        </p>
+      )}
     </form>
   );
 }
@@ -70,7 +169,10 @@ export const signIn = (reason = "Join the match.") => new Promise<boolean>((done
 export function AuthDialog() {
   const ask = useStore(dialog);
   const [mode, setMode] = useState<AuthMode>("signup");
-  const finish = (ok: boolean) => { ask?.done(ok); dialog.set(null); };
+  const finish = (ok: boolean) => {
+    ask?.done(ok);
+    dialog.set(null);
+  };
   const path = usePath();
   useEffect(() => finish(false), [path]); // a link in the dialog was followed
   return (
@@ -90,13 +192,38 @@ export function logOut() {
 /** Log in, or who you are and where you can go. */
 export function Account({ quiet = "btn quiet small" }: { quiet?: string }) {
   const s = useSession();
-  if (!s) return <button className={quiet} onClick={() => void signIn("Predict overs, chat with fans and keep your points.")}>Log in</button>;
+  if (!s)
+    return (
+      <button className={quiet} onClick={() => void signIn("Predict overs, chat with fans and keep your points.")}>
+        Log in
+      </button>
+    );
   return (
-    <Menu label={`Your account, ${s.user.name}`} className="avatar" button={<span aria-hidden="true">{s.user.name.trim()[0]!.toUpperCase()}</span>}>
-      <p className="menu-who"><strong>{s.user.name}</strong><span>{s.user.role === "owner" ? "Owner" : s.user.role === "admin" ? "Admin" : s.user.studio ? "Scorer" : "Fan"}</span></p>
-      <Link href="/me"><Icon name="user" />Your account</Link>
-      {s.user.studio && <Link href="/studio"><Icon name="card" />Open Studio</Link>}
-      <button type="button" onClick={logOut}><Icon name="out" />Log out</button>
+    <Menu
+      label={`Your account, ${s.user.name}`}
+      className="avatar"
+      button={<span aria-hidden="true">{s.user.name.trim()[0]!.toUpperCase()}</span>}
+    >
+      <p className="menu-who">
+        <strong>{s.user.name}</strong>
+        <span>
+          {s.user.role === "owner" ? "Owner" : s.user.role === "admin" ? "Admin" : s.user.studio ? "Scorer" : "Fan"}
+        </span>
+      </p>
+      <Link href="/me">
+        <Icon name="user" />
+        Your account
+      </Link>
+      {s.user.studio && (
+        <Link href="/studio">
+          <Icon name="card" />
+          Open Studio
+        </Link>
+      )}
+      <button type="button" onClick={logOut}>
+        <Icon name="out" />
+        Log out
+      </button>
     </Menu>
   );
 }

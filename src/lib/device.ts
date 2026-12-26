@@ -4,26 +4,38 @@ import { createStore } from "./store.ts";
 /** Browser features that may or may not exist: installing, notifications and speech. */
 
 export const installPrompt = createStore<any>(null);
-addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt.set(e); });
+addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  installPrompt.set(e);
+});
 addEventListener("appinstalled", () => installPrompt.set(null));
 
 export function startServiceWorker() {
-  if (import.meta.env.PROD && "serviceWorker" in navigator) addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
+  if (import.meta.env.PROD && "serviceWorker" in navigator)
+    addEventListener("load", () => void navigator.serviceWorker.register("/sw.js").catch(() => {}));
 }
 
-const toBytes = (key: string) => Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+const toBytes = (key: string) =>
+  Uint8Array.from(atob(key.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
 
 /** Asks for permission, then registers this browser for wickets in the match being played now. */
 export async function turnOnAlerts(matchId: string): Promise<string | null> {
   if (!("serviceWorker" in navigator) || !("PushManager" in window)) {
-    return /iPhone|iPad/.test(navigator.userAgent) ? "On an iPhone, add Krikbuzz to your Home Screen first, then turn on alerts from there." : "This browser doesn't support wicket alerts.";
+    return /iPhone|iPad/.test(navigator.userAgent)
+      ? "On an iPhone, add Krikbuzz to your Home Screen first, then turn on alerts from there."
+      : "This browser doesn't support wicket alerts.";
   }
-  if ((await Notification.requestPermission()) !== "granted") return "Alerts are blocked. Allow notifications for this site in your browser settings.";
-  const worker = await Promise.race([navigator.serviceWorker.ready, new Promise<null>((r) => setTimeout(() => r(null), 5000))]);
+  if ((await Notification.requestPermission()) !== "granted")
+    return "Alerts are blocked. Allow notifications for this site in your browser settings.";
+  const worker = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<null>((r) => setTimeout(() => r(null), 5000)),
+  ]);
   if (!worker) return "Alerts aren't ready yet. Reload the page and try again.";
   const { key } = await api<{ key: string }>("GET", "/push/key");
   const old = await worker.pushManager.getSubscription();
-  const subscription = old ?? (await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
+  const subscription =
+    old ?? (await worker.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: toBytes(key) }));
   await api("POST", `/matches/${matchId}/push`, { subscription });
   return null;
 }
@@ -46,11 +58,24 @@ const HEARING: Record<string, string> = {
 /** Listens for one question. Returns a function that stops listening. */
 export function listen(on: { words(text: string): void; done(text: string): void; error(message: string): void }) {
   const r = new Recognition();
-  r.lang = "en-IN"; r.interimResults = true; r.maxAlternatives = 1;
-  let text = "", failed = false;
-  r.onresult = (e: any) => { text = [...e.results].map((x: any) => x[0].transcript).join(""); on.words(text); };
-  r.onerror = (e: any) => { failed = true; on.error(e.error === "aborted" ? "" : HEARING[e.error] ?? "I couldn't hear that. Try again, or type your question."); };
-  r.onend = () => { if (!failed) text.trim() ? on.done(text.trim()) : on.error(HEARING["no-speech"]!); };
+  r.lang = "en-IN";
+  r.interimResults = true;
+  r.maxAlternatives = 1;
+  let text = "",
+    failed = false;
+  r.onresult = (e: any) => {
+    text = [...e.results].map((x: any) => x[0].transcript).join("");
+    on.words(text);
+  };
+  r.onerror = (e: any) => {
+    failed = true;
+    on.error(
+      e.error === "aborted" ? "" : (HEARING[e.error] ?? "I couldn't hear that. Try again, or type your question."),
+    );
+  };
+  r.onend = () => {
+    if (!failed) text.trim() ? on.done(text.trim()) : on.error(HEARING["no-speech"]!);
+  };
   r.start();
   return () => r.stop();
 }
@@ -59,7 +84,9 @@ export function speak(text: string) {
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   // "142/3" is read as "142 for 3", the way a commentator says it.
-  const u = new SpeechSynthesisUtterance(text.replace(/(\d+)\/(\d+)/g, "$1 for $2").replace(/km\/h/g, "kilometres an hour"));
+  const u = new SpeechSynthesisUtterance(
+    text.replace(/(\d+)\/(\d+)/g, "$1 for $2").replace(/km\/h/g, "kilometres an hour"),
+  );
   u.lang = "en-IN";
   u.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === "en-IN") ?? null;
   speechSynthesis.speak(u);

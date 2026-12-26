@@ -8,7 +8,11 @@ import { bowl, Fan, freshDb, http, startServer } from "../helpers.ts";
 
 /** The owner's side over real HTTP and WebSockets: who may do what, and that fans see it at once. */
 describe("studio", () => {
-  let lite: PGlite, db: Db, s: Awaited<ReturnType<typeof startServer>>, call: ReturnType<typeof http>, n = 0;
+  let lite: PGlite,
+    db: Db,
+    s: Awaited<ReturnType<typeof startServer>>,
+    call: ReturnType<typeof http>,
+    n = 0;
   let owner: string, admin: string, other: string, fan: string;
   const PASS = "test-pass-1";
   const person = async (role = "fan") => {
@@ -17,11 +21,25 @@ describe("studio", () => {
     if (role !== "fan") await db.query("update krikbuzz.users set role = $2 where id = $1", [body.user.id, role]);
     return { token: body.token as string, id: body.user.id as string, email };
   };
-  const make = async (token = admin, over: object = {}) => (await call("POST", "/api/studio/matches", { title: "Sunday final", home: "hyd", away: "mum", overs: 5, venue: "Gachibowli", ...over }, token)).body.id as string;
-  const desk = async (id: string, token = admin) => (await call("GET", `/api/studio/matches/${id}`, undefined, token)).body.desk as Desk;
+  const make = async (token = admin, over: object = {}) =>
+    (
+      await call(
+        "POST",
+        "/api/studio/matches",
+        { title: "Sunday final", home: "hyd", away: "mum", overs: 5, venue: "Gachibowli", ...over },
+        token,
+      )
+    ).body.id as string;
+  const desk = async (id: string, token = admin) =>
+    (await call("GET", `/api/studio/matches/${id}`, undefined, token)).body.desk as Desk;
   const press = async (id: string, a: object, token = admin) => {
     const seq = (await db.query("select last_seq from krikbuzz.matches where id = $1", [id]))[0]!.last_seq;
-    return call("POST", `/api/studio/matches/${id}/score`, { actions: [{ id: randomUUID(), after: seq, ...a }] }, token);
+    return call(
+      "POST",
+      `/api/studio/matches/${id}/score`,
+      { actions: [{ id: randomUUID(), after: seq, ...a }] },
+      token,
+    );
   };
   const begin = async (id: string, token = admin) => {
     await press(id, { kind: "toss", winner: "mum", choice: "bowl" }, token);
@@ -34,7 +52,10 @@ describe("studio", () => {
     await bowl(db, 5);
     s = await startServer(lite, db);
     call = http(s.url);
-    owner = (await person("owner")).token; admin = (await person("admin")).token; other = (await person("admin")).token; fan = (await person()).token;
+    owner = (await person("owner")).token;
+    admin = (await person("admin")).token;
+    other = (await person("admin")).token;
+    fan = (await person()).token;
   }, 30_000);
   afterAll(() => s.close());
 
@@ -47,14 +68,22 @@ describe("studio", () => {
       expect((await call("GET", `/api/studio/${p}`, undefined, admin)).status, p).toBe(200);
     }
     expect((await press(id, { kind: "toss", winner: "mum", choice: "bowl" }, fan)).status).toBe(404);
-    expect((await call("POST", "/api/studio/matches", { home: "hyd", away: "mum", overs: 5, title: "x" }, fan)).status).toBe(403);
+    expect(
+      (await call("POST", "/api/studio/matches", { home: "hyd", away: "mum", overs: 5, title: "x" }, fan)).status,
+    ).toBe(403);
   });
 
   it("takes a match from an idea to a ball on every fan's screen", async () => {
     const id = await make(admin, { startsAt: "2030-01-05T14:00:00Z" });
     const listed = (await call("GET", "/api/matches")).body.matches;
     expect(listed[0].id).toBe("demo"); // the contract's match always comes first
-    expect(listed.find((m: any) => m.id === id)).toMatchObject({ status: "scheduled", title: "Sunday final", venue: "Gachibowli", home: { short: "HYM" }, away: { short: "MUM" } });
+    expect(listed.find((m: any) => m.id === id)).toMatchObject({
+      status: "scheduled",
+      title: "Sunday final",
+      venue: "Gachibowli",
+      home: { short: "HYM" },
+      away: { short: "MUM" },
+    });
     const before = await call("GET", `/api/matches/${id}`);
     expect(before.body.innings).toEqual([]);
     expect(before.body.squads.hyd).toHaveLength(11);
@@ -74,10 +103,17 @@ describe("studio", () => {
     watcher.close();
     // Someone who was away gets the ball and its correction, in order.
     const late = (await call("GET", `/api/matches/${id}/balls?since=0`)).body.balls;
-    expect(late.map((b: any) => [b.seq, b.type])).toEqual([[1, "ball"], [2, "undo"]]);
+    expect(late.map((b: any) => [b.seq, b.type])).toEqual([
+      [1, "ball"],
+      [2, "undo"],
+    ]);
     const now = (await call("GET", `/api/matches/${id}`)).body;
     expect(now.balls).toEqual([]);
-    expect(now.match).toMatchObject({ status: "live", score: { runs: 0, legalBalls: 0 }, toss: { winner: "mum", choice: "bowl" } });
+    expect(now.match).toMatchObject({
+      status: "live",
+      score: { runs: 0, legalBalls: 0 },
+      toss: { winner: "mum", choice: "bowl" },
+    });
   });
 
   it("lets only a match's own people score it", async () => {
@@ -85,11 +121,17 @@ describe("studio", () => {
     const helper = await person();
     expect((await begin(id, other)).status).toBe(403);
     expect((await call("PATCH", `/api/studio/matches/${id}`, { title: "Mine now" }, other)).status).toBe(403);
-    expect((await call("POST", `/api/studio/matches/${id}/scorers`, { email: "nobody@test.dev" }, admin)).status).toBe(404);
-    expect((await call("POST", `/api/studio/matches/${id}/scorers`, { email: helper.email }, admin)).body.scorers).toHaveLength(1);
+    expect((await call("POST", `/api/studio/matches/${id}/scorers`, { email: "nobody@test.dev" }, admin)).status).toBe(
+      404,
+    );
+    expect(
+      (await call("POST", `/api/studio/matches/${id}/scorers`, { email: helper.email }, admin)).body.scorers,
+    ).toHaveLength(1);
     expect((await begin(id, helper.token)).status).toBe(200);
     // A scorer sees that match and nothing else.
-    expect((await call("GET", "/api/studio/matches", undefined, helper.token)).body.matches.map((m: any) => m.id)).toEqual([id]);
+    expect(
+      (await call("GET", "/api/studio/matches", undefined, helper.token)).body.matches.map((m: any) => m.id),
+    ).toEqual([id]);
     expect((await call("GET", "/api/studio/people", undefined, helper.token)).status).toBe(403);
     expect((await call("PATCH", `/api/studio/matches/${id}`, { title: "Mine now" }, helper.token)).status).toBe(403);
     await call("DELETE", `/api/studio/matches/${id}/scorers/${helper.id}`, undefined, admin);
@@ -112,7 +154,12 @@ describe("studio", () => {
   it("takes a queue from a desk that was offline, and stops at the first ball that isn't allowed", async () => {
     const id = await make();
     await begin(id);
-    const list = [{ bat: 1 }, { bat: 6 }, { bat: 9 }, { bat: 1 }].map((ball, i) => ({ id: randomUUID(), after: i, kind: "ball", ball }));
+    const list = [{ bat: 1 }, { bat: 6 }, { bat: 9 }, { bat: 1 }].map((ball, i) => ({
+      id: randomUUID(),
+      after: i,
+      kind: "ball",
+      ball,
+    }));
     expect((await call("POST", `/api/studio/matches/${id}/score`, { actions: list }, admin)).status).toBe(400); // 9 is nonsense, so nothing is tried
     expect((await desk(id)).seq).toBe(0);
     list[2]!.ball = { bat: 2, extra: "bye", extras: 1 } as any; // well formed, but not cricket
@@ -124,21 +171,41 @@ describe("studio", () => {
   it("fixes the sides once play starts", async () => {
     const id = await make();
     const players = ["hyd-3", "hyd-1", "hyd-2", "hyd-8", "hyd-9", "hyd-10"];
-    const r = await call("PUT", `/api/studio/matches/${id}/lineup`, { team: "hyd", players, captain: "hyd-1", keeper: "hyd-3" }, admin);
+    const r = await call(
+      "PUT",
+      `/api/studio/matches/${id}/lineup`,
+      { team: "hyd", players, captain: "hyd-1", keeper: "hyd-3" },
+      admin,
+    );
     expect(r.body.desk.squads.hyd.map((p: any) => p.id)).toEqual(players);
-    expect((await call("GET", `/api/matches/${id}`)).body.squads.hyd[1]).toMatchObject({ id: "hyd-1", captain: true, keeper: false });
-    expect((await call("PUT", `/api/studio/matches/${id}/lineup`, { team: "hyd", players: ["hyd-1", "mum-1"] }, admin)).status).toBe(400);
+    expect((await call("GET", `/api/matches/${id}`)).body.squads.hyd[1]).toMatchObject({
+      id: "hyd-1",
+      captain: true,
+      keeper: false,
+    });
+    expect(
+      (await call("PUT", `/api/studio/matches/${id}/lineup`, { team: "hyd", players: ["hyd-1", "mum-1"] }, admin))
+        .status,
+    ).toBe(400);
     await begin(id);
     expect((await call("PUT", `/api/studio/matches/${id}/lineup`, { team: "hyd", players }, admin)).status).toBe(409);
-    expect((await call("POST", `/api/matches/${id}/ask`, { question: "Who is the captain?" })).body.answer).toBe("Aarav Tellapur captains Hyderabad Meteors.");
+    expect((await call("POST", `/api/matches/${id}/ask`, { question: "Who is the captain?" })).body.answer).toBe(
+      "Aarav Tellapur captains Hyderabad Meteors.",
+    );
   });
 
   it("practice matches stay private, and only they can be bowled by the simulator", async () => {
-    const real = await make(), id = await make(admin, { practice: true, title: undefined });
+    const real = await make(),
+      id = await make(admin, { practice: true, title: undefined });
     expect((await call("GET", "/api/matches")).body.matches.some((m: any) => m.id === id)).toBe(false);
-    expect((await call("GET", "/api/studio/matches", undefined, other)).body.matches.some((m: any) => m.id === id)).toBe(false);
-    await begin(id); await begin(real);
-    expect((await call("POST", `/api/studio/matches/${id}/bowl`, { balls: 6 }, admin)).body.desk.seq).toBeGreaterThan(0);
+    expect(
+      (await call("GET", "/api/studio/matches", undefined, other)).body.matches.some((m: any) => m.id === id),
+    ).toBe(false);
+    await begin(id);
+    await begin(real);
+    expect((await call("POST", `/api/studio/matches/${id}/bowl`, { balls: 6 }, admin)).body.desk.seq).toBeGreaterThan(
+      0,
+    );
     expect((await call("POST", `/api/studio/matches/${real}/bowl`, { balls: 1 }, admin)).status).toBe(409);
     expect((await call("POST", `/api/matches/${real}/simulate`, {}, admin)).status).toBe(409);
   });
@@ -149,10 +216,26 @@ describe("studio", () => {
     const watcher = new Fan(`${s.ws}?matchId=${id}&since=0`);
     await watcher.live();
     await press(id, { kind: "ball", ball: { bat: 4 } });
-    expect((await call("PATCH", `/api/studio/matches/${id}/balls/1`, { commentary: "Threaded through the covers!", angle: 90, distance: 65, length: "full" }, admin)).status).toBe(200);
+    expect(
+      (
+        await call(
+          "PATCH",
+          `/api/studio/matches/${id}/balls/1`,
+          { commentary: "Threaded through the covers!", angle: 90, distance: 65, length: "full" },
+          admin,
+        )
+      ).status,
+    ).toBe(200);
     await watcher.until((f) => f.events.some((e) => e.type === "edit"));
-    expect(watcher.events.find((e) => e.type === "edit").ball).toMatchObject({ seq: 1, commentary: "Threaded through the covers!", commentarySource: "scorer", shot: { angle: 90, distance: 65 } });
-    expect((await call("PATCH", `/api/studio/matches/${id}/balls/1`, { commentary: "you are an idiot" }, admin)).status).toBe(400);
+    expect(watcher.events.find((e) => e.type === "edit").ball).toMatchObject({
+      seq: 1,
+      commentary: "Threaded through the covers!",
+      commentarySource: "scorer",
+      shot: { angle: 90, distance: 65 },
+    });
+    expect(
+      (await call("PATCH", `/api/studio/matches/${id}/balls/1`, { commentary: "you are an idiot" }, admin)).status,
+    ).toBe(400);
     expect((await call("PATCH", `/api/studio/matches/${id}/balls/99`, { angle: 1 }, admin)).status).toBe(404);
     watcher.close();
   });
@@ -161,7 +244,9 @@ describe("studio", () => {
     const id = await make();
     await begin(id);
     await press(id, { kind: "ball", ball: { bat: 1, commentary: '=HYPERLINK("x")' } });
-    const res = await fetch(`${s.url}/api/studio/matches/${id}/export?format=csv`, { headers: { authorization: `Bearer ${admin}` } });
+    const res = await fetch(`${s.url}/api/studio/matches/${id}/export?format=csv`, {
+      headers: { authorization: `Bearer ${admin}` },
+    });
     const lines = (await res.text()).split("\r\n");
     expect(res.headers.get("content-type")).toContain("text/csv");
     expect(lines).toHaveLength(2);
@@ -169,19 +254,38 @@ describe("studio", () => {
   });
 
   it("builds a team from a pasted list, and never loses a player who has played", async () => {
-    const players = parseRoster("1. Rohan Das (wk)\n2) Imran Ali, bowler, spin\n\n- Teja Rao\nTeja Rao\nManoj K, all-rounder");
-    expect(players).toEqual([{ name: "Rohan Das", role: "wk", style: null }, { name: "Imran Ali", role: "bowl", style: "spin" }, { name: "Teja Rao", role: "bat", style: null }, { name: "Manoj K", role: "ar", style: "pace" }]);
-    const { id: team } = (await call("POST", "/api/studio/teams", { name: "Gachibowli Gladiators", short: "ggl", colour: "#22AA66", players }, admin)).body;
+    const players = parseRoster(
+      "1. Rohan Das (wk)\n2) Imran Ali, bowler, spin\n\n- Teja Rao\nTeja Rao\nManoj K, all-rounder",
+    );
+    expect(players).toEqual([
+      { name: "Rohan Das", role: "wk", style: null },
+      { name: "Imran Ali", role: "bowl", style: "spin" },
+      { name: "Teja Rao", role: "bat", style: null },
+      { name: "Manoj K", role: "ar", style: "pace" },
+    ]);
+    const { id: team } = (
+      await call(
+        "POST",
+        "/api/studio/teams",
+        { name: "Gachibowli Gladiators", short: "ggl", colour: "#22AA66", players },
+        admin,
+      )
+    ).body;
     const mine = (await call("GET", "/api/studio/teams", undefined, admin)).body.teams.find((t: any) => t.id === team);
     expect(mine).toMatchObject({ short: "GGL", editable: true, builtIn: false });
     expect(mine.players.map((p: any) => p.name)).toEqual(["Rohan Das", "Imran Ali", "Teja Rao", "Manoj K"]);
-    expect((await call("POST", `/api/studio/teams/${team}/players`, { players: [{ name: "X" }] }, other)).status).toBe(403);
+    expect((await call("POST", `/api/studio/teams/${team}/players`, { players: [{ name: "X" }] }, other)).status).toBe(
+      403,
+    );
     expect((await call("PATCH", "/api/studio/players/hyd-1", { name: "Hacked" }, admin)).status).toBe(403); // the demo's own players
     const id = await make(admin, { home: team, overs: 8 });
     expect((await desk(id)).bowlerLimit).toBe(2); // four players must be able to bowl eight overs
     expect((await call("DELETE", `/api/studio/players/${mine.players[2].id}`, undefined, admin)).status).toBe(200);
     expect((await desk(id)).squads[team]!.map((p) => p.name)).toEqual(["Rohan Das", "Imran Ali", "Manoj K"]);
-    expect((await call("POST", "/api/studio/teams", { name: "you are an idiot", short: "BAD", colour: "#22aa66" }, admin)).status).toBe(400);
+    expect(
+      (await call("POST", "/api/studio/teams", { name: "you are an idiot", short: "BAD", colour: "#22aa66" }, admin))
+        .status,
+    ).toBe(400);
   });
 
   it("shows addresses and roles to the owner only", async () => {
@@ -189,7 +293,9 @@ describe("studio", () => {
     const seen = (await call("GET", "/api/studio/people?search=fan", undefined, admin)).body.people;
     expect(seen.every((x: any) => /^.•••@/.test(x.email))).toBe(true);
     expect((await call("GET", `/api/studio/people?search=${p.email}`, undefined, admin)).body.total).toBe(0);
-    expect((await call("GET", `/api/studio/people?search=${p.email}`, undefined, owner)).body.people[0].email).toBe(p.email);
+    expect((await call("GET", `/api/studio/people?search=${p.email}`, undefined, owner)).body.people[0].email).toBe(
+      p.email,
+    );
     expect((await call("POST", `/api/studio/people/${p.id}/role`, { role: "admin" }, admin)).status).toBe(403);
     expect((await call("POST", `/api/studio/people/${p.id}/role`, { role: "admin" }, owner)).status).toBe(200);
     expect((await call("GET", "/api/studio/people", undefined, p.token)).status).toBe(200); // works at once, with the old token
@@ -198,24 +304,33 @@ describe("studio", () => {
   });
 
   it("moderates chat: hide, mute, and a record of what was blocked", async () => {
-    const p = await person(), watcher = new Fan(`${s.ws}?matchId=demo&since=5`);
+    const p = await person(),
+      watcher = new Fan(`${s.ws}?matchId=demo&since=5`);
     await watcher.live();
     const { message } = (await call("POST", "/api/matches/demo/chat", { text: "buy my course" }, p.token)).body;
     expect((await call("POST", `/api/studio/chat/${message.id}/hide`, {}, admin)).status).toBe(200);
     await watcher.until((f) => f.events.some((e) => e.type === "chat-hidden" && e.id === message.id));
-    expect((await call("GET", "/api/matches/demo/chat")).body.messages.some((m: any) => m.id === message.id)).toBe(false);
+    expect((await call("GET", "/api/matches/demo/chat")).body.messages.some((m: any) => m.id === message.id)).toBe(
+      false,
+    );
     expect((await call("POST", `/api/studio/people/${p.id}/mute`, { minutes: 10 }, admin)).status).toBe(200);
     expect((await call("POST", "/api/matches/demo/chat", { text: "hello" }, p.token)).body.code).toBe("muted");
     expect((await call("POST", `/api/studio/people/${p.id}/mute`, { minutes: 600 }, admin)).status).toBe(400); // an admin's limit is an hour
     await call("POST", `/api/studio/people/${p.id}/mute`, { minutes: 0 }, admin);
     expect((await call("POST", "/api/matches/demo/chat", { text: "you are an idiot" }, p.token)).status).toBe(422);
-    expect((await call("GET", "/api/studio/chat", undefined, admin)).body.blocked[0]).toMatchObject({ text: "you are an idiot", caughtBy: "rules" });
+    expect((await call("GET", "/api/studio/chat", undefined, admin)).body.blocked[0]).toMatchObject({
+      text: "you are an idiot",
+      caughtBy: "rules",
+    });
     watcher.close();
   });
 
   it("shows where data is kept, and never a secret", async () => {
     const all = (await call("GET", "/api/studio/data", undefined, admin)).body;
-    expect(all.tables.find((t: any) => t.name === "balls")).toMatchObject({ rows: expect.any(Number), keep: expect.stringContaining("for good") });
+    expect(all.tables.find((t: any) => t.name === "balls")).toMatchObject({
+      rows: expect.any(Number),
+      keep: expect.stringContaining("for good"),
+    });
     for (const t of all.tables) {
       const { status, body } = await call("GET", `/api/studio/data/${t.name}`, undefined, admin);
       expect(status, t.name).toBe(200);
@@ -239,17 +354,25 @@ describe("studio", () => {
   });
 
   it("lets a fan delete their account, but not a shared test login", async () => {
-    const p = await person(), shared = await person();
+    const p = await person(),
+      shared = await person();
     await db.query("update krikbuzz.users set shared = true where id = $1", [shared.id]);
     expect((await call("DELETE", "/api/me", { password: PASS }, shared.token)).status).toBe(403);
-    expect((await call("POST", "/api/me/password", { current: PASS, password: "hijacked-1" }, shared.token)).status).toBe(403);
+    expect(
+      (await call("POST", "/api/me/password", { current: PASS, password: "hijacked-1" }, shared.token)).status,
+    ).toBe(403);
     expect((await call("DELETE", "/api/me", { password: "wrong" }, p.token)).status).toBe(400);
     await call("POST", "/api/site/support", { name: "P", email: p.email, message: "Please forget this too." });
     await call("PUT", "/api/site/email-choices", { product: true }, p.token);
     expect((await call("DELETE", "/api/me", { password: PASS }, p.token)).body).toEqual({ deleted: true });
     expect((await call("GET", "/api/me", undefined, p.token)).status).toBe(401);
     expect((await call("POST", "/api/auth/login", { email: p.email, password: PASS })).status).toBe(401);
-    expect(await db.query("select 1 from krikbuzz.requests where email = $1 union all select 1 from krikbuzz.email_choices where email = $1", [p.email])).toEqual([]);
+    expect(
+      await db.query(
+        "select 1 from krikbuzz.requests where email = $1 union all select 1 from krikbuzz.email_choices where email = $1",
+        [p.email],
+      ),
+    ).toEqual([]);
   });
 
   it("writes down who did what", async () => {
@@ -257,16 +380,22 @@ describe("studio", () => {
     await begin(id);
     const { activity } = (await call("GET", `/api/studio/activity?match=${id}`, undefined, admin)).body;
     expect(activity.map((a: any) => a.action)).toEqual(["start", "toss", "create"]);
-    expect(activity[1]).toMatchObject({ who: "admin 2", detail: "Mumbai Monsoon won the toss and chose to bowl", match: "Sunday final" });
+    expect(activity[1]).toMatchObject({
+      who: "admin 2",
+      detail: "Mumbai Monsoon won the toss and chose to bowl",
+      match: "Sunday final",
+    });
   });
 
   it("counts cheers from the whole crowd", async () => {
-    const a = new Fan(`${s.ws}?matchId=demo&since=5`), b = new Fan(`${s.ws}?matchId=demo&since=5`);
+    const a = new Fan(`${s.ws}?matchId=demo&since=5`),
+      b = new Fan(`${s.ws}?matchId=demo&since=5`);
     await Promise.all([a.live(), b.live()]);
     for (let i = 0; i < 20; i++) a.ws.send('{"type":"cheer"}');
     b.ws.send('{"type":"cheer"}');
     await b.until((f) => f.events.some((e) => e.type === "cheer"), 3000);
     expect(b.events.filter((e) => e.type === "cheer").reduce((sum, e) => sum + e.n, 0)).toBeLessThanOrEqual(5); // four from one fan at most, one from the other
-    a.close(); b.close();
+    a.close();
+    b.close();
   });
 });
