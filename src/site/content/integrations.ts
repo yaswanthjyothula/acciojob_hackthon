@@ -1,10 +1,12 @@
+import { SIGNATURE_SAMPLE } from "./samples.ts";
+
 /** One entry per /integrations/:tool. Everything listed here works today. */
 export type Category = "Chat" | "Automation" | "Broadcast" | "Data" | "Developer";
 export const CATEGORIES: Category[] = ["Chat", "Automation", "Broadcast", "Data", "Developer"];
 export interface Integration {
   slug: string; name: string; category: Category; colour: string; short: string; about: string; intro: string;
   triggers: { name: string; text: string }[]; actions: { name: string; text: string }[];
-  steps: { title: string; text: string; code?: string }[]; note?: string; popular?: boolean;
+  steps: { title: string; text: string; code?: string }[]; note?: string; /** Offered at the end of the other pages. */ suggest?: boolean;
 }
 
 const EVENTS = [
@@ -15,7 +17,7 @@ const STUDIO = "In Studio, open Connections";
 
 export const INTEGRATIONS: Integration[] = [
   {
-    slug: "slack", name: "Slack", category: "Chat", colour: "#ecb22e", short: "SL", popular: true,
+    slug: "slack", name: "Slack", category: "Chat", colour: "#ecb22e", short: "SL", suggest: true,
     about: "Post wickets, overs and results to a Slack channel as they happen.",
     intro: "Put your company league in the channel people already have open. Each update is one short line with a link to the match.",
     triggers: EVENTS, actions: [{ name: "Post to a channel", text: "One message for each event you choose, with the score and a link." }],
@@ -37,7 +39,7 @@ export const INTEGRATIONS: Integration[] = [
     ],
   },
   {
-    slug: "whatsapp", name: "WhatsApp", category: "Chat", colour: "#5fdc8c", short: "WA", popular: true,
+    slug: "whatsapp", name: "WhatsApp", category: "Chat", colour: "#5fdc8c", short: "WA", suggest: true,
     about: "Share a live match to any WhatsApp group in two taps.",
     intro: "The family group is where club cricket is followed. Share the match once, and the link always opens on the ball being bowled now.",
     triggers: [{ name: "You press Share", text: "On any match page, or at the scoring desk." }], actions: [{ name: "Share the match", text: "The current score and a link that stays live for the whole match." }],
@@ -48,7 +50,7 @@ export const INTEGRATIONS: Integration[] = [
     ],
   },
   {
-    slug: "zapier", name: "Zapier", category: "Automation", colour: "#ff9a5c", short: "ZP", popular: true,
+    slug: "zapier", name: "Zapier", category: "Automation", colour: "#ff9a5c", short: "ZP", suggest: true,
     about: "Start a Zap when a wicket falls or a match ends.",
     intro: "Connect match events to thousands of other apps. Add each result to a sheet, email the winning captain, or light up the clubhouse.",
     triggers: EVENTS, actions: [{ name: "Start a Zap", text: "Sends the event as JSON to a Webhooks by Zapier trigger." }],
@@ -60,20 +62,13 @@ export const INTEGRATIONS: Integration[] = [
     note: "Webhooks by Zapier may need a paid Zapier plan.",
   },
   {
-    slug: "webhooks", name: "Webhooks", category: "Developer", colour: "#ff8fb5", short: "WH", popular: true,
+    slug: "webhooks", name: "Webhooks", category: "Developer", colour: "#ff8fb5", short: "WH", suggest: true,
     about: "Signed JSON to your own server, with automatic retries.",
-    intro: "Each event is saved in the same database transaction as the ball that caused it, then delivered. If your server is down, we try again for about a day.",
+    intro: "Each event is saved in the same database transaction as the ball that caused it, then delivered. If your server is down, we try again for about 20 hours.",
     triggers: EVENTS, actions: [{ name: "POST to your address", text: "JSON with an HMAC-SHA256 signature, so you can check it came from us." }],
     steps: [
       { title: "Add your address", text: `${STUDIO}, choose Webhook and enter an https address. You're shown a signing secret once. Keep it safe.` },
-      { title: "Check the signature", text: "Compare the Krikbuzz-Signature header with your own HMAC of the raw body.", code: `import { createHmac, timingSafeEqual } from "node:crypto";
-
-export function isFromKrikbuzz(rawBody, header, secret) {
-  const { t, v1 } = Object.fromEntries(header.split(",").map((p) => p.split("=")));
-  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // too old
-  const mine = createHmac("sha256", secret).update(t + "." + rawBody).digest("hex");
-  return v1?.length === mine.length && timingSafeEqual(Buffer.from(v1), Buffer.from(mine));
-}` },
+      { title: "Check the signature", text: "Compare the Krikbuzz-Signature header with your own HMAC of the raw body.", code: SIGNATURE_SAMPLE },
       { title: "Answer with a 2xx", text: "Reply within five seconds. Anything else counts as a failure and is tried again. Each delivery and its answer is listed in Studio." },
     ],
   },
@@ -105,7 +100,7 @@ jobs:
     ],
   },
   {
-    slug: "obs", name: "OBS and YouTube Live", category: "Broadcast", colour: "#c7a6ff", short: "TV", popular: true,
+    slug: "obs", name: "OBS and YouTube Live", category: "Broadcast", colour: "#c7a6ff", short: "TV", suggest: true,
     about: "A live score strip for your stream, with a see-through background.",
     intro: "Streaming the match from a phone or camera? Add one browser source and the score, the batters and this over appear on top of the picture, in the batting side's colours.",
     triggers: [{ name: "Every ball", text: "The strip updates within a second of the scorer's tap." }], actions: [{ name: "Show the score", text: "Score, overs, batters, bowler, this over, and what the chase needs." }],
@@ -139,5 +134,3 @@ jobs:
   },
 ];
 export const integration = (slug: string) => INTEGRATIONS.find((i) => i.slug === slug);
-/** Code samples show the address of the site they're read on. */
-export const withSite = (text: string) => text.replaceAll("{site}", location.origin);
