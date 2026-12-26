@@ -13,7 +13,10 @@ const seen = new Map<number, number[]>(); // seq -> arrival time at each fan
 const late: number[] = [];
 
 class Fan {
-  seqs: number[] = []; replayed = 0; private live = false; private sock?: WebSocket;
+  seqs: number[] = [];
+  replayed = 0;
+  private live = false;
+  private sock?: WebSocket;
   async open(since?: number) {
     this.live = false;
     const s = (this.sock = new WebSocket(`${ws}/ws?matchId=demo${since === undefined ? "" : `&since=${since}`}`));
@@ -26,19 +29,31 @@ class Fan {
       seen.set(e.seq, [...(seen.get(e.seq) ?? []), Date.now()]);
       late.push(Date.now() - skew - Date.parse(e.bowledAt));
     });
-    await new Promise<void>((ok, no) => { s.on("open", () => ok()); s.on("error", no); });
+    await new Promise<void>((ok, no) => {
+      s.on("open", () => ok());
+      s.on("error", no);
+    });
   }
-  drop() { this.sock?.terminate(); }
+  drop() {
+    this.sock?.terminate();
+  }
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-const pct = (xs: number[], p: number) => [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))] ?? 0;
+const pct = (xs: number[], p: number) =>
+  [...xs].sort((a, b) => a - b)[Math.min(xs.length - 1, Math.floor(xs.length * p))] ?? 0;
 
 // Compare clocks with the server first, or a wrong clock here would look like slow delivery there.
-let skew = 0, bestTrip = Infinity;
+let skew = 0,
+  bestTrip = Infinity;
 for (let i = 0; i < 5; i++) {
-  const t = Date.now(), { savedAt } = (await (await fetch(`${base}/api/matches/demo`)).json()) as any, trip = Date.now() - t;
-  if (trip < bestTrip) { bestTrip = trip; skew = Date.now() - trip / 4 - Date.parse(savedAt); }
+  const t = Date.now(),
+    { savedAt } = (await (await fetch(`${base}/api/matches/demo`)).json()) as any,
+    trip = Date.now() - t;
+  if (trip < bestTrip) {
+    bestTrip = trip;
+    skew = Date.now() - trip / 4 - Date.parse(savedAt);
+  }
 }
 
 const fans = Array.from({ length: FANS }, () => new Fan());
@@ -57,9 +72,15 @@ const broken = fans.filter((f) => f.seqs.some((s, i) => i > 0 && s !== f.seqs[i 
 const spread = [...seen.values()].filter((t) => t.length > 1).map((t) => Math.max(...t) - Math.min(...t));
 const heard = fans.map((f) => f.seqs.length);
 console.log(`Balls per fan: ${Math.min(...heard)} to ${Math.max(...heard)}`);
-console.log(`Bowled to received: median ${Math.round(pct(late, 0.5))} ms, 95% ${Math.round(pct(late, 0.95))} ms, worst ${Math.round(Math.max(...late))} ms`);
+console.log(
+  `Bowled to received: median ${Math.round(pct(late, 0.5))} ms, 95% ${Math.round(pct(late, 0.95))} ms, worst ${Math.round(Math.max(...late))} ms`,
+);
 console.log(`First fan to last fan: worst ${Math.max(0, ...spread)} ms`);
-console.log(`Reconnected fans replayed ${Math.min(...dropped.map((f) => f.replayed))} to ${Math.max(...dropped.map((f) => f.replayed))} missed balls each`);
+console.log(
+  `Reconnected fans replayed ${Math.min(...dropped.map((f) => f.replayed))} to ${Math.max(...dropped.map((f) => f.replayed))} missed balls each`,
+);
 const ok = !broken.length && Math.min(...heard) > 0 && pct(late, 0.99) < 1000 && dropped.every((f) => f.replayed > 0);
-console.log(ok ? "PASS: in order, nothing missing, within a second" : `FAIL: ${broken.length} fans saw a gap or a repeat`);
+console.log(
+  ok ? "PASS: in order, nothing missing, within a second" : `FAIL: ${broken.length} fans saw a gap or a repeat`,
+);
 process.exit(ok ? 0 : 1);

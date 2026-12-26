@@ -1,12 +1,25 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import { ballWords } from "../../../shared/cricket.ts";
-import { preview, playerOf, Refused, steps, withHistory, type Action, type Desk, type DeskBall } from "../../../shared/desk.ts";
+import {
+  preview,
+  playerOf,
+  Refused,
+  steps,
+  withHistory,
+  type Action,
+  type Desk,
+  type DeskBall,
+} from "../../../shared/desk.ts";
 import type { DeskReply, Scorer, ScoreReply } from "../../../shared/studio.ts";
 import { api, ApiError } from "../../lib/api.ts";
 
 type Each<T> = T extends unknown ? Omit<T, "id" | "after"> : never;
 export type Press = Each<Action>;
-export type Detail = Partial<Pick<DeskBall, "length" | "speed">> & { angle?: number | null; distance?: number | null; commentary?: string };
+export type Detail = Partial<Pick<DeskBall, "length" | "speed">> & {
+  angle?: number | null;
+  distance?: number | null;
+  commentary?: string;
+};
 
 export interface DeskState {
   status: "loading" | "ready" | "missing" | "simulated" | "failed";
@@ -26,7 +39,13 @@ export interface DeskState {
 
 /** Plays queued presses on top of what the server last confirmed. */
 export function replay(base: Desk, queue: Action[]): Desk {
-  return queue.reduce((d, a) => { try { return preview(d, a) ?? d; } catch { return d; } }, base);
+  return queue.reduce((d, a) => {
+    try {
+      return preview(d, a) ?? d;
+    } catch {
+      return d;
+    }
+  }, base);
 }
 /** Gives presses new ids and places, so they can follow whatever is in the book now. */
 export function rebase(base: Desk, lost: Action[], id: () => string): Action[] {
@@ -34,19 +53,42 @@ export function rebase(base: Desk, lost: Action[], id: () => string): Action[] {
   let d = base;
   for (const a of lost) {
     const next = { ...a, id: id(), after: d.seq } as Action;
-    try { const after = preview(d, next); if (after) { out.push(next); d = after; } } catch { /* it no longer makes sense, so leave it out */ }
+    try {
+      const after = preview(d, next);
+      if (after) {
+        out.push(next);
+        d = after;
+      }
+    } catch {
+      /* it no longer makes sense, so leave it out */
+    }
   }
   return out;
 }
 export function describe(d: Desk, a: Action): string {
   if (a.kind === "ball") {
-    const o = a.ball, runs = (o.bat ?? 0) + (o.extras ?? 0);
+    const o = a.ball,
+      runs = (o.bat ?? 0) + (o.extras ?? 0);
     return ballWords({ isWicket: !!o.wicket, wicketKind: o.wicket ?? null, extraType: o.extra ?? null, runs });
   }
-  return a.kind === "bowler" ? `${playerOf(d, a.player)?.name ?? "New bowler"} to bowl` : a.kind === "swap" ? "ends swapped" : a.kind;
+  return a.kind === "bowler"
+    ? `${playerOf(d, a.player)?.name ?? "New bowler"} to bowl`
+    : a.kind === "swap"
+      ? "ends swapped"
+      : a.kind;
 }
 
-const START: DeskState = { status: "loading", problem: "", view: null, can: { score: false, manage: false }, scorers: [], link: "saved", waiting: 0, refused: null, reachedMs: null };
+const START: DeskState = {
+  status: "loading",
+  problem: "",
+  view: null,
+  can: { score: false, manage: false },
+  scorers: [],
+  link: "saved",
+  waiting: 0,
+  refused: null,
+  reachedMs: null,
+};
 const uuid = () => crypto.randomUUID();
 
 /**
@@ -67,19 +109,42 @@ export class DeskStore {
   private watchers = new Set<() => void>();
 
   constructor(readonly id: string) {}
-  watch = (fn: () => void) => { this.watchers.add(fn); return () => { this.watchers.delete(fn); }; };
+  watch = (fn: () => void) => {
+    this.watchers.add(fn);
+    return () => {
+      this.watchers.delete(fn);
+    };
+  };
   get = () => this.state;
   private set(patch: Partial<DeskState> = {}) {
-    this.state = { ...this.state, ...patch, view: this.base && replay(this.base, this.queue), waiting: this.queue.length };
+    this.state = {
+      ...this.state,
+      ...patch,
+      view: this.base && replay(this.base, this.queue),
+      waiting: this.queue.length,
+    };
     this.watchers.forEach((fn) => fn());
   }
 
   private key = () => `krikbuzz.desk.${this.id}`;
   private save() {
     if (!this.base) return;
-    try { localStorage.setItem(this.key(), JSON.stringify({ base: { ...this.base, balls: this.base.balls.slice(-60) }, queue: this.queue })); } catch { /* full or private: the queue lives until reload */ }
+    try {
+      localStorage.setItem(
+        this.key(),
+        JSON.stringify({ base: { ...this.base, balls: this.base.balls.slice(-60) }, queue: this.queue }),
+      );
+    } catch {
+      /* full or private: the queue lives until reload */
+    }
   }
-  private saved(): { base: Desk; queue: Action[] } | null { try { return JSON.parse(localStorage.getItem(this.key()) ?? "null"); } catch { return null; } }
+  private saved(): { base: Desk; queue: Action[] } | null {
+    try {
+      return JSON.parse(localStorage.getItem(this.key()) ?? "null");
+    } catch {
+      return null;
+    }
+  }
 
   open() {
     addEventListener("online", this.wake);
@@ -89,19 +154,29 @@ export class DeskStore {
     removeEventListener("online", this.wake);
     clearTimeout(this.retry);
   }
-  private wake = () => { this.tries = 0; void this.flush(); };
+  private wake = () => {
+    this.tries = 0;
+    void this.flush();
+  };
 
   async load() {
     const saved = this.saved();
-    if (!this.base && saved?.queue?.length) { // balls from last time that never reached the server
-      this.base = saved.base; this.queue = saved.queue;
+    if (!this.base && saved?.queue?.length) {
+      // balls from last time that never reached the server
+      this.base = saved.base;
+      this.queue = saved.queue;
       this.set({ status: "ready", can: { score: true, manage: false } });
       await this.flush();
     }
     try {
       const r = await api<DeskReply>("GET", `/studio/matches/${this.id}`);
       if (!this.queue.length) this.base = r.desk;
-      this.set({ status: "ready", can: r.can, scorers: r.scorers, link: this.queue.length ? this.state.link : "saved" });
+      this.set({
+        status: "ready",
+        can: r.can,
+        scorers: r.scorers,
+        link: this.queue.length ? this.state.link : "saved",
+      });
       this.save();
     } catch (err) {
       const x = err as ApiError;
@@ -109,7 +184,11 @@ export class DeskStore {
         this.base ??= saved!.base;
         this.set({ status: "ready", link: "offline", can: { score: true, manage: false } });
         this.retry = setTimeout(() => void this.load(), 5000);
-      } else this.set({ status: x.status === 404 ? "missing" : x.status === 409 ? "simulated" : "failed", problem: x.message });
+      } else
+        this.set({
+          status: x.status === 404 ? "missing" : x.status === 409 ? "simulated" : "failed",
+          problem: x.message,
+        });
     }
   }
 
@@ -151,18 +230,27 @@ export class DeskStore {
     this.save();
     return last;
   }
-  private takeBack = (n: number) => this.ask(Array.from({ length: n }, () => ({ id: uuid(), after: 0, kind: "undo" }) as Action));
+  private takeBack = (n: number) =>
+    this.ask(Array.from({ length: n }, () => ({ id: uuid(), after: 0, kind: "undo" }) as Action));
 
   /** Waits until everything is sent. Null if it can't be. */
-  private async settled(): Promise<number | null> { await this.flush(); return this.queue.length ? null : this.base!.seq; }
+  private async settled(): Promise<number | null> {
+    await this.flush();
+    return this.queue.length ? null : this.base!.seq;
+  }
 
   /** For things only the server can decide: the toss, starting an innings, rain, a correction. */
   private async ask(actions: Action[]): Promise<string | null> {
     const seq = await this.settled();
-    if (seq === null) return "This needs a connection. Your balls are safe on this device and will be sent as soon as you have one.";
+    if (seq === null)
+      return "This needs a connection. Your balls are safe on this device and will be sent as soon as you have one.";
     try {
       this.set({ link: "sending" });
-      this.accept(await api<ScoreReply>("POST", `/studio/matches/${this.id}/score`, { actions: actions.map((a, i) => ({ ...a, after: seq + i * steps(a.kind) })) }));
+      this.accept(
+        await api<ScoreReply>("POST", `/studio/matches/${this.id}/score`, {
+          actions: actions.map((a, i) => ({ ...a, after: seq + i * steps(a.kind) })),
+        }),
+      );
       return null;
     } catch (err) {
       const x = err as ApiError;
@@ -182,7 +270,9 @@ export class DeskStore {
 
   flush(): Promise<void> {
     clearTimeout(this.retry);
-    this.sending ??= this.send().finally(() => { this.sending = null; });
+    this.sending ??= this.send().finally(() => {
+      this.sending = null;
+    });
     return this.sending;
   }
   private async send() {
@@ -194,18 +284,22 @@ export class DeskStore {
         this.accept(await api<ScoreReply>("POST", `/studio/matches/${this.id}/score`, { actions: batch }));
       } catch (err) {
         const x = err as ApiError;
-        if (x.status === 0 || x.status === 429 || x.status >= 500) { // the balls are fine, the road isn't
+        if (x.status === 0 || x.status === 429 || x.status >= 500) {
+          // the balls are fine, the road isn't
           this.set({ link: "offline" });
           this.retry = setTimeout(() => void this.flush(), Math.min(15_000, 1000 * 2 ** this.tries++));
           return;
         }
-        const done: string[] = x.data.done ?? [], lost = this.queue.filter((a) => !done.includes(a.id));
+        const done: string[] = x.data.done ?? [],
+          lost = this.queue.filter((a) => !done.includes(a.id));
         if (x.data.desk) this.base = withHistory(this.base!, x.data.desk);
         this.queue = [];
         this.set({ link: "saved", refused: { reason: x.message, stale: x.code === "stale", lost } });
         this.save();
         return;
-      } finally { this.flying = 0; }
+      } finally {
+        this.flying = 0;
+      }
     }
   }
 
@@ -221,18 +315,25 @@ export class DeskStore {
   /** The public feed delivered this seq. Either it is our ball coming back, or somebody else scored. */
   heard(seq: number) {
     const at = this.pressed.get(seq);
-    if (at !== undefined) { this.pressed.delete(seq); this.set({ reachedMs: Math.round(performance.now() - at) }); }
+    if (at !== undefined) {
+      this.pressed.delete(seq);
+      this.set({ reachedMs: Math.round(performance.now() - at) });
+    }
     if (this.base && seq > this.base.seq) this.sync();
   }
   /** Reads the desk again, unless presses of our own are about to answer the question. */
-  sync() { if (!this.sending && !this.queue.length) void this.load(); }
+  sync() {
+    if (!this.sending && !this.queue.length) void this.load();
+  }
 
   /** Where the ball went, how it was bowled, or the scorer's own words. A ball still on this device carries them along. */
   async detail(seq: number, change: Detail): Promise<string | null> {
     const at = this.queue.findIndex((a) => a.kind === "ball" && a.after === seq - 1);
     if (at >= this.flying && at >= 0) {
       const tidy = Object.fromEntries(Object.entries(change).map(([k, v]) => [k, v ?? undefined]));
-      this.queue = this.queue.map((a, i) => (i === at && a.kind === "ball" ? { ...a, ball: { ...a.ball, ...tidy } } : a));
+      this.queue = this.queue.map((a, i) =>
+        i === at && a.kind === "ball" ? { ...a, ball: { ...a.ball, ...tidy } } : a,
+      );
       this.set();
       this.save();
       return null;
@@ -243,7 +344,9 @@ export class DeskStore {
       if (this.base) this.base = { ...this.base, balls: this.base.balls.map((b) => (b.seq === seq ? ball : b)) };
       this.set();
       return null;
-    } catch (err) { return (err as ApiError).message; }
+    } catch (err) {
+      return (err as ApiError).message;
+    }
   }
 
   /** Runs a request that answers with the desk, such as saving a lineup or adding a scorer. */
@@ -254,12 +357,17 @@ export class DeskStore {
       this.set({ ...(r.can ? { can: r.can } : {}), ...(r.scorers ? { scorers: r.scorers } : {}) });
       this.save();
       return null;
-    } catch (err) { return (err as ApiError).message; }
+    } catch (err) {
+      return (err as ApiError).message;
+    }
   }
 }
 
 export function useDesk(id: string) {
   const store = useMemo(() => new DeskStore(id), [id]);
-  useEffect(() => { store.open(); return () => store.close(); }, [store]);
+  useEffect(() => {
+    store.open();
+    return () => store.close();
+  }, [store]);
   return [store, useSyncExternalStore(store.watch, store.get)] as const;
 }

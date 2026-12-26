@@ -14,19 +14,41 @@ import { preview } from "./site/preview.ts";
 import { siteRoutes } from "./site/routes.ts";
 import { studioRoutes } from "./studio/routes.ts";
 
-export interface Deps { db: Db; matches: Matches; auth: Auth; bus: Bus; push: Push; llm: Llm; limit: Limit; /** How webhooks go out, and how Google and GitHub are asked who someone is. Tests replace both. */ send?: Send; web?: typeof fetch }
+export interface Deps {
+  db: Db;
+  matches: Matches;
+  auth: Auth;
+  bus: Bus;
+  push: Push;
+  llm: Llm;
+  limit: Limit;
+  /** How webhooks go out, and how Google and GitHub are asked who someone is. Tests replace both. */ send?: Send;
+  web?: typeof fetch;
+}
 
 /** The whole HTTP API. A route that throws, or whose promise rejects, ends up in `onError`. */
 export function createApp(deps: Deps) {
-  const app = express(), api = Router();
+  const app = express(),
+    api = Router();
   app.disable("x-powered-by");
   app.set("etag", false); // answers are live, so nothing here is worth caching
 
   api.use((req, res, next) => {
     rememberGatewayToken(req.get("x-vercel-oidc-token"));
-    res.set({ "cache-control": "no-store", "x-content-type-options": "nosniff", "access-control-allow-origin": "*", "access-control-expose-headers": "retry-after" });
+    res.set({
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "access-control-allow-origin": "*",
+      "access-control-expose-headers": "retry-after",
+    });
     if (req.method !== "OPTIONS") return next();
-    res.set({ "access-control-allow-methods": "GET, POST, PATCH, PUT, DELETE", "access-control-allow-headers": "authorization, content-type", "access-control-max-age": "86400" }).sendStatus(204);
+    res
+      .set({
+        "access-control-allow-methods": "GET, POST, PATCH, PUT, DELETE",
+        "access-control-allow-headers": "authorization, content-type",
+        "access-control-max-age": "86400",
+      })
+      .sendStatus(204);
   });
   // Read as JSON whatever the content type says, so a client that forgets the header still works.
   api.use(express.json({ limit: "64kb", type: () => true }));
@@ -38,7 +60,14 @@ export function createApp(deps: Deps) {
   api.use("/studio", studioRoutes(deps));
 
   app.use("/api", api);
-  app.get("/match/:id", async (req, res) => void res.type("html").set("cache-control", "no-store").send(preview(await deps.matches.info(param(req)), origin(req))));
+  app.get(
+    "/match/:id",
+    async (req, res) =>
+      void res
+        .type("html")
+        .set("cache-control", "no-store")
+        .send(preview(await deps.matches.info(param(req)), origin(req))),
+  );
   app.use((_, res) => void res.status(404).json({ error: "There is nothing at this address." }));
   app.use(onError);
   return app;
@@ -52,8 +81,10 @@ const onError: ErrorRequestHandler = (err, req, res, next) => {
     return void res.status(known.status).json({ error: known.message, ...known.extra });
   }
   if (err?.type === "entity.too.large") return void res.status(413).json({ error: "That request is too large." });
-  if (err?.type === "entity.parse.failed") return void res.status(400).json({ error: "Send the request body as JSON." });
-  if (err?.status >= 400 && err?.status < 500) return void res.status(err.status).json({ error: "That request isn't valid." });
+  if (err?.type === "entity.parse.failed")
+    return void res.status(400).json({ error: "Send the request body as JSON." });
+  if (err?.status >= 400 && err?.status < 500)
+    return void res.status(err.status).json({ error: "That request isn't valid." });
   console.error(req.method, req.path, err);
   res.status(500).json({ error: "Something went wrong on our side. Try again." });
 };

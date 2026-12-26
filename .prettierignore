@@ -1,0 +1,6 @@
+dist
+coverage
+.pgdata
+package-lock.json
+index.html
+*.md

@@ -6,19 +6,36 @@ import { deskMatch, freshDb } from "../helpers.ts";
 
 /** A person scoring a match. Hyderabad (hyd-1 to hyd-11) bat, Mumbai bowl. */
 describe("scoring desk engine", () => {
-  let db: Db, cards: Matches, m: Awaited<ReturnType<typeof deskMatch>>, n = 0;
+  let db: Db,
+    cards: Matches,
+    m: Awaited<ReturnType<typeof deskMatch>>,
+    n = 0;
   const ball = (o: object = {}) => m.act({ kind: "ball", ball: o });
-  const many = async (n: number, o: object = {}) => { for (let i = 0; i < n; i++) await ball(o); };
+  const many = async (n: number, o: object = {}) => {
+    for (let i = 0; i < n; i++) await ball(o);
+  };
   const undo = () => m.act({ kind: "undo" });
   const bowler = (player: string) => m.act({ kind: "bowler", player });
   /** Everything about the match except the sequence number, which only ever goes up. */
-  const state = async () => { const { seq: _, ...d } = await m.desk(); return { d, card: await cards.scorecard(m.id, 1) }; };
-  const fan = async () => (await db.query("insert into krikbuzz.users (email, name, password_hash) values ($1, 'A', 'x') returning id", [`${randomUUID()}@b.c`]))[0]!.id;
-  const predict = async (user: string, inn: number, ov: number, bucket = "0-5") => (await db.query("select krikbuzz.predict($1, $2, $3, $4, $5) r", [m.id, user, inn, ov, bucket]))[0]!.r;
+  const state = async () => {
+    const { seq: _, ...d } = await m.desk();
+    return { d, card: await cards.scorecard(m.id, 1) };
+  };
+  const fan = async () =>
+    (
+      await db.query("insert into krikbuzz.users (email, name, password_hash) values ($1, 'A', 'x') returning id", [
+        `${randomUUID()}@b.c`,
+      ])
+    )[0]!.id;
+  const predict = async (user: string, inn: number, ov: number, bucket = "0-5") =>
+    (await db.query("select krikbuzz.predict($1, $2, $3, $4, $5) r", [m.id, user, inn, ov, bucket]))[0]!.r;
 
   const calls = () => db.query("select status, points from krikbuzz.predictions where match_id = $1", [m.id]);
 
-  beforeAll(async () => { ({ db } = await freshDb()); cards = new Matches(db); });
+  beforeAll(async () => {
+    ({ db } = await freshDb());
+    cards = new Matches(db);
+  });
   beforeEach(async () => {
     m = await deskMatch(db, { id: `m${++n}` }); // a match each, so no test can lean on another
     await m.act({ kind: "start", striker: "hyd-1", nonStriker: "hyd-2", bowler: "mum-8" });
@@ -30,12 +47,18 @@ describe("scoring desk engine", () => {
 
   it("changes strike for odd runs, wides run and overs", async () => {
     const strike = async () => (await m.desk()).striker;
-    await ball({ bat: 1 }); expect(await strike()).toBe("hyd-2");
-    await ball({ bat: 2 }); expect(await strike()).toBe("hyd-2");
-    await ball({ extra: "wide", extras: 1 }); expect(await strike()).toBe("hyd-2");
-    await ball({ extra: "wide", extras: 2 }); expect(await strike()).toBe("hyd-1");
-    await ball({ extra: "legbye", extras: 1 }); expect(await strike()).toBe("hyd-2");
-    await many(3); expect(await strike()).toBe("hyd-1"); // six legal balls: the ends change
+    await ball({ bat: 1 });
+    expect(await strike()).toBe("hyd-2");
+    await ball({ bat: 2 });
+    expect(await strike()).toBe("hyd-2");
+    await ball({ extra: "wide", extras: 1 });
+    expect(await strike()).toBe("hyd-2");
+    await ball({ extra: "wide", extras: 2 });
+    expect(await strike()).toBe("hyd-1");
+    await ball({ extra: "legbye", extras: 1 });
+    expect(await strike()).toBe("hyd-2");
+    await many(3);
+    expect(await strike()).toBe("hyd-1"); // six legal balls: the ends change
     expect((await m.desk()).bowler).toBeNull();
   });
 
@@ -64,9 +87,17 @@ describe("scoring desk engine", () => {
 
   it("can run out the non-striker, with the runs they completed", async () => {
     await ball({ bat: 1, wicket: "run out", out: "non_striker", fielder: "mum-3", nextBatter: "hyd-7" });
-    const d = await m.desk(), [c] = await cards.scorecard(m.id, 1);
-    expect(d.balls.at(-1)).toMatchObject({ out: { id: "hyd-2", name: "Kiran Vemula" }, score: { runs: 1, wickets: 1 } });
-    expect(c!.batters.map((x) => [x.id, x.runs, x.out])).toEqual([["hyd-1", 1, null], ["hyd-2", 0, "run out (Neel Dadarkar)"], ["hyd-7", 0, null]]);
+    const d = await m.desk(),
+      [c] = await cards.scorecard(m.id, 1);
+    expect(d.balls.at(-1)).toMatchObject({
+      out: { id: "hyd-2", name: "Kiran Vemula" },
+      score: { runs: 1, wickets: 1 },
+    });
+    expect(c!.batters.map((x) => [x.id, x.runs, x.out])).toEqual([
+      ["hyd-1", 1, null],
+      ["hyd-2", 0, "run out (Neel Dadarkar)"],
+      ["hyd-7", 0, null],
+    ]);
     expect(c!.bowlers[0]!.wickets).toBe(0);
     expect(d).toMatchObject({ striker: "hyd-7", nonStriker: "hyd-1" });
   });
@@ -80,7 +111,8 @@ describe("scoring desk engine", () => {
     await many(6);
     await expect(ball({ bat: 1 })).rejects.toThrow(/who bowls/);
     await expect(bowler("mum-8")).rejects.toThrow(/in a row/);
-    await bowler("mum-9"); await many(6);
+    await bowler("mum-9");
+    await many(6);
     await expect(bowler("mum-8")).rejects.toThrow(/every over allowed/); // one over each in a five-over game
   });
 
@@ -101,14 +133,28 @@ describe("scoring desk engine", () => {
 
   it("undo restores everything exactly, whatever the ball was", async () => {
     await many(5, { bat: 1 });
-    const balls = [{ bat: 4 }, { extra: "wide", extras: 5 }, { extra: "noball", extras: 1, bat: 6 }, { wicket: "caught", fielder: "mum-8", nextBatter: "hyd-5" }, { bat: 3, wicket: "run out", out: "non_striker", fielder: "mum-1" }];
+    const balls = [
+      { bat: 4 },
+      { extra: "wide", extras: 5 },
+      { extra: "noball", extras: 1, bat: 6 },
+      { wicket: "caught", fielder: "mum-8", nextBatter: "hyd-5" },
+      { bat: 3, wicket: "run out", out: "non_striker", fielder: "mum-1" },
+    ];
     for (const o of balls) {
-      const before = await state(), { seq } = await m.desk();
+      const before = await state(),
+        { seq } = await m.desk();
       await ball(o);
       await undo();
       expect(await state()).toEqual(before);
       const [u] = await cards.ballsAfter(m.id, seq + 1);
-      expect(u).toMatchObject({ type: "undo", undoes: seq + 1, seq: seq + 2, isWicket: false, runs: 0, score: { runs: 5 } });
+      expect(u).toMatchObject({
+        type: "undo",
+        undoes: seq + 1,
+        seq: seq + 2,
+        isWicket: false,
+        runs: 0,
+        score: { runs: 5 },
+      });
     }
     await ball({ bat: 1 }); // and play goes on
     expect((await m.desk()).balls.at(-1)!.overDone).toBe(true);
@@ -154,7 +200,8 @@ describe("scoring desk engine", () => {
     const u = await fan();
     await predict(u, 1, 3);
     await many(8 - 2, { bat: 1 });
-    await bowler("mum-9"); await many(2, { bat: 1 });
+    await bowler("mum-9");
+    await many(2, { bat: 1 });
     const before = await state();
     await m.act({ kind: "close" });
     expect(await m.desk()).toMatchObject({ phase: "innings_over", canReopen: true });
@@ -200,13 +247,22 @@ describe("scoring desk engine", () => {
     await m.act({ kind: "revise", overs: 1, target: 9 });
     await m.act({ kind: "start", striker: "mum-1", nonStriker: "mum-2", bowler: "hyd-8" });
     await many(6, { bat: 1 });
-    expect(await m.desk()).toMatchObject({ phase: "finished", result: "Hyderabad Meteors won by 2 runs (revised target)" });
+    expect(await m.desk()).toMatchObject({
+      phase: "finished",
+      result: "Hyderabad Meteors won by 2 runs (revised target)",
+    });
   });
 
   it("a side of six is all out for five", async () => {
     const x = await deskMatch(db, { id: "six" });
-    for (const t of ["hyd", "mum"]) await db.query(`insert into krikbuzz.lineups (match_id, team_id, player_id, position) select 'six', $1, $1 || '-' || n, n from generate_series(3, 8) n`, [t]);
-    await expect(x.act({ kind: "start", striker: "hyd-1", nonStriker: "hyd-2", bowler: "mum-8" })).rejects.toThrow(/openers/); // not picked for this match
+    for (const t of ["hyd", "mum"])
+      await db.query(
+        `insert into krikbuzz.lineups (match_id, team_id, player_id, position) select 'six', $1, $1 || '-' || n, n from generate_series(3, 8) n`,
+        [t],
+      );
+    await expect(x.act({ kind: "start", striker: "hyd-1", nonStriker: "hyd-2", bowler: "mum-8" })).rejects.toThrow(
+      /openers/,
+    ); // not picked for this match
     await x.act({ kind: "start", striker: "hyd-3", nonStriker: "hyd-4", bowler: "mum-8" });
     for (let i = 0; i < 5; i++) await x.act({ kind: "ball", ball: { wicket: "bowled" } });
     expect(await x.desk()).toMatchObject({ phase: "innings_over", score: { wickets: 5 } });
@@ -220,9 +276,17 @@ describe("scoring desk engine", () => {
   it("rewording a ball changes its words and nothing else", async () => {
     await ball({ bat: 4 });
     const before = await m.desk();
-    await db.query("select krikbuzz.edit_ball($1, 1, $2::jsonb)", [m.id, JSON.stringify({ commentary: "Driven on the up!", angle: 80, length: "full" })]);
+    await db.query("select krikbuzz.edit_ball($1, 1, $2::jsonb)", [
+      m.id,
+      JSON.stringify({ commentary: "Driven on the up!", angle: 80, length: "full" }),
+    ]);
     const [b] = await cards.ballsAfter(m.id, 0);
-    expect(b).toMatchObject({ commentary: "Driven on the up!", commentarySource: "scorer", length: "full", shot: { angle: 80, distance: null } });
+    expect(b).toMatchObject({
+      commentary: "Driven on the up!",
+      commentarySource: "scorer",
+      length: "full",
+      shot: { angle: 80, distance: null },
+    });
     expect((await m.desk()).score).toEqual(before.score);
   });
 

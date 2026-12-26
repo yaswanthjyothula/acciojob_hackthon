@@ -1,4 +1,97 @@
 /* Charts: one colour for the innings being played, pink dots for wickets, quiet lines behind. */
-.chart { display: grid; gap: 9px; } .chart figcaption { display: flex; justify-content: space-between; gap: 12px; font-weight: 650; } .chart-key { display: inline-flex; align-items: center; gap: 7px; font-weight: 400; font-size: .9rem; color: var(--ink-2); } .chart-key i { width: 9px; height: 9px; border-radius: 50%; background: var(--pink); } .plot { position: relative; } .plot svg { width: 100%; height: auto; touch-action: pan-y; overflow: visible; } .plot .grid { stroke: var(--line); } .plot .axis { stroke: var(--ink-3); } .plot .cross { stroke: var(--ink-3); stroke-dasharray: 3 3; } .plot .tick { fill: var(--ink-2); font: 500 11px var(--body); font-variant-numeric: tabular-nums; } .plot .bar { fill: var(--kit-deep); } .plot .key-dot { fill: var(--pink); stroke: #fff; stroke-width: 1.5; } .plot .is-dim { opacity: .45; }
-.worm-first path { fill: none; stroke: var(--ink-3); stroke-width: 2; stroke-dasharray: 5 4; } .worm-now path { fill: none; stroke: var(--kit-deep); stroke-width: 3; stroke-linejoin: round; } .worm-first text, .worm-now text { font: 750 12px var(--display); fill: var(--ink); } .tip { position: absolute; z-index: 2; bottom: calc(100% - 22px); transform: translateX(-50%); display: grid; padding: 8px 12px; border-radius: 10px; background: var(--ink); color: #fff; font-size: .88rem; line-height: 1.4; white-space: nowrap; pointer-events: none; }
-@media (max-width: 1079px) { .plot .tick { font-size: 13.5px; } }
+.chart {
+  display: grid;
+  gap: 9px;
+}
+.chart figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 650;
+}
+.chart-key {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 400;
+  font-size: 0.9rem;
+  color: var(--ink-2);
+}
+.chart-key i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pink);
+}
+.plot {
+  position: relative;
+}
+.plot svg {
+  width: 100%;
+  height: auto;
+  touch-action: pan-y;
+  overflow: visible;
+}
+.plot .grid {
+  stroke: var(--line);
+}
+.plot .axis {
+  stroke: var(--ink-3);
+}
+.plot .cross {
+  stroke: var(--ink-3);
+  stroke-dasharray: 3 3;
+}
+.plot .tick {
+  fill: var(--ink-2);
+  font: 500 11px var(--body);
+  font-variant-numeric: tabular-nums;
+}
+.plot .bar {
+  fill: var(--kit-deep);
+}
+.plot .key-dot {
+  fill: var(--pink);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.plot .is-dim {
+  opacity: 0.45;
+}
+.worm-first path {
+  fill: none;
+  stroke: var(--ink-3);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.worm-now path {
+  fill: none;
+  stroke: var(--kit-deep);
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.worm-first text,
+.worm-now text {
+  font: 750 12px var(--display);
+  fill: var(--ink);
+}
+.tip {
+  position: absolute;
+  z-index: 2;
+  bottom: calc(100% - 22px);
+  transform: translateX(-50%);
+  display: grid;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  pointer-events: none;
+}
+@media (max-width: 1079px) {
+  .plot .tick {
+    font-size: 13.5px;
+  }
+}

@@ -6,15 +6,21 @@ const ADD = `insert into krikbuzz.ai_stats (hour, feature, calls, failed, reject
     rejected = ai_stats.rejected + excluded.rejected, ms = ai_stats.ms + excluded.ms`;
 
 /** Counting must never break the thing being counted. */
-const add = (db: Db, ...values: unknown[]) => db.query(ADD, values).then(() => {}, (err) => console.error("could not count an AI call:", err.message));
+const add = (db: Db, ...values: unknown[]) =>
+  db.query(ADD, values).then(
+    () => {},
+    (err) => console.error("could not count an AI call:", err.message),
+  );
 
 /** Counts every call to a model, so Studio can show what the AI is doing and how often it fails. */
-export const metered = (db: Db, llm: Llm, ready = () => providersReady().length > 0): Llm => async (o) => {
-  const start = Date.now();
-  const reply = await llm(o);
-  if (reply !== null || ready()) await add(db, o.feature, 1, Number(reply === null), 0, Date.now() - start);
-  return reply;
-};
+export const metered =
+  (db: Db, llm: Llm, ready = () => providersReady().length > 0): Llm =>
+  async (o) => {
+    const start = Date.now();
+    const reply = await llm(o);
+    if (reply !== null || ready()) await add(db, o.feature, 1, Number(reply === null), 0, Date.now() - start);
+    return reply;
+  };
 
 /** Counts lines a model wrote that failed the fact check and were thrown away. */
 export const rejected = (db: Db, feature: Feature, n: number) => add(db, feature, 0, 0, n, 0);

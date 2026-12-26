@@ -15,7 +15,16 @@ describe("booking a demo", () => {
   });
 
   it("writes a file that calendar apps can read", () => {
-    const lines = calendarFile([{ id: "demo-1@krikbuzz", title: "Demo, with your teams", about: "Line one\nLine two", start: "2026-12-28T05:30:00.000Z", minutes: 30, made: now }]).split("\r\n");
+    const lines = calendarFile([
+      {
+        id: "demo-1@krikbuzz",
+        title: "Demo, with your teams",
+        about: "Line one\nLine two",
+        start: "2026-12-28T05:30:00.000Z",
+        minutes: 30,
+        made: now,
+      },
+    ]).split("\r\n");
     expect(lines).toContain("DTSTART:20261228T053000Z");
     expect(lines).toContain("DTEND:20261228T060000Z");
     expect(lines).toContain("SUMMARY:Demo\\, with your teams");
@@ -29,10 +38,15 @@ describe("booking a demo", () => {
 
 describe("pasting a team sheet", () => {
   it("reads the ways people write a player and a role", () => {
-    const sheet = "1. Rohan Das (wk)\n2) Arjun Rao, bowler, spin\nOmkar Patil pace bowler\n- Imran Shaikh - all rounder\nVikram Seth: batter\n\nrohan das\nDev Anand";
+    const sheet =
+      "1. Rohan Das (wk)\n2) Arjun Rao, bowler, spin\nOmkar Patil pace bowler\n- Imran Shaikh - all rounder\nVikram Seth: batter\n\nrohan das\nDev Anand";
     expect(parseRoster(sheet)).toEqual([
-      { name: "Rohan Das", role: "wk", style: null }, { name: "Arjun Rao", role: "bowl", style: "spin" }, { name: "Omkar Patil", role: "bowl", style: "pace" },
-      { name: "Imran Shaikh", role: "ar", style: "pace" }, { name: "Vikram Seth", role: "bat", style: null }, { name: "Dev Anand", role: "bat", style: null },
+      { name: "Rohan Das", role: "wk", style: null },
+      { name: "Arjun Rao", role: "bowl", style: "spin" },
+      { name: "Omkar Patil", role: "bowl", style: "pace" },
+      { name: "Imran Shaikh", role: "ar", style: "pace" },
+      { name: "Vikram Seth", role: "bat", style: null },
+      { name: "Dev Anand", role: "bat", style: null },
     ]); // the second Rohan is the same player
   });
 });

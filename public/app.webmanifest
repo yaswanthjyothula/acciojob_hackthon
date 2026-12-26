@@ -2,9 +2,14 @@
   "name": "Krikbuzz Live",
   "short_name": "Krikbuzz",
   "description": "Ball by ball cricket, live predictions and answers from the match.",
-  "id": "/", "start_url": "/match/demo", "scope": "/", "display": "standalone",
-  "background_color": "#1b1a4b", "theme_color": "#1b1a4b",
-  "categories": ["sports"], "lang": "en-IN",
+  "id": "/",
+  "start_url": "/match/demo",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#1b1a4b",
+  "theme_color": "#1b1a4b",
+  "categories": ["sports"],
+  "lang": "en-IN",
   "shortcuts": [
     { "name": "Live match", "url": "/match/demo", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Studio", "url": "/studio", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }

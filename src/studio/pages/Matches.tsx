@@ -11,52 +11,272 @@ import { startPractice } from "../practice.ts";
 import { MatchRow, PageHead, Trouble } from "./Overview.tsx";
 
 export function Matches({ making }: { making: boolean }) {
-  const s = useSession()!, [archived, setArchived] = useState(false);
-  const { data, error, reload } = useLoad<{ matches: StudioMatch[] }>(`/studio/matches${archived ? "?archived=1" : ""}`, 8000);
+  const s = useSession()!,
+    [archived, setArchived] = useState(false);
+  const { data, error, reload } = useLoad<{ matches: StudioMatch[] }>(
+    `/studio/matches${archived ? "?archived=1" : ""}`,
+    8000,
+  );
   if (making) return <NewMatch admin={s.user.role !== "fan"} />;
-  const act = async (run: () => Promise<unknown>, said: string) => { try { await run(); toast(said, "good"); void reload(); } catch (e) { toast((e as ApiError).message, "bad"); } };
-  const groups: [string, StudioMatch[]][] = [["On now", data?.matches.filter((m) => m.phase === "live" || m.phase === "innings_over" || m.phase === "match_over") ?? []], ["Coming up", data?.matches.filter((m) => m.phase === "scheduled") ?? []], ["Finished", data?.matches.filter((m) => m.phase === "finished") ?? []]];
-  return <>
-    <PageHead title="Matches"><div className="switch" role="group" aria-label="Which matches"><button type="button" aria-pressed={!archived} onClick={() => setArchived(false)}>Current</button><button type="button" aria-pressed={archived} onClick={() => setArchived(true)}>Archived</button></div><Link className="btn primary" href="/studio/matches/new"><Icon name="plus" />New match</Link></PageHead>
-    {error && !data ? <Trouble message={error.message} again={reload} /> : !data ? <Bones n={8} /> : !data.matches.length ? <p className="empty">{archived ? "Nothing is archived." : "No matches yet. Create one, or start a practice match to learn the desk."}</p> : groups.map(([name, list]) => !!list.length && (
-      <section key={name}><h2>{archived ? "Archived" : name}</h2><ul className="match-list">{list.map((m) => <MatchRow key={m.id} m={m} actions={m.mode === "manual" && <Menu label={`More for ${m.title}`} className="icon-btn" button={<Icon name="more" />}>
-        {!archived && <Link href={`/match/${m.id}`}><Icon name="eye" />See the fan page</Link>}
-        {!archived && <button type="button" onClick={() => void share(m.title, `${location.origin}/match/${m.id}`)}><Icon name="share" />Share</button>}
-        {m.can.manage && (archived ? <button type="button" onClick={() => void act(() => api("POST", `/studio/matches/${m.id}/restore`), `${m.title} is back.`)}><Icon name="archive" />Restore</button>
-          : m.phase !== "live" && <button type="button" onClick={() => void act(() => api("PATCH", `/studio/matches/${m.id}`, { archived: true }), `${m.title} is archived.`)}><Icon name="archive" />Archive</button>)}
-      </Menu>} />)}</ul></section>))}
-  </>;
+  const act = async (run: () => Promise<unknown>, said: string) => {
+    try {
+      await run();
+      toast(said, "good");
+      void reload();
+    } catch (e) {
+      toast((e as ApiError).message, "bad");
+    }
+  };
+  const groups: [string, StudioMatch[]][] = [
+    [
+      "On now",
+      data?.matches.filter((m) => m.phase === "live" || m.phase === "innings_over" || m.phase === "match_over") ?? [],
+    ],
+    ["Coming up", data?.matches.filter((m) => m.phase === "scheduled") ?? []],
+    ["Finished", data?.matches.filter((m) => m.phase === "finished") ?? []],
+  ];
+  return (
+    <>
+      <PageHead title="Matches">
+        <div className="switch" role="group" aria-label="Which matches">
+          <button type="button" aria-pressed={!archived} onClick={() => setArchived(false)}>
+            Current
+          </button>
+          <button type="button" aria-pressed={archived} onClick={() => setArchived(true)}>
+            Archived
+          </button>
+        </div>
+        <Link className="btn primary" href="/studio/matches/new">
+          <Icon name="plus" />
+          New match
+        </Link>
+      </PageHead>
+      {error && !data ? (
+        <Trouble message={error.message} again={reload} />
+      ) : !data ? (
+        <Bones n={8} />
+      ) : !data.matches.length ? (
+        <p className="empty">
+          {archived
+            ? "Nothing is archived."
+            : "No matches yet. Create one, or start a practice match to learn the desk."}
+        </p>
+      ) : (
+        groups.map(
+          ([name, list]) =>
+            !!list.length && (
+              <section key={name}>
+                <h2>{archived ? "Archived" : name}</h2>
+                <ul className="match-list">
+                  {list.map((m) => (
+                    <MatchRow
+                      key={m.id}
+                      m={m}
+                      actions={
+                        m.mode === "manual" && (
+                          <Menu label={`More for ${m.title}`} className="icon-btn" button={<Icon name="more" />}>
+                            {!archived && (
+                              <Link href={`/match/${m.id}`}>
+                                <Icon name="eye" />
+                                See the fan page
+                              </Link>
+                            )}
+                            {!archived && (
+                              <button
+                                type="button"
+                                onClick={() => void share(m.title, `${location.origin}/match/${m.id}`)}
+                              >
+                                <Icon name="share" />
+                                Share
+                              </button>
+                            )}
+                            {m.can.manage &&
+                              (archived ? (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void act(
+                                      () => api("POST", `/studio/matches/${m.id}/restore`),
+                                      `${m.title} is back.`,
+                                    )
+                                  }
+                                >
+                                  <Icon name="archive" />
+                                  Restore
+                                </button>
+                              ) : (
+                                m.phase !== "live" && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void act(
+                                        () => api("PATCH", `/studio/matches/${m.id}`, { archived: true }),
+                                        `${m.title} is archived.`,
+                                      )
+                                    }
+                                  >
+                                    <Icon name="archive" />
+                                    Archive
+                                  </button>
+                                )
+                              ))}
+                          </Menu>
+                        )
+                      }
+                    />
+                  ))}
+                </ul>
+              </section>
+            ),
+        )
+      )}
+    </>
+  );
 }
 
 function NewMatch({ admin }: { admin: boolean }) {
   const { data, error, reload } = useLoad<{ teams: StudioTeam[] }>("/studio/teams");
-  const [home, setHome] = useState(""), [away, setAway] = useState("");
-  const [overs, setOvers] = useState(20), [problem, setProblem] = useState(""), [busy, setBusy] = useState(false), [practice, setPractice] = useState(!admin);
-  const pick = (id: string) => { if (home === id) return setHome(""); if (away === id) return setAway(""); if (!home) setHome(id); else setAway(id); };
-  const h = data?.teams.find((t) => t.id === home), a = data?.teams.find((t) => t.id === away);
+  const [home, setHome] = useState(""),
+    [away, setAway] = useState("");
+  const [overs, setOvers] = useState(20),
+    [problem, setProblem] = useState(""),
+    [busy, setBusy] = useState(false),
+    [practice, setPractice] = useState(!admin);
+  const pick = (id: string) => {
+    if (home === id) return setHome("");
+    if (away === id) return setAway("");
+    if (!home) setHome(id);
+    else setAway(id);
+  };
+  const h = data?.teams.find((t) => t.id === home),
+    a = data?.teams.find((t) => t.id === away);
 
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget), at = String(f.get("startsAt") ?? "");
-    setBusy(true); setProblem("");
+    const f = new FormData(e.currentTarget),
+      at = String(f.get("startsAt") ?? "");
+    setBusy(true);
+    setProblem("");
     try {
-      const { id } = await api<{ id: string }>("POST", "/studio/matches", { home, away, overs, practice, title: String(f.get("title") || "") || (practice ? undefined : `${h!.short} v ${a!.short}`), venue: f.get("venue"), startsAt: at ? new Date(at).toISOString() : null });
+      const { id } = await api<{ id: string }>("POST", "/studio/matches", {
+        home,
+        away,
+        overs,
+        practice,
+        title: String(f.get("title") || "") || (practice ? undefined : `${h!.short} v ${a!.short}`),
+        venue: f.get("venue"),
+        startsAt: at ? new Date(at).toISOString() : null,
+      });
       await go(`/studio/match/${id}`);
-    } catch (err) { setProblem((err as ApiError).message); setBusy(false); }
+    } catch (err) {
+      setProblem((err as ApiError).message);
+      setBusy(false);
+    }
   }
   if (error) return <Trouble message={error.message} again={reload} />;
   return (
     <form className="new-match" onSubmit={create}>
       <PageHead title="New match" about="Pick two teams and the overs. Everything else can wait until match day." />
-      <fieldset className="choose"><legend>Who is playing?</legend>
-        {!data ? <Bones n={3} /> : <div className="team-grid">{data.teams.map((t) => <button key={t.id} type="button" className="tile team" style={inKit(t.colour)} aria-pressed={t.id === home || t.id === away} disabled={t.players.length < 2 || (!!home && !!away && t.id !== home && t.id !== away)} onClick={() => pick(t.id)}><Crest team={t} size="large" /><strong>{t.name}</strong><small>{t.players.length < 2 ? "Needs players" : plural(t.players.length, "player")}</small></button>)}
-          {admin && <Link className="tile team add" href="/studio/teams/new"><Icon name="plus" /><strong>Add a team</strong><small>Paste your list</small></Link>}</div>}
+      <fieldset className="choose">
+        <legend>Who is playing?</legend>
+        {!data ? (
+          <Bones n={3} />
+        ) : (
+          <div className="team-grid">
+            {data.teams.map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                className="tile team"
+                style={inKit(t.colour)}
+                aria-pressed={t.id === home || t.id === away}
+                disabled={t.players.length < 2 || (!!home && !!away && t.id !== home && t.id !== away)}
+                onClick={() => pick(t.id)}
+              >
+                <Crest team={t} size="large" />
+                <strong>{t.name}</strong>
+                <small>{t.players.length < 2 ? "Needs players" : plural(t.players.length, "player")}</small>
+              </button>
+            ))}
+            {admin && (
+              <Link className="tile team add" href="/studio/teams/new">
+                <Icon name="plus" />
+                <strong>Add a team</strong>
+                <small>Paste your list</small>
+              </Link>
+            )}
+          </div>
+        )}
       </fieldset>
-      <fieldset className="choose"><legend>Overs a side</legend><div className="chips">{[5, 10, 12, 15, 20, 25, 40, 50].map((n) => <button key={n} type="button" className="chip" aria-pressed={overs === n} onClick={() => setOvers(n)}>{n}</button>)}<label className="chip-input"><span className="sr">Other number of overs</span><input inputMode="numeric" placeholder="Other" maxLength={2} onChange={(e) => { const n = Number(e.target.value); if (n >= 1 && n <= 50) setOvers(n); }} /></label></div></fieldset>
-      <div className="two-fields"><label className="field">Title<input name="title" maxLength={60} placeholder={h && a ? `${h.short} v ${a.short}` : "Sunday League, final"} /></label><label className="field">Ground<input name="venue" maxLength={80} placeholder="Optional" /></label><label className="field">Starts<input name="startsAt" type="datetime-local" /><small>Leave empty to start now.</small></label></div>
-      <label className="check"><input type="checkbox" checked={practice} disabled={!admin} onChange={(e) => setPractice(e.target.checked)} /><span>Practice match<small>{admin ? "Only people with the link can see it, and it is archived after two days." : "Your account can start practice matches. Only people with the link can see them, and they are archived after two days."}</small></span></label>
-      {problem && <p className="error" role="alert">{problem}</p>}
-      <div className="sheet-foot"><button type="button" className="btn quiet" onClick={() => void startPractice(home && away ? { home, away, overs } : {})}>Skip setup, just let me score</button><button className="btn primary big" disabled={!h || !a || busy}>{h && a ? `Create ${h.short} v ${a.short}` : "Pick two teams"}</button></div>
+      <fieldset className="choose">
+        <legend>Overs a side</legend>
+        <div className="chips">
+          {[5, 10, 12, 15, 20, 25, 40, 50].map((n) => (
+            <button key={n} type="button" className="chip" aria-pressed={overs === n} onClick={() => setOvers(n)}>
+              {n}
+            </button>
+          ))}
+          <label className="chip-input">
+            <span className="sr">Other number of overs</span>
+            <input
+              inputMode="numeric"
+              placeholder="Other"
+              maxLength={2}
+              onChange={(e) => {
+                const n = Number(e.target.value);
+                if (n >= 1 && n <= 50) setOvers(n);
+              }}
+            />
+          </label>
+        </div>
+      </fieldset>
+      <div className="two-fields">
+        <label className="field">
+          Title
+          <input
+            name="title"
+            maxLength={60}
+            placeholder={h && a ? `${h.short} v ${a.short}` : "Sunday League, final"}
+          />
+        </label>
+        <label className="field">
+          Ground
+          <input name="venue" maxLength={80} placeholder="Optional" />
+        </label>
+        <label className="field">
+          Starts
+          <input name="startsAt" type="datetime-local" />
+          <small>Leave empty to start now.</small>
+        </label>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={practice} disabled={!admin} onChange={(e) => setPractice(e.target.checked)} />
+        <span>
+          Practice match
+          <small>
+            {admin
+              ? "Only people with the link can see it, and it is archived after two days."
+              : "Your account can start practice matches. Only people with the link can see them, and they are archived after two days."}
+          </small>
+        </span>
+      </label>
+      {problem && (
+        <p className="error" role="alert">
+          {problem}
+        </p>
+      )}
+      <div className="sheet-foot">
+        <button
+          type="button"
+          className="btn quiet"
+          onClick={() => void startPractice(home && away ? { home, away, overs } : {})}
+        >
+          Skip setup, just let me score
+        </button>
+        <button className="btn primary big" disabled={!h || !a || busy}>
+          {h && a ? `Create ${h.short} v ${a.short}` : "Pick two teams"}
+        </button>
+      </div>
     </form>
   );
 }

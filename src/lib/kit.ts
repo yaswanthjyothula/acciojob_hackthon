@@ -2,11 +2,21 @@
 const INK = "#1b1a4b";
 
 const parts = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
-const toHex = (rgb: number[]) => `#${rgb.map((n) => Math.round(Math.min(255, Math.max(0, n))).toString(16).padStart(2, "0")).join("")}`;
+const toHex = (rgb: number[]) =>
+  `#${rgb
+    .map((n) =>
+      Math.round(Math.min(255, Math.max(0, n)))
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
 const mix = (a: string, b: string, k: number) => toHex(parts(a).map((n, i) => n + (parts(b)[i]! - n) * k));
 
 function luminance(hex: string) {
-  const [r, g, b] = parts(hex).map((n) => { const v = n / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const [r, g, b] = parts(hex).map((n) => {
+    const v = n / 255;
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
 export function contrast(a: string, b: string) {
@@ -29,7 +39,13 @@ export function lighten(colour: string) {
 }
 
 export function kitStyle(colour: string) {
-  return { "--kit": colour, "--kit-ink": inkOn(colour), "--kit-deep": deepen(colour), "--kit-wash": mix(colour, "#ffffff", 0.87), "--kit-light": lighten(colour) };
+  return {
+    "--kit": colour,
+    "--kit-ink": inkOn(colour),
+    "--kit-deep": deepen(colour),
+    "--kit-wash": mix(colour, "#ffffff", 0.87),
+    "--kit-light": lighten(colour),
+  };
 }
 let worn = "";
 export function wearKit(batting: string, bowling: string) {
@@ -40,4 +56,5 @@ export function wearKit(batting: string, bowling: string) {
   root.setProperty("--kit2", bowling);
 }
 /** The colour of the phone's own address bar. */
-export const paintBar = (colour: string) => document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colour);
+export const paintBar = (colour: string) =>
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colour);

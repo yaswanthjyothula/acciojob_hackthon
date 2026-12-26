@@ -3,14 +3,23 @@ const FILES = __FILES__;
 const CACHE = "krikbuzz-__VERSION__";
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches
+      .open(CACHE)
+      .then((c) => c.addAll(FILES))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k.startsWith("krikbuzz-") && k !== CACHE).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim()));
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(keys.filter((k) => k.startsWith("krikbuzz-") && k !== CACHE).map((k) => caches.delete(k))),
+      )
+      .then(() => self.clients.claim()),
+  );
 });
 
 self.addEventListener("fetch", (e) => {
@@ -27,16 +36,25 @@ self.addEventListener("fetch", (e) => {
 
 self.addEventListener("push", (e) => {
   const d = e.data?.json() ?? { title: "Wicket!", body: "Open the match to see who's out." };
-  e.waitUntil(self.registration.showNotification(d.title, {
-    body: d.body, tag: d.tag, renotify: true, icon: "/icon-192.png", badge: "/badge.png", data: { url: d.url ?? "/match/demo" },
-  }));
+  e.waitUntil(
+    self.registration.showNotification(d.title, {
+      body: d.body,
+      tag: d.tag,
+      renotify: true,
+      icon: "/icon-192.png",
+      badge: "/badge.png",
+      data: { url: d.url ?? "/match/demo" },
+    }),
+  );
 });
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
   const target = new URL(e.notification.data.url, location.origin).href;
-  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
-    const tab = open.find((c) => c.url.startsWith(target));
-    return tab ? tab.focus() : self.clients.openWindow(target);
-  }));
+  e.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((open) => {
+      const tab = open.find((c) => c.url.startsWith(target));
+      return tab ? tab.focus() : self.clients.openWindow(target);
+    }),
+  );
 });

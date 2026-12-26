@@ -8,67 +8,288 @@ import { mask } from "./people.ts";
 
 /** Read-only pages: what is happening, where every piece of data is kept, and whether it all works. */
 
-interface Kept { label: string; about: string; keep: string; at?: string; show: Record<string, string> }
-const FOREVER = "Kept for good", DEMO = "Demo: 36 hours. Your matches: kept for good";
+interface Kept {
+  label: string;
+  about: string;
+  keep: string;
+  at?: string;
+  show: Record<string, string>;
+}
+const FOREVER = "Kept for good",
+  DEMO = "Demo: 36 hours. Your matches: kept for good";
 
 /** Only the columns named here can ever be shown. Password hashes, keys and push addresses are not among them. */
 const TABLES: Record<string, Kept> = {
-  balls: { label: "Balls", about: "Every delivery and correction, in order. The scorecard, replay and AI all start here.", keep: DEMO, at: "bowled_at",
-    show: { Match: "match_id", Seq: "seq", Kind: "kind", Over: "(over_no - 1) || '.' || ball_no", Batter: "striker_name", Bowler: "bowler_name", Runs: "runs_bat + extras", Wicket: "wicket_kind", Score: "score_runs || '/' || score_wickets", At: "bowled_at" } },
-  matches: { label: "Matches", about: "One row per match: who is playing and exactly where play stands.", keep: FOREVER, at: "created_at",
-    show: { Id: "id", Title: "title", Venue: "venue", Scored: "case mode when 'auto' then 'by the simulator' else 'by hand' end", State: "phase", Overs: "overs", "Last ball": "last_seq", Created: "created_at" } },
-  innings: { label: "Innings", about: "Totals, targets and results.", keep: FOREVER, at: "started_at",
-    show: { Match: "match_id", Number: "innings", Batting: "batting_team", Runs: "runs", Wickets: "wickets", Balls: "legal_balls", Extras: "extras", Target: "target", Result: "result", Started: "started_at" } },
-  batting: { label: "Batting cards", about: "Each batter's innings, updated in the same transaction as the ball.", keep: "Demo: 7 days. Your matches: kept for good",
-    show: { Match: "match_id", Innings: "innings", Position: "position", Player: "player_id", Runs: "runs", Balls: "balls", Fours: "fours", Sixes: "sixes", Out: "out_text" } },
-  bowling: { label: "Bowling figures", about: "Each bowler's figures, updated in the same transaction as the ball.", keep: "Demo: 7 days. Your matches: kept for good",
-    show: { Match: "match_id", Innings: "innings", Player: "player_id", Balls: "legal_balls", Maidens: "maidens", Runs: "runs", Wickets: "wickets", Wides: "wides", "No-balls": "no_balls" } },
-  teams: { label: "Teams", about: "Names and kit colours. The whole site is painted from these.", keep: FOREVER, at: "created_at", show: { Id: "id", Name: "name", Short: "short", Colour: "colour", Created: "created_at" } },
-  players: { label: "Players", about: "Squads. A player who leaves is retired, so old scorecards keep their name.", keep: FOREVER, show: { Id: "id", Team: "team_id", Name: "name", Role: "role", Bowls: "bowl_style", Active: "active" } },
-  lineups: { label: "Sides", about: "Who was picked for each match, with captain and keeper.", keep: FOREVER, show: { Match: "match_id", Team: "team_id", Player: "player_id", Position: "position", Captain: "captain", Keeper: "keeper" } },
-  users: { label: "Accounts", about: "Fans, admins and the owner. Passwords are stored only as scrypt hashes.", keep: "Until the person deletes their account", at: "created_at",
-    show: { Name: "name", Email: "email", Role: "role", Joined: "created_at" } },
-  predictions: { label: "Predictions", about: "One per fan per over. The database itself refuses a second one.", keep: FOREVER, at: "created_at",
-    show: { Match: "match_id", Innings: "innings", Over: "over_no", Call: "bucket", State: "status", Runs: "actual_runs", Points: "points", Made: "created_at" } },
-  chat: { label: "Chat", about: "Messages that passed moderation.", keep: "7 days", at: "created_at", show: { Match: "match_id", Name: "user_name", Message: "text", Hidden: "hidden", Sent: "created_at" } },
-  chat_blocked: { label: "Blocked messages", about: "What moderation stopped, and whether the word rules or the AI caught it.", keep: "7 days", at: "at", show: { Match: "match_id", Name: "user_name", Message: "text", "Caught by": "caught_by", At: "at" } },
-  summaries: { label: "Innings summaries", about: "The headline and three highlights written at each break.", keep: FOREVER, at: "claimed_at", show: { Match: "match_id", Innings: "innings", Headline: "headline", "Written by": "source", At: "claimed_at" } },
-  ask_log: { label: "Questions asked", about: "What fans asked the match, without their names.", keep: "14 days", at: "at", show: { Match: "match_id", Question: "question", Answer: "answer", Refused: "refused", At: "at" } },
-  ai_stats: { label: "AI usage", about: "Calls, failures and rejected lines, counted by the hour.", keep: "14 days", at: "hour", show: { Hour: "hour", Feature: "feature", Calls: "calls", Failed: "failed", Rejected: "rejected" } },
-  audit: { label: "Activity log", about: "Who changed what in Studio.", keep: "90 days", at: "at", show: { Who: "user_name", Action: "action", Match: "match_id", Detail: "detail", At: "at" } },
-  push_subscriptions: { label: "Wicket alerts", about: "Browsers that asked to be told about wickets. Addresses are never shown.", keep: "Until that match ends", at: "created_at", show: { Match: "match_id", "Turned on": "created_at" } },
-  requests: { label: "Requests", about: "Demo bookings, questions and reports from the public pages. Answer them in the Inbox.", keep: "180 days", at: "at", show: { Kind: "kind", Done: "done", Sent: "at" } },
-  email_choices: { label: "Email choices", about: "Who asked for which emails. No row means no emails.", keep: "Until they change it", at: "at", show: { Product: "product", Changelog: "changelog", Changed: "at" } },
-  api_keys: { label: "API keys", about: "Only a hash of each key is stored, and even that is never shown.", keep: "Until revoked", at: "created_at", show: { "Starts with": "start", Made: "created_at", "Last used": "used_at" } },
-  hooks: { label: "Connections", about: "Where events are sent. Addresses and secrets are never shown.", keep: "Until disconnected", at: "created_at", show: { Kind: "kind", Match: "match_id", Events: "array_to_string(events, ', ')", Made: "created_at" } },
-  deliveries: { label: "Deliveries", about: "Each event sent to another app, and what came back.", keep: "14 days", at: "at", show: { Event: "event", Match: "match_id", State: "state", Tries: "tries", Answer: "code", At: "at" } },
-  checks: { label: "Status checks", about: "One row every five minutes. The status page is drawn from these.", keep: "90 days", at: "at", show: { At: "at", "Web ms": "web_ms", "API ms": "api_ms", "Database ms": "db_ms", Feed: "feed", Webhooks: "hooks" } },
-  presence: { label: "Who is watching", about: "Open connections on each server, refreshed every 10 seconds.", keep: "1 hour", at: "at", show: { Match: "match_id", Fans: "fans", At: "at" } },
+  balls: {
+    label: "Balls",
+    about: "Every delivery and correction, in order. The scorecard, replay and AI all start here.",
+    keep: DEMO,
+    at: "bowled_at",
+    show: {
+      Match: "match_id",
+      Seq: "seq",
+      Kind: "kind",
+      Over: "(over_no - 1) || '.' || ball_no",
+      Batter: "striker_name",
+      Bowler: "bowler_name",
+      Runs: "runs_bat + extras",
+      Wicket: "wicket_kind",
+      Score: "score_runs || '/' || score_wickets",
+      At: "bowled_at",
+    },
+  },
+  matches: {
+    label: "Matches",
+    about: "One row per match: who is playing and exactly where play stands.",
+    keep: FOREVER,
+    at: "created_at",
+    show: {
+      Id: "id",
+      Title: "title",
+      Venue: "venue",
+      Scored: "case mode when 'auto' then 'by the simulator' else 'by hand' end",
+      State: "phase",
+      Overs: "overs",
+      "Last ball": "last_seq",
+      Created: "created_at",
+    },
+  },
+  innings: {
+    label: "Innings",
+    about: "Totals, targets and results.",
+    keep: FOREVER,
+    at: "started_at",
+    show: {
+      Match: "match_id",
+      Number: "innings",
+      Batting: "batting_team",
+      Runs: "runs",
+      Wickets: "wickets",
+      Balls: "legal_balls",
+      Extras: "extras",
+      Target: "target",
+      Result: "result",
+      Started: "started_at",
+    },
+  },
+  batting: {
+    label: "Batting cards",
+    about: "Each batter's innings, updated in the same transaction as the ball.",
+    keep: "Demo: 7 days. Your matches: kept for good",
+    show: {
+      Match: "match_id",
+      Innings: "innings",
+      Position: "position",
+      Player: "player_id",
+      Runs: "runs",
+      Balls: "balls",
+      Fours: "fours",
+      Sixes: "sixes",
+      Out: "out_text",
+    },
+  },
+  bowling: {
+    label: "Bowling figures",
+    about: "Each bowler's figures, updated in the same transaction as the ball.",
+    keep: "Demo: 7 days. Your matches: kept for good",
+    show: {
+      Match: "match_id",
+      Innings: "innings",
+      Player: "player_id",
+      Balls: "legal_balls",
+      Maidens: "maidens",
+      Runs: "runs",
+      Wickets: "wickets",
+      Wides: "wides",
+      "No-balls": "no_balls",
+    },
+  },
+  teams: {
+    label: "Teams",
+    about: "Names and kit colours. The whole site is painted from these.",
+    keep: FOREVER,
+    at: "created_at",
+    show: { Id: "id", Name: "name", Short: "short", Colour: "colour", Created: "created_at" },
+  },
+  players: {
+    label: "Players",
+    about: "Squads. A player who leaves is retired, so old scorecards keep their name.",
+    keep: FOREVER,
+    show: { Id: "id", Team: "team_id", Name: "name", Role: "role", Bowls: "bowl_style", Active: "active" },
+  },
+  lineups: {
+    label: "Sides",
+    about: "Who was picked for each match, with captain and keeper.",
+    keep: FOREVER,
+    show: {
+      Match: "match_id",
+      Team: "team_id",
+      Player: "player_id",
+      Position: "position",
+      Captain: "captain",
+      Keeper: "keeper",
+    },
+  },
+  users: {
+    label: "Accounts",
+    about: "Fans, admins and the owner. Passwords are stored only as scrypt hashes.",
+    keep: "Until the person deletes their account",
+    at: "created_at",
+    show: { Name: "name", Email: "email", Role: "role", Joined: "created_at" },
+  },
+  predictions: {
+    label: "Predictions",
+    about: "One per fan per over. The database itself refuses a second one.",
+    keep: FOREVER,
+    at: "created_at",
+    show: {
+      Match: "match_id",
+      Innings: "innings",
+      Over: "over_no",
+      Call: "bucket",
+      State: "status",
+      Runs: "actual_runs",
+      Points: "points",
+      Made: "created_at",
+    },
+  },
+  chat: {
+    label: "Chat",
+    about: "Messages that passed moderation.",
+    keep: "7 days",
+    at: "created_at",
+    show: { Match: "match_id", Name: "user_name", Message: "text", Hidden: "hidden", Sent: "created_at" },
+  },
+  chat_blocked: {
+    label: "Blocked messages",
+    about: "What moderation stopped, and whether the word rules or the AI caught it.",
+    keep: "7 days",
+    at: "at",
+    show: { Match: "match_id", Name: "user_name", Message: "text", "Caught by": "caught_by", At: "at" },
+  },
+  summaries: {
+    label: "Innings summaries",
+    about: "The headline and three highlights written at each break.",
+    keep: FOREVER,
+    at: "claimed_at",
+    show: { Match: "match_id", Innings: "innings", Headline: "headline", "Written by": "source", At: "claimed_at" },
+  },
+  ask_log: {
+    label: "Questions asked",
+    about: "What fans asked the match, without their names.",
+    keep: "14 days",
+    at: "at",
+    show: { Match: "match_id", Question: "question", Answer: "answer", Refused: "refused", At: "at" },
+  },
+  ai_stats: {
+    label: "AI usage",
+    about: "Calls, failures and rejected lines, counted by the hour.",
+    keep: "14 days",
+    at: "hour",
+    show: { Hour: "hour", Feature: "feature", Calls: "calls", Failed: "failed", Rejected: "rejected" },
+  },
+  audit: {
+    label: "Activity log",
+    about: "Who changed what in Studio.",
+    keep: "90 days",
+    at: "at",
+    show: { Who: "user_name", Action: "action", Match: "match_id", Detail: "detail", At: "at" },
+  },
+  push_subscriptions: {
+    label: "Wicket alerts",
+    about: "Browsers that asked to be told about wickets. Addresses are never shown.",
+    keep: "Until that match ends",
+    at: "created_at",
+    show: { Match: "match_id", "Turned on": "created_at" },
+  },
+  requests: {
+    label: "Requests",
+    about: "Demo bookings, questions and reports from the public pages. Answer them in the Inbox.",
+    keep: "180 days",
+    at: "at",
+    show: { Kind: "kind", Done: "done", Sent: "at" },
+  },
+  email_choices: {
+    label: "Email choices",
+    about: "Who asked for which emails. No row means no emails.",
+    keep: "Until they change it",
+    at: "at",
+    show: { Product: "product", Changelog: "changelog", Changed: "at" },
+  },
+  api_keys: {
+    label: "API keys",
+    about: "Only a hash of each key is stored, and even that is never shown.",
+    keep: "Until revoked",
+    at: "created_at",
+    show: { "Starts with": "start", Made: "created_at", "Last used": "used_at" },
+  },
+  hooks: {
+    label: "Connections",
+    about: "Where events are sent. Addresses and secrets are never shown.",
+    keep: "Until disconnected",
+    at: "created_at",
+    show: { Kind: "kind", Match: "match_id", Events: "array_to_string(events, ', ')", Made: "created_at" },
+  },
+  deliveries: {
+    label: "Deliveries",
+    about: "Each event sent to another app, and what came back.",
+    keep: "14 days",
+    at: "at",
+    show: { Event: "event", Match: "match_id", State: "state", Tries: "tries", Answer: "code", At: "at" },
+  },
+  checks: {
+    label: "Status checks",
+    about: "One row every five minutes. The status page is drawn from these.",
+    keep: "90 days",
+    at: "at",
+    show: { At: "at", "Web ms": "web_ms", "API ms": "api_ms", "Database ms": "db_ms", Feed: "feed", Webhooks: "hooks" },
+  },
+  presence: {
+    label: "Who is watching",
+    about: "Open connections on each server, refreshed every 10 seconds.",
+    keep: "1 hour",
+    at: "at",
+    show: { Match: "match_id", Fans: "fans", At: "at" },
+  },
 };
 
 function store() {
   const url = poolUrl();
   if (!url) return { store: "Postgres, in memory on this computer", region: null };
   const host = new URL(url).hostname;
-  return { store: host.includes("supabase") ? "Supabase Postgres" : "Postgres", region: host.match(/\b[a-z]{2}-[a-z]+-\d\b/)?.[0] ?? null };
+  return {
+    store: host.includes("supabase") ? "Supabase Postgres" : "Postgres",
+    region: host.match(/\b[a-z]{2}-[a-z]+-\d\b/)?.[0] ?? null,
+  };
 }
 
 export class Insight {
-  constructor(private db: Db, private matches: StudioMatches) {}
+  constructor(
+    private db: Db,
+    private matches: StudioMatches,
+  ) {}
 
   private async watching() {
-    const [r] = await this.db.query("select coalesce(sum(fans), 0)::int as fans, count(distinct instance)::int as instances from krikbuzz.presence where at > now() - interval '30 seconds'");
+    const [r] = await this.db.query(
+      "select coalesce(sum(fans), 0)::int as fans, count(distinct instance)::int as instances from krikbuzz.presence where at > now() - interval '30 seconds'",
+    );
     return r as { fans: number; instances: number };
   }
 
-  activity = async (user: User, before = Number.MAX_SAFE_INTEGER, match: string | null = null, limit = 50) => (await this.db.query(`
+  activity = async (user: User, before = Number.MAX_SAFE_INTEGER, match: string | null = null, limit = 50) =>
+    (await this.db.query(
+      `
     select a.id, a.at, a.user_name as who, a.action, a.match_id as "matchId", m.title as match, a.detail from krikbuzz.audit a left join krikbuzz.matches m on m.id = a.match_id
-    where a.id < $1 and ($2::text is null or a.match_id = $2) and ($4 <> 'fan' or a.user_id = $5) order by a.id desc limit $3`, [before, match, limit, user.role, user.id])) as Activity[];
+    where a.id < $1 and ($2::text is null or a.match_id = $2) and ($4 <> 'fan' or a.user_id = $5) order by a.id desc limit $3`,
+      [before, match, limit, user.role, user.id],
+    )) as Activity[];
 
   async overview(user: User): Promise<Overview> {
     const [matches, watching, [today], activity] = await Promise.all([
-      this.matches.list(user, { only: "now" }), this.watching(),
-      this.db.query(`select (select count(*)::int from krikbuzz.balls where kind = 'ball' and bowled_at > now() - interval '24 hours') as balls,
+      this.matches.list(user, { only: "now" }),
+      this.watching(),
+      this.db
+        .query(`select (select count(*)::int from krikbuzz.balls where kind = 'ball' and bowled_at > now() - interval '24 hours') as balls,
         (select count(*)::int from krikbuzz.balls where kind = 'ball' and scored_by is not null and bowled_at > now() - interval '24 hours') as scored,
         (select count(*)::int from krikbuzz.predictions where created_at > now() - interval '24 hours') as predictions,
         (select count(*)::int from krikbuzz.chat where created_at > now() - interval '24 hours') as messages,
@@ -82,31 +303,63 @@ export class Insight {
 
   async data(): Promise<DataOverview> {
     const names = Object.keys(TABLES);
-    const rows = await this.db.query(names.map((n) => `select '${n}' as name, count(*)::int as rows, ${TABLES[n]!.at ? `max(${TABLES[n]!.at})` : "null::timestamptz"} as last,
-      pg_total_relation_size('krikbuzz.${n}')::bigint as bytes from krikbuzz.${n}`).join(" union all "));
-    const tables: DataTable[] = names.map((n) => { const r = rows.find((x) => x.name === n)!; const { label, about, keep } = TABLES[n]!; return { name: n, label, about, keep, rows: r.rows, bytes: Number(r.bytes), last: r.last }; });
+    const rows = await this.db.query(
+      names
+        .map(
+          (
+            n,
+          ) => `select '${n}' as name, count(*)::int as rows, ${TABLES[n]!.at ? `max(${TABLES[n]!.at})` : "null::timestamptz"} as last,
+      pg_total_relation_size('krikbuzz.${n}')::bigint as bytes from krikbuzz.${n}`,
+        )
+        .join(" union all "),
+    );
+    const tables: DataTable[] = names.map((n) => {
+      const r = rows.find((x) => x.name === n)!;
+      const { label, about, keep } = TABLES[n]!;
+      return { name: n, label, about, keep, rows: r.rows, bytes: Number(r.bytes), last: r.last };
+    });
     return { ...store(), schema: "krikbuzz", bytes: tables.reduce((n, t) => n + t.bytes, 0), tables };
   }
 
   async rows(user: User, name: string) {
     if (!Object.hasOwn(TABLES, name)) throw new HttpError(404, "There is no such table.");
-    const t = TABLES[name]!, columns = Object.keys(t.show);
-    const rows = await this.db.query(`select ${columns.map((c) => `${t.show[c]} as "${c}"`).join(", ")} from krikbuzz.${name} order by ${t.at ? `${t.at} desc nulls last` : "1"} limit 25`);
-    return { ...t, show: undefined, name, columns, rows: name === "users" && user.role !== "owner" ? rows.map((r) => ({ ...r, Email: mask(r.Email) })) : rows };
+    const t = TABLES[name]!,
+      columns = Object.keys(t.show);
+    const rows = await this.db.query(
+      `select ${columns.map((c) => `${t.show[c]} as "${c}"`).join(", ")} from krikbuzz.${name} order by ${t.at ? `${t.at} desc nulls last` : "1"} limit 25`,
+    );
+    return {
+      ...t,
+      show: undefined,
+      name,
+      columns,
+      rows: name === "users" && user.role !== "owner" ? rows.map((r) => ({ ...r, Email: mask(r.Email) })) : rows,
+    };
   }
 
   async health(): Promise<Health> {
     const [watching, [beat], features, questions] = await Promise.all([
       this.watching(),
       // The gap between each demo ball and the one before it, over the last ten minutes.
-      this.db.query(`with g as (select bowled_at, extract(epoch from bowled_at - lag(bowled_at) over (order by seq)) * 1000 as gap
+      this.db
+        .query(`with g as (select bowled_at, extract(epoch from bowled_at - lag(bowled_at) over (order by seq)) * 1000 as gap
           from krikbuzz.balls where match_id = 'demo' and bowled_at > now() - interval '10 minutes')
         select (extract(epoch from clock_timestamp() - max(bowled_at)) * 1000)::int as "lastBallMs", avg(gap)::int as "averageMs", max(gap)::int as "longestMs" from g`),
-      this.db.query(`select feature, sum(calls)::int as calls, sum(failed)::int as failed, sum(rejected)::int as rejected, coalesce(sum(ms) / nullif(sum(calls), 0), 0)::int as "averageMs"
+      this.db
+        .query(`select feature, sum(calls)::int as calls, sum(failed)::int as failed, sum(rejected)::int as rejected, coalesce(sum(ms) / nullif(sum(calls), 0), 0)::int as "averageMs"
         from krikbuzz.ai_stats where hour > now() - interval '24 hours' group by feature order by feature`),
-      this.db.query(`select id, at, match_id as "matchId", question, answer, refused, source, ms from krikbuzz.ask_log order by id desc limit 30`),
+      this.db.query(
+        `select id, at, match_id as "matchId", question, answer, refused, source, ms from krikbuzz.ask_log order by id desc limit 30`,
+      ),
     ]);
-    return { store: store().store, bus: process.env.REDIS_URL ? "Redis pub/sub" : "Postgres", instances: watching.instances, watching: watching.fans, beat: beat as Health["beat"],
-      ai: { providers: providersReady(), features: features as Health["ai"]["features"] }, questions: questions as Health["questions"] };
+    return {
+      store: store().store,
+      bus: process.env.REDIS_URL ? "Redis pub/sub" : "Postgres",
+      instances: watching.instances,
+      watching: watching.fans,
+      beat: beat as Health["beat"],
+      ai: { providers: providersReady(), features: features as Health["ai"]["features"] },
+      questions: questions as Health["questions"],
+    };
   }
 }

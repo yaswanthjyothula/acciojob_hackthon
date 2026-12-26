@@ -1,6 +1,17 @@
 import { autoCommentary } from "../../shared/auto-commentary.ts";
 import { oversText, runRate, standing } from "../../shared/cricket.ts";
-import type { Ball, InningsCard, LeaderRow, MatchInfo, MatchStatus, Prediction, Score, Snapshot, SquadPlayer, Team } from "../../shared/types.ts";
+import type {
+  Ball,
+  InningsCard,
+  LeaderRow,
+  MatchInfo,
+  MatchStatus,
+  Prediction,
+  Score,
+  Snapshot,
+  SquadPlayer,
+  Team,
+} from "../../shared/types.ts";
 import type { MatchData } from "../ai/lookups.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
@@ -8,19 +19,39 @@ import { HttpError } from "../core/errors.ts";
 /** Turns the database's ball into the public one: every ball always has a commentary line. */
 export function toBall(raw: any): Ball {
   const { aiCommentary, commentaryBy, ...ball } = raw;
-  if (ball.type === "undo") return { ...ball, commentary: `Scorer's correction. ${ball.batting} are ${ball.score.runs}/${ball.score.wickets}.`, commentarySource: "auto" };
-  return { ...ball, commentary: aiCommentary ?? autoCommentary(ball), commentarySource: aiCommentary ? commentaryBy : "auto" };
+  if (ball.type === "undo")
+    return {
+      ...ball,
+      commentary: `Scorer's correction. ${ball.batting} are ${ball.score.runs}/${ball.score.wickets}.`,
+      commentarySource: "auto",
+    };
+  return {
+    ...ball,
+    commentary: aiCommentary ?? autoCommentary(ball),
+    commentarySource: aiCommentary ? commentaryBy : "auto",
+  };
 }
 
 const score = (r: any): Score => ({
-  runs: r.runs ?? 0, wickets: r.wickets ?? 0, legalBalls: r.legal_balls ?? 0, overs: oversText(r.legal_balls ?? 0),
-  runRate: runRate(r.runs ?? 0, r.legal_balls ?? 0), target: r.target ?? null,
+  runs: r.runs ?? 0,
+  wickets: r.wickets ?? 0,
+  legalBalls: r.legal_balls ?? 0,
+  overs: oversText(r.legal_balls ?? 0),
+  runRate: runRate(r.runs ?? 0, r.legal_balls ?? 0),
+  target: r.target ?? null,
 });
 
 const NOBODY: Team = { id: "", name: "To be decided", short: "TBD", colour: "#9aa0c3" };
-const STATUS: Record<string, MatchStatus> = { scheduled: "scheduled", live: "live", innings_over: "break", match_over: "finished", finished: "finished" };
+const STATUS: Record<string, MatchStatus> = {
+  scheduled: "scheduled",
+  live: "live",
+  innings_over: "break",
+  match_over: "finished",
+  finished: "finished",
+};
 /** Only what fans may see of a team. Never who created it. */
-export const teamSql = (t: string) => `case when ${t}.id is not null then jsonb_build_object('id', ${t}.id, 'name', ${t}.name, 'short', ${t}.short, 'colour', ${t}.colour) end`;
+export const teamSql = (t: string) =>
+  `case when ${t}.id is not null then jsonb_build_object('id', ${t}.id, 'name', ${t}.name, 'short', ${t}.short, 'colour', ${t}.colour) end`;
 
 const INFO = `
   select m.*, i.runs, i.wickets, i.legal_balls, i.target, ${teamSql("h")} as home, ${teamSql("a")} as away, ${teamSql("bt")} as bat, ${teamSql("bw")} as bowl_team,
@@ -37,14 +68,30 @@ const INFO = `
 function toInfo(m: any): MatchInfo {
   const status: MatchStatus = m.mode === "auto" ? "live" : STATUS[m.phase]!; // the demo's breaks last one ball
   // The simulator has no home side, so the one that batted first stands in.
-  const home: Team = m.home ?? (m.innings === 2 ? m.bowl_team : m.bat) ?? NOBODY, away: Team = m.away ?? (m.innings === 2 ? m.bat : m.bowl_team) ?? NOBODY;
+  const home: Team = m.home ?? (m.innings === 2 ? m.bowl_team : m.bat) ?? NOBODY,
+    away: Team = m.away ?? (m.innings === 2 ? m.bat : m.bowl_team) ?? NOBODY;
   const homeBats = !m.toss_winner || (m.toss_choice === "bat") === (m.toss_winner === m.home_team);
   return {
-    id: m.id, title: m.title, venue: m.venue, status, fixture: m.fixture, seq: m.last_seq, overs: m.overs,
-    mode: m.mode, practice: m.practice, startsAt: m.starts_at, home, away,
+    id: m.id,
+    title: m.title,
+    venue: m.venue,
+    status,
+    fixture: m.fixture,
+    seq: m.last_seq,
+    overs: m.overs,
+    mode: m.mode,
+    practice: m.practice,
+    startsAt: m.starts_at,
+    home,
+    away,
     toss: m.toss_winner ? { winner: m.toss_winner, choice: m.toss_choice } : null,
-    innings: m.innings, batting: m.bat ?? (homeBats ? home : away), bowling: m.bowl_team ?? (homeBats ? away : home),
-    score: score(m), result: m.result, first: m.first_team ? { team: m.first_team, score: score(m.first_score) } : null, ballIntervalMs: m.ball_interval_ms,
+    innings: m.innings,
+    batting: m.bat ?? (homeBats ? home : away),
+    bowling: m.bowl_team ?? (homeBats ? away : home),
+    score: score(m),
+    result: m.result,
+    first: m.first_team ? { team: m.first_team, score: score(m.first_score) } : null,
+    ballIntervalMs: m.ball_interval_ms,
     nextOver: status !== "finished" && m.started < m.overs ? { innings: m.next_innings, over: m.started + 1 } : null,
   };
 }
@@ -74,7 +121,8 @@ export class Matches {
   async ballsAfter(id: string, seq: number, limit = 500): Promise<Ball[]> {
     const rows = await this.db.query(
       "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and seq > $2 order by seq limit $3",
-      [id, seq, limit]);
+      [id, seq, limit],
+    );
     return rows.map((r) => toBall(r.b));
   }
 
@@ -105,39 +153,83 @@ export class Matches {
   async scorecard(id: string, fixture: number): Promise<InningsCard[]> {
     const at = [id, fixture];
     const [inns, bats, bowls, squads, extras] = await Promise.all([
-      this.db.query(`select i.*, ${teamSql("a")} as bat, ${teamSql("b")} as bowl_team, s.headline, s.highlights, s.source
+      this.db.query(
+        `select i.*, ${teamSql("a")} as bat, ${teamSql("b")} as bowl_team, s.headline, s.highlights, s.source
         from krikbuzz.innings i join krikbuzz.teams a on a.id = i.batting_team join krikbuzz.teams b on b.id = i.bowling_team
         left join krikbuzz.summaries s on s.match_id = i.match_id and s.fixture = i.fixture and s.innings = i.innings
-        where i.match_id = $1 and i.fixture = $2 order by i.innings`, at),
-      this.db.query(`select b.*, p.name from krikbuzz.batting b join krikbuzz.players p on p.id = b.player_id
-        where match_id = $1 and fixture = $2 order by innings, position`, at),
-      this.db.query(`select b.*, p.name from krikbuzz.bowling b join krikbuzz.players p on p.id = b.player_id
-        where match_id = $1 and fixture = $2 order by innings, position`, at),
-      this.db.query(`select t.team_id, s.player_id as id, p.name, coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
+        where i.match_id = $1 and i.fixture = $2 order by i.innings`,
+        at,
+      ),
+      this.db.query(
+        `select b.*, p.name from krikbuzz.batting b join krikbuzz.players p on p.id = b.player_id
+        where match_id = $1 and fixture = $2 order by innings, position`,
+        at,
+      ),
+      this.db.query(
+        `select b.*, p.name from krikbuzz.bowling b join krikbuzz.players p on p.id = b.player_id
+        where match_id = $1 and fixture = $2 order by innings, position`,
+        at,
+      ),
+      this.db.query(
+        `select t.team_id, s.player_id as id, p.name, coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
         from (select distinct batting_team as team_id from krikbuzz.innings where match_id = $1 and fixture = $2) t
         cross join lateral krikbuzz.side($1, t.team_id) s join krikbuzz.players p on p.id = s.player_id
-        left join krikbuzz.lineups l on l.match_id = $1 and l.player_id = p.id order by s.spot`, at),
-      this.db.query(`select innings, coalesce(sum(extras) filter (where extra_type = 'wide'), 0)::int as wides, (count(*) filter (where extra_type = 'noball'))::int as "noBalls",
+        left join krikbuzz.lineups l on l.match_id = $1 and l.player_id = p.id order by s.spot`,
+        at,
+      ),
+      this.db.query(
+        `select innings, coalesce(sum(extras) filter (where extra_type = 'wide'), 0)::int as wides, (count(*) filter (where extra_type = 'noball'))::int as "noBalls",
           (coalesce(sum(extras) filter (where extra_type = 'bye'), 0) + coalesce(sum(extras - 1) filter (where extra_type = 'noball'), 0))::int as byes,
           coalesce(sum(extras) filter (where extra_type = 'legbye'), 0)::int as "legByes"
-        from krikbuzz.balls where match_id = $1 and fixture = $2 and kind = 'ball' and not undone group by innings`, at),
+        from krikbuzz.balls where match_id = $1 and fixture = $2 and kind = 'ball' and not undone group by innings`,
+        at,
+      ),
     ]);
     const who = new Map(squads.map((p) => [p.id, p]));
     return inns.map((i) => {
       const batters = bats.filter((b) => b.innings === i.innings);
       const batted = new Set(batters.map((b) => b.player_id));
-      const { innings: _, ...extrasBy } = extras.find((e) => e.innings === i.innings) ?? { innings: 0, wides: 0, noBalls: 0, byes: 0, legByes: 0 };
+      const { innings: _, ...extrasBy } = extras.find((e) => e.innings === i.innings) ?? {
+        innings: 0,
+        wides: 0,
+        noBalls: 0,
+        byes: 0,
+        legByes: 0,
+      };
       return {
-        innings: i.innings, batting: i.bat, bowling: i.bowl_team, score: score(i), extras: i.extras, extrasBy: extrasBy as InningsCard["extrasBy"], done: i.done,
+        innings: i.innings,
+        batting: i.bat,
+        bowling: i.bowl_team,
+        score: score(i),
+        extras: i.extras,
+        extrasBy: extrasBy as InningsCard["extrasBy"],
+        done: i.done,
         batters: batters.map((b) => ({
-          id: b.player_id, name: b.name, runs: b.runs, balls: b.balls, fours: b.fours, sixes: b.sixes,
-          strikeRate: b.balls ? Math.round((b.runs * 1000) / b.balls) / 10 : 0, out: b.out_text,
-          ...(who.get(b.player_id)?.captain ? { captain: true } : {}), ...(who.get(b.player_id)?.keeper ? { keeper: true } : {}),
+          id: b.player_id,
+          name: b.name,
+          runs: b.runs,
+          balls: b.balls,
+          fours: b.fours,
+          sixes: b.sixes,
+          strikeRate: b.balls ? Math.round((b.runs * 1000) / b.balls) / 10 : 0,
+          out: b.out_text,
+          ...(who.get(b.player_id)?.captain ? { captain: true } : {}),
+          ...(who.get(b.player_id)?.keeper ? { keeper: true } : {}),
         })),
-        bowlers: bowls.filter((b) => b.innings === i.innings).map((b) => ({
-          id: b.player_id, name: b.name, overs: oversText(b.legal_balls), legalBalls: b.legal_balls, runs: b.runs,
-          wickets: b.wickets, wides: b.wides, noBalls: b.no_balls, maidens: b.maidens, economy: runRate(b.runs, b.legal_balls),
-        })),
+        bowlers: bowls
+          .filter((b) => b.innings === i.innings)
+          .map((b) => ({
+            id: b.player_id,
+            name: b.name,
+            overs: oversText(b.legal_balls),
+            legalBalls: b.legal_balls,
+            runs: b.runs,
+            wickets: b.wickets,
+            wides: b.wides,
+            noBalls: b.no_balls,
+            maidens: b.maidens,
+            economy: runRate(b.runs, b.legal_balls),
+          })),
         yetToBat: squads.filter((p) => p.team_id === i.batting_team && !batted.has(p.id)).map((p) => p.name),
         summary: i.headline ? { headline: i.headline, highlights: i.highlights, source: i.source } : null,
       };
@@ -146,33 +238,58 @@ export class Matches {
 
   /** Both sides as picked for this match, in batting order. */
   async squads(id: string, teams: string[]): Promise<Record<string, SquadPlayer[]>> {
-    const rows = await this.db.query(`select v.team, p.id, p.name, p.role, p.bowl_style as style, coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
+    const rows = await this.db.query(
+      `select v.team, p.id, p.name, p.role, p.bowl_style as style, coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
       from unnest($2::text[]) v (team) cross join lateral krikbuzz.side($1, v.team) s join krikbuzz.players p on p.id = s.player_id
-      left join krikbuzz.lineups l on l.match_id = $1 and l.player_id = p.id order by v.team, s.spot`, [id, teams]);
-    return Object.fromEntries(teams.map((t) => [t, rows.filter((r) => r.team === t).map(({ team: _, ...p }) => p as SquadPlayer)]));
+      left join krikbuzz.lineups l on l.match_id = $1 and l.player_id = p.id order by v.team, s.spot`,
+      [id, teams],
+    );
+    return Object.fromEntries(
+      teams.map((t) => [t, rows.filter((r) => r.team === t).map(({ team: _, ...p }) => p as SquadPlayer)]),
+    );
   }
 
   async snapshot(id: string): Promise<Snapshot> {
     const match = await this.info(id);
     const [innings, recent, squads] = await Promise.all([
       this.scorecard(id, match.fixture),
-      this.db.query("select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and seq <= $2 and kind = 'ball' and not undone order by seq desc limit 60", [id, match.seq]),
+      this.db.query(
+        "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and seq <= $2 and kind = 'ball' and not undone order by seq desc limit 60",
+        [id, match.seq],
+      ),
       this.squads(id, [match.home.id, match.away.id]),
     ]);
-    return { match, innings, balls: recent.reverse().map((r) => toBall(r.b)), squads, savedAt: new Date().toISOString() };
+    return {
+      match,
+      innings,
+      balls: recent.reverse().map((r) => toBall(r.b)),
+      squads,
+      savedAt: new Date().toISOString(),
+    };
   }
 
   /** Everything "Ask the match" is allowed to know. */
   async data(id: string): Promise<MatchData> {
     const [match, row] = await Promise.all([this.info(id), this.row(id)]);
     const [innings, balls, squads] = await Promise.all([
-      this.scorecard(id, match.fixture), this.ballsAfter(id, row.fixture_start_seq - 1, 3000), this.squads(id, [match.home.id, match.away.id])]);
-    return { match, innings, balls: standing(balls), squads: [match.home, match.away].flatMap((t) => squads[t.id]!.map((p) => ({ name: p.name, team: t.name, captain: p.captain }))) };
+      this.scorecard(id, match.fixture),
+      this.ballsAfter(id, row.fixture_start_seq - 1, 3000),
+      this.squads(id, [match.home.id, match.away.id]),
+    ]);
+    return {
+      match,
+      innings,
+      balls: standing(balls),
+      squads: [match.home, match.away].flatMap((t) =>
+        squads[t.id]!.map((p) => ({ name: p.name, team: t.name, captain: p.captain })),
+      ),
+    };
   }
 
   async leaderboard(id: string, scope: "match" | "all", me?: string) {
     const m = await this.row(id);
-    const rows = await this.db.query<LeaderRow>(`
+    const rows = await this.db.query<LeaderRow>(
+      `
       with totals as (
         select p.user_id, u.name, sum(p.points)::int as points, count(*)::int as predictions,
           (count(*) filter (where p.points = 10))::int as exact, min(p.id) as first_id
@@ -183,27 +300,37 @@ export class Matches {
         row_number() over (order by points desc, exact desc, first_id) as pos from totals)
       select rank, user_id as "userId", name, points, predictions, exact
       from ranked where pos <= 50 or user_id = $3::uuid order by pos`,
-      [id, scope === "match" ? m.fixture : null, me ?? null]);
+      [id, scope === "match" ? m.fixture : null, me ?? null],
+    );
     return { leaderboard: rows, me: rows.find((r) => r.userId === me) ?? null, scope };
   }
 
   /** What a fan has done here, for their own page. */
   async history(user: string) {
     const [[stats], predictions] = await Promise.all([
-      this.db.query(`select (count(*) filter (where status = 'scored'))::int as predictions, coalesce(sum(points), 0)::int as points,
-        (count(*) filter (where points = 10))::int as exact, count(distinct (match_id, fixture))::int as matches from krikbuzz.predictions where user_id = $1`, [user]),
-      this.db.query(`select p.id, p.match_id as "matchId", m.title, t.short as team, p.innings, p.over_no as over, p.bucket, p.status, p.actual_runs as "actualRuns", p.points, p.created_at as at
+      this.db.query(
+        `select (count(*) filter (where status = 'scored'))::int as predictions, coalesce(sum(points), 0)::int as points,
+        (count(*) filter (where points = 10))::int as exact, count(distinct (match_id, fixture))::int as matches from krikbuzz.predictions where user_id = $1`,
+        [user],
+      ),
+      this.db.query(
+        `select p.id, p.match_id as "matchId", m.title, t.short as team, p.innings, p.over_no as over, p.bucket, p.status, p.actual_runs as "actualRuns", p.points, p.created_at as at
         from krikbuzz.predictions p join krikbuzz.matches m on m.id = p.match_id
         left join krikbuzz.innings i on (i.match_id, i.fixture, i.innings) = (p.match_id, p.fixture, p.innings) left join krikbuzz.teams t on t.id = i.batting_team
-        where p.user_id = $1 order by p.id desc limit 60`, [user]),
+        where p.user_id = $1 order by p.id desc limit 60`,
+        [user],
+      ),
     ]);
     return { stats, predictions };
   }
 
   async myPredictions(id: string, user: string): Promise<Prediction[]> {
-    return this.db.query(`
+    return this.db.query(
+      `
       select p.fixture, p.innings, p.over_no as over, p.bucket, p.status, p.actual_runs as "actualRuns", p.points
       from krikbuzz.predictions p join krikbuzz.matches m on m.id = p.match_id
-      where p.match_id = $1 and p.user_id = $2 and p.fixture >= m.fixture order by p.id desc limit 40`, [id, user]);
+      where p.match_id = $1 and p.user_id = $2 and p.fixture >= m.fixture order by p.id desc limit 40`,
+      [id, user],
+    );
   }
 }

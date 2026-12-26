@@ -6,8 +6,16 @@ export function createStore<T>(initial: T) {
   const watchers = new Set<() => void>();
   return {
     get: () => value,
-    set: (next: T) => { value = next; watchers.forEach((fn) => fn()); },
-    watch: (fn: () => void) => { watchers.add(fn); return () => { watchers.delete(fn); }; },
+    set: (next: T) => {
+      value = next;
+      watchers.forEach((fn) => fn());
+    },
+    watch: (fn: () => void) => {
+      watchers.add(fn);
+      return () => {
+        watchers.delete(fn);
+      };
+    },
   };
 }
-export const useStore = <T,>(s: ReturnType<typeof createStore<T>>) => useSyncExternalStore(s.watch, s.get);
+export const useStore = <T>(s: ReturnType<typeof createStore<T>>) => useSyncExternalStore(s.watch, s.get);

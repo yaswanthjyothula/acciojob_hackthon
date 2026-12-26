@@ -6,7 +6,8 @@ import { createStore, useStore } from "./store.ts";
 
 /** Every match on the public list. The first is always the demo, whose batting side dresses the site. */
 const board = createStore<MatchInfo[] | null>(null);
-let users = 0, timer: ReturnType<typeof setInterval> | undefined;
+let users = 0,
+  timer: ReturnType<typeof setInterval> | undefined;
 
 async function read() {
   if (document.hidden && board.get()) return;
@@ -15,7 +16,9 @@ async function read() {
     // A match that is open on the page may already be a ball ahead of this answer.
     board.set(matches.map((m) => board.get()?.find((had) => had.id === m.id && had.seq > m.seq) ?? m));
     if (matches[0]) wearKit(matches[0].batting.colour, matches[0].bowling.colour);
-  } catch { /* offline: the last colours stay on */ }
+  } catch {
+    /* offline: the last colours stay on */
+  }
 }
 
 /** Called with every ball of a match that is open on the page, so no two scores on a screen ever differ. */
@@ -27,8 +30,13 @@ export function moveBoard(m: MatchInfo) {
 /** Fetched on arrival and every 15 seconds. A match that is open on the page moves its own line with every ball. */
 export function useBoard() {
   useEffect(() => {
-    if (!users++) { void read(); timer = setInterval(read, 15_000); }
-    return () => { if (!--users) clearInterval(timer); };
+    if (!users++) {
+      void read();
+      timer = setInterval(read, 15_000);
+    }
+    return () => {
+      if (!--users) clearInterval(timer);
+    };
   }, []);
   return useStore(board);
 }

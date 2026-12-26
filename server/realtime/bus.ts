@@ -2,7 +2,11 @@ import pg from "pg";
 import { clientConfig, type Db } from "../core/db.ts";
 
 /** A message every server instance should hear. `m` is the match id. */
-export interface BusEvent { k: string; m: string; [key: string]: any }
+export interface BusEvent {
+  k: string;
+  m: string;
+  [key: string]: any;
+}
 
 export interface Bus {
   /** False while the live subscription is down; the hub then polls faster. */
@@ -20,7 +24,10 @@ export class PgBus implements Bus {
   private client?: pg.Client;
   private stopped = true;
   private retry?: NodeJS.Timeout;
-  constructor(private db: Db, private url: string) {}
+  constructor(
+    private db: Db,
+    private url: string,
+  ) {}
 
   async start(onEvent: (e: BusEvent) => void) {
     this.stopped = false;
