@@ -244,9 +244,12 @@ describe("studio", () => {
     expect((await call("DELETE", "/api/me", { password: PASS }, shared.token)).status).toBe(403);
     expect((await call("POST", "/api/me/password", { current: PASS, password: "hijacked-1" }, shared.token)).status).toBe(403);
     expect((await call("DELETE", "/api/me", { password: "wrong" }, p.token)).status).toBe(400);
+    await call("POST", "/api/site/support", { name: "P", email: p.email, message: "Please forget this too." });
+    await call("PUT", "/api/site/email-choices", { product: true }, p.token);
     expect((await call("DELETE", "/api/me", { password: PASS }, p.token)).body).toEqual({ deleted: true });
     expect((await call("GET", "/api/me", undefined, p.token)).status).toBe(401);
     expect((await call("POST", "/api/auth/login", { email: p.email, password: PASS })).status).toBe(401);
+    expect(await db.query("select 1 from krikbuzz.requests where email = $1 union all select 1 from krikbuzz.email_choices where email = $1", [p.email])).toEqual([]);
   });
 
   it("writes down who did what", async () => {
