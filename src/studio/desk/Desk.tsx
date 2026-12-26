@@ -19,6 +19,7 @@ import { ScoreStrip } from "./ScoreStrip.tsx";
 import { Openers, Setup } from "./Setup.tsx";
 import { describe, useDesk, type DeskState, type DeskStore, type Press } from "./store.ts";
 import { Wicket } from "./Wicket.tsx";
+import { startPractice } from "../practice.ts";
 
 const name = (d: Desk, id: string | null) => playerOf(d, id)?.name ?? "";
 const rate = (runs: number, balls: number) => (balls ? ((runs * 100) / balls).toFixed(0) : "0");
@@ -107,6 +108,7 @@ export default function DeskPage({ id }: { id: string }) {
   useTitle(desk ? `${desk.teams[desk.batting ?? desk.home]!.short} ${desk.score.runs}/${desk.score.wickets} (${oversText(desk.score.legalBalls)}) Scoring desk` : "Scoring desk");
 
   if (s.status === "missing") return <section className="empty-page"><h1>There is no match here</h1><p>It may have been archived, or you may not be its scorer.</p><Link className="btn primary" href="/studio/matches">See your matches</Link></section>;
+  if (s.status === "simulated") return <section className="empty-page"><h1>The simulator scores this one</h1><p>To score by hand, start a practice match. It opens in a few seconds, with two full teams ready to go.</p><div className="row"><button type="button" className="btn primary" onClick={() => void startPractice()}>Start a practice match</button><Link className="btn quiet" href="/studio/matches">See your matches</Link></div></section>;
   if (s.status === "failed") return <section className="empty-page"><h1>The desk couldn't open</h1><p>{s.problem}</p><button type="button" className="btn primary" onClick={() => void store.load()}>Try again</button></section>;
   if (!desk) return <section className="desk"><Bones n={8} /></section>;
 

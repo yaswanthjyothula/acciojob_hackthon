@@ -7,7 +7,7 @@ import { share } from "../../lib/share.ts";
 import { Bones, Crest, inKit, plural } from "../../ui/bits.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { Menu } from "../../ui/Menu.tsx";
-import { startPractice } from "../Studio.tsx";
+import { startPractice } from "../practice.ts";
 import { MatchRow, PageHead, Trouble } from "./Overview.tsx";
 
 export function Matches({ making }: { making: boolean }) {

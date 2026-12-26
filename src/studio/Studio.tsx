@@ -1,9 +1,8 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import "../styles/pad.css";
 import "../styles/studio.css";
-import { useSession, useTitle, toast } from "../lib/hooks.ts";
-import { api, refreshSession, type ApiError } from "../lib/api.ts";
-import { go, Link } from "../lib/nav.tsx";
+import { useSession, useTitle } from "../lib/hooks.ts";
+import { Link } from "../lib/nav.tsx";
 import type { Role } from "../../shared/types.ts";
 import { Account, AuthForm } from "../ui/Auth.tsx";
 import { Ball3, Bones } from "../ui/bits.tsx";
@@ -11,6 +10,7 @@ import { Icon, type IconName } from "../ui/icons.tsx";
 import { Sheet } from "../ui/Sheet.tsx";
 import { Activity, Overview } from "./pages/Overview.tsx";
 import { Matches } from "./pages/Matches.tsx";
+import { startPractice } from "./practice.ts";
 
 const Desk = lazy(() => import("./desk/Desk.tsx"));
 const Teams = lazy(() => import("./pages/Teams.tsx"));
@@ -37,11 +37,6 @@ const SECTIONS: Section[] = [
 ];
 const may = (role: Role, s: Section) => s.for === "scorer" || role !== "fan";
 
-export async function startPractice(body: object = {}) {
-  try { const { id } = await api<{ id: string }>("POST", "/studio/practice", body); await refreshSession(); await go(`/studio/match/${id}`); }
-  catch (err) { toast((err as ApiError).message, "bad"); }
-}
-
 export default function Studio({ path }: { path: string }) {
   const s = useSession(), [menu, setMenu] = useState(false);
   const [first = "", ...rest] = path.replace(/^\/studio\/?/, "").split("/").filter(Boolean);
@@ -50,7 +45,7 @@ export default function Studio({ path }: { path: string }) {
   if (!s) return <Door />;
   if (!s.user.studio) return <NoDesk name={s.user.name} />;
   const links = SECTIONS.filter((x) => may(s.user.role, x));
-  const nav = (close?: () => void) => <ul>{links.map((x) => <li key={x.path}><Link href={x.path ? `/studio/${x.path}` : "/studio"} aria-current={!desk && x.path === first ? "page" : undefined} onClick={close}><Icon name={x.icon} /><span>{x.name}</span></Link></li>)}</ul>;
+  const nav = (close?: () => void) => <ul>{links.map((x) => <li key={x.path}><Link href={x.path ? `/studio/${x.path}` : "/studio"} aria-current={!desk && x.path === first ? "page" : undefined} title={desk ? x.name : undefined} onClick={close}><Icon name={x.icon} /><span>{x.name}</span></Link></li>)}</ul>;
   return (
     <div className={`studio ${desk ? "at-desk" : ""}`}>
       <a className="skip" href="#content">Skip to the page</a>

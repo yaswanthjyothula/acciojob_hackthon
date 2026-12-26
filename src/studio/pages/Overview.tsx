@@ -6,7 +6,7 @@ import { useLoad, useSession } from "../../lib/hooks.ts";
 import { Link } from "../../lib/nav.tsx";
 import { agoText, Bones, Crest, dateText, plural, timeText, whenText } from "../../ui/bits.tsx";
 import { Icon, type IconName } from "../../ui/icons.tsx";
-import { startPractice } from "../Studio.tsx";
+import { startPractice } from "../practice.ts";
 
 export const PageHead = ({ title, about, children }: { title: string; about?: string; children?: React.ReactNode }) => <header className="page-head"><div><h1>{title}</h1>{about && <p className="muted">{about}</p>}</div>{children && <div className="row">{children}</div>}</header>;
 export const Trouble = ({ message, again }: { message: string; again(): void }) => <div className="empty-page"><p className="error" role="alert">{message}</p><button type="button" className="btn quiet" onClick={again}>Try again</button></div>;
