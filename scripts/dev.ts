@@ -25,15 +25,24 @@ if (poolUrl()) {
   const local = await openLocalDb();
   db = local.db;
   bus = new LiteBus(local.lite, db);
-  for (const role of ["fan", "admin"]) {
-    await db.query("insert into krikbuzz.users (email, name, password_hash, role) values ($1, $2, $3, $4)",
-      [`${role}@krikbuzz.test`, role === "fan" ? "Test Fan" : "Test Admin", await hashPassword(`${role}-pass-2026`), role]);
+  for (const role of ["fan", "admin", "owner"]) {
+    await db.query("insert into krikbuzz.users (email, name, password_hash, role, shared) values ($1, $2, $3, $4, $5)",
+      [`${role}@krikbuzz.test`, `Test ${role[0]!.toUpperCase()}${role.slice(1)}`, await hashPassword(`${role}-pass-2026`), role, role !== "owner"]);
   }
+  await db.query("insert into krikbuzz.config (key, value) values ('site_url', $1) on conflict (key) do update set value = excluded.value", [`http://localhost:${WEB}`]);
   for (let i = 0; i < 75; i++) await db.query("select krikbuzz.bowl('demo')"); // open mid-match, not on an empty board
   setInterval(() => void db.query("select krikbuzz.tick('demo')").catch(console.error), 250);
 }
 
 createServer({ db, bus }).server.listen(API);
+if (!poolUrl()) {
+  // On Supabase the database makes these two calls. See the migrations with "supabase" in their name.
+  const call = async (path: string) => fetch(`http://localhost:${API}/api/internal/${path}`, { method: "POST", body: path === "check" ? JSON.stringify({ at: (await db.query("select krikbuzz.start_check()::text as at"))[0]!.at }) : "{}",
+    headers: { "x-hook-secret": (await db.query("select value from krikbuzz.config where key = 'hook_secret'"))[0]!.value } }).catch(console.error);
+  setInterval(() => void call("deliver"), 2000);
+  setInterval(() => void call("check"), 60_000);
+  setTimeout(() => void call("check"), 5000);
+}
 const vite = await createVite({ server: { port: WEB, proxy: { "/api": `http://localhost:${API}`, "/ws": { target: `ws://localhost:${API}`, ws: true } } } });
 await vite.listen();
 vite.printUrls();
