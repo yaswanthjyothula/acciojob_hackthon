@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { chase, oversText, oversWords, runRate } from "../../../shared/cricket.ts";
+import { oversText, oversWords, runRate } from "../../../shared/cricket.ts";
 import { canComeIn, playerOf, type Desk, type DeskBatter } from "../../../shared/desk.ts";
 import type { ScoreReply } from "../../../shared/studio.ts";
 import { api } from "../../lib/api.ts";
 import { toast, useMedia, useTitle } from "../../lib/hooks.ts";
 import { useLive } from "../../lib/live.ts";
 import { Link } from "../../lib/nav.tsx";
-import { Bones, Crest, inKit, OverStrip, plural } from "../../ui/bits.tsx";
+import { Bones, inKit, OverStrip, plural } from "../../ui/bits.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { Menu } from "../../ui/Menu.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
@@ -15,6 +15,7 @@ import { BallDetail } from "./LastBall.tsx";
 import { Log } from "./Log.tsx";
 import { Options } from "./Options.tsx";
 import { Pad, type Extra } from "./Pad.tsx";
+import { ScoreStrip } from "./ScoreStrip.tsx";
 import { Openers, Setup } from "./Setup.tsx";
 import { describe, useDesk, type DeskState, type DeskStore, type Press } from "./store.ts";
 import { Wicket } from "./Wicket.tsx";
@@ -33,24 +34,6 @@ function LinkState({ s }: { s: DeskState }) {
   if (s.link === "offline") return <span className="badge warn" role="status">{s.waiting ? `Offline, ${plural(s.waiting, "press", "presses")} kept here` : "Offline, keep scoring"}</span>;
   if (s.waiting) return <span className="badge" role="status">Sending {s.waiting}</span>;
   return <span className="badge good" role="status">{s.reachedMs !== null ? <>Fans saw it in <b className="num">{Math.max(0.1, s.reachedMs / 1000).toFixed(1)} s</b></> : "Saved"}</span>;
-}
-
-function ScoreStrip({ desk }: { desk: Desk }) {
-  const t = desk.teams[desk.batting ?? desk.home]!, { score } = desk;
-  const c = chase({ runs: score.runs, wickets: score.wickets, legalBalls: score.legalBalls, overs: "", runRate: 0, target: score.target }, desk.overs);
-  const now = runRate(score.runs, score.legalBalls), left = desk.overs * 6 - score.legalBalls;
-  return (
-    <section className="score-strip" aria-label="Score">
-      <Crest team={t} />
-      <p className="total"><span className="sr">{t.name} </span><b>{score.runs}<i>/</i>{score.wickets}</b><small className="num">{oversText(score.legalBalls)} of {desk.overs} overs</small></p>
-      <dl>
-        <div><dt>Run rate</dt><dd className="num">{now.toFixed(2)}</dd></div>
-        {desk.phase !== "live" ? <>{score.target && <div><dt>Target</dt><dd className="num">{score.target}</dd></div>}<div><dt>Extras</dt><dd className="num">{score.extras}</dd></div></>
-          : c ? <><div><dt>Need</dt><dd className="num">{c.need} off {c.ballsLeft}</dd></div><div><dt>Required</dt><dd className="num">{c.requiredRate.toFixed(2)}</dd></div></>
-          : <><div><dt>Heading for</dt><dd className="num">{score.legalBalls >= 6 ? Math.round(score.runs + (now * left) / 6) : "–"}</dd></div><div><dt>Extras</dt><dd className="num">{score.extras}</dd></div></>}
-      </dl>
-    </section>
-  );
 }
 
 /** The two batters and the bowler, as the book has them. */

@@ -1,4 +1,5 @@
 import { lazy, Suspense, useState, type ReactNode } from "react";
+import "../styles/pad.css";
 import "../styles/studio.css";
 import { useSession, useTitle, toast } from "../lib/hooks.ts";
 import { api, refreshSession, type ApiError } from "../lib/api.ts";
