@@ -11,6 +11,9 @@ export const bearer = (req: Request) => req.get("authorization");
 /** Who is asking, for rate limits. Vercel writes x-real-ip itself, so a client can't choose it. */
 export const clientIp = (req: Request) => req.get("x-real-ip") ?? req.get("x-forwarded-for")?.split(",")[0] ?? "local";
 
+/** The address people see, such as https://krikbuzz.example. Behind Vercel the server itself is only spoken to over http. */
+export const origin = (req: Request) => `${req.get("x-forwarded-proto")?.split(",")[0] ?? req.protocol}://${req.get("host")}`;
+
 /** Refuses anyone but our own database, which sends a secret only the two of them know. */
 export async function fromDatabase(db: Db, req: Request) {
   const [row] = await db.query("select value from krikbuzz.config where key = 'hook_secret'");

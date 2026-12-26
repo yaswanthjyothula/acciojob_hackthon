@@ -1,13 +1,12 @@
-import { Router, type Request } from "express";
+import { Router } from "express";
 import type { Deps } from "../app.ts";
-import { bearer, body, clientIp, param, query } from "../core/http.ts";
+import { bearer, body, clientIp, origin, param, query } from "../core/http.ts";
 import { HttpError } from "../core/errors.ts";
 import { OAuth } from "../core/oauth.ts";
 
 /** Signing up, logging in, and everything a fan can do with their own account. */
 export function accountRoutes({ auth, matches, limit, web }: Deps) {
   const r = Router(), oauth = new OAuth(auth, web);
-  const origin = (req: Request) => `${req.get("x-forwarded-proto")?.split(",")[0] ?? req.protocol}://${req.get("host")}`;
   r.post("/auth/signup", async (req, res) => {
     // High enough for a whole office or test run behind one address, low enough to stop a flood.
     await limit(`signup:${clientIp(req)}`, 200, 600_000, "Too many new accounts from this network. Try again in a few minutes.");
