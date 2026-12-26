@@ -178,6 +178,18 @@ export class LiveMatch {
     }, QUIET);
   }
 
+  /** Goes silent for a while, then reconnects as it would after any lost network. The home page has a button for it. */
+  cut(ms: number) {
+    const ws = this.ws;
+    if (!ws) return;
+    this.ws = undefined;
+    ws.close();
+    [this.quiet, this.timer, this.slow].forEach(clearTimeout);
+    this.slow = undefined;
+    this.set({ status: "offline", caughtUp: null, savedAt: new Date().toISOString() });
+    this.timer = setTimeout(() => this.connect(), ms);
+  }
+
   /** Shown at once here, and on everyone else's screen a moment later. */
   cheer() {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send('{"type":"cheer"}');

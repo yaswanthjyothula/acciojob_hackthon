@@ -3,16 +3,11 @@ import { api, ApiError, getSession } from "../../lib/api.ts";
 import { useNow, useSession } from "../../lib/hooks.ts";
 import type { LiveState } from "../../lib/live.ts";
 import { signIn } from "../../ui/Auth.tsx";
+import { agoText } from "../../ui/bits.tsx";
 
 export function Chat({ live }: { live: LiveState }) {
-  const session = useSession();
-  const [text, setText] = useState("");
-  const [error, setError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [until, setUntil] = useState(0);
-  const now = useNow(500);
-  const box = useRef<HTMLDivElement>(null);
-  const pinned = useRef(true);
+  const session = useSession(), [text, setText] = useState(""), [error, setError] = useState(""), [busy, setBusy] = useState(false), [until, setUntil] = useState(0);
+  const now = useNow(1000), box = useRef<HTMLDivElement>(null), pinned = useRef(true);
   useEffect(() => { if (pinned.current) box.current?.scrollTo({ top: box.current.scrollHeight }); }, [live.chat]);
   const wait = Math.ceil((until - now) / 1000);
 
@@ -27,8 +22,7 @@ export function Chat({ live }: { live: LiveState }) {
       setText(""); pinned.current = true;
     } catch (err) {
       const x = err as ApiError; // the text stays in the box, so nothing typed is lost
-      setError(x.message);
-      if (x.retryAfterMs) { setUntil(Date.now() + x.retryAfterMs); setError(""); }
+      if (x.retryAfterMs) setUntil(Date.now() + x.retryAfterMs); else setError(x.message);
     } finally { setBusy(false); }
   }
 
@@ -36,15 +30,15 @@ export function Chat({ live }: { live: LiveState }) {
     <div className="chat">
       <div className="messages" ref={box} role="log" aria-label="Match chat" tabIndex={0} onScroll={(e) => { const b = e.currentTarget; pinned.current = b.scrollHeight - b.scrollTop - b.clientHeight < 40; }}>
         {live.chat.length ? live.chat.map((m) => (
-          <p key={m.id} className={m.userId === session?.user.id ? "mine" : ""}><strong>{m.name}</strong> <span>{m.text}</span></p>
+          <p key={m.id} className={`msg ${m.userId === session?.user.id ? "mine" : ""}`}><strong>{m.name}</strong><span>{m.text}</span><small>{agoText(m.at, now)}</small></p>
         )) : <p className="hint">No messages yet. Say what you think of that last ball.</p>}
       </div>
-      <form className="line" onSubmit={send}>
+      {(error || wait > 0) && <p className="error" role="alert">{wait > 0 ? `That's 5 messages in 10 seconds. You can send again in ${wait} s.` : error}</p>}
+      <form className="say" onSubmit={send}>
         <label className="sr" htmlFor="chat-text">Message</label>
-        <input id="chat-text" value={text} maxLength={280} onChange={(e) => { setText(e.target.value); setError(""); }} placeholder="Message other fans" autoComplete="off" enterKeyHint="send" />
+        <input id="chat-text" className="input" value={text} maxLength={280} onChange={(e) => { setText(e.target.value); setError(""); }} placeholder="Message other fans" autoComplete="off" enterKeyHint="send" />
         <button className="btn primary" disabled={!text.trim() || busy || wait > 0}>Send</button>
       </form>
-      {(error || wait > 0) && <p className="error" role="alert">{wait > 0 ? `That's 5 messages in 10 seconds. You can send again in ${wait} s.` : error}</p>}
     </div>
   );
 }
