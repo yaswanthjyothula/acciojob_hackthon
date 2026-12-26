@@ -1,4 +1,5 @@
 import { useMemo, useState, type ReactNode } from "react";
+import "../../styles/docs.css";
 import { Icon } from "../../ui/icons.tsx";
 import { OnThisPage } from "./OnThisPage.tsx";
 
