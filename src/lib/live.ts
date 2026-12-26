@@ -61,12 +61,14 @@ export class LiveMatch {
     this.running = true;
     document.addEventListener("visibilitychange", this.onVisibility);
     addEventListener("online", this.reconnectNow);
+    addEventListener("offline", this.onOffline);
     void this.load();
   }
   private stop() {
     this.running = false;
     document.removeEventListener("visibilitychange", this.onVisibility);
     removeEventListener("online", this.reconnectNow);
+    removeEventListener("offline", this.onOffline);
     [this.timer, this.slow, this.quiet, this.hiddenTimer].forEach(clearTimeout);
     this.ws?.close();
     this.ws = undefined;
@@ -82,7 +84,7 @@ export class LiveMatch {
     if (!this.running || (this.ws && this.ws.readyState <= WebSocket.OPEN)) return;
     clearTimeout(this.timer);
     this.tries = 0;
-    if (this.state.match && this.state.status !== "offline") this.connect(); else void this.load();
+    if (this.seq) this.connect(); else void this.load();
   };
 
   private saveKey = () => `krikbuzz.saved.${this.id}`;
@@ -129,23 +131,28 @@ export class LiveMatch {
     const ws = new WebSocket(`${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?matchId=${this.id}&since=${this.seq}`);
     this.ws = ws;
     ws.onmessage = (m) => { if (this.ws === ws) this.receive(JSON.parse(m.data)); };
-    ws.onclose = () => {
-      if (this.ws !== ws) return;
-      this.ws = undefined;
-      clearTimeout(this.quiet);
-      if (!this.running || document.hidden) return;
-      // Planned reconnects take a few hundred milliseconds. Only mention the slow ones.
-      this.slow ??= setTimeout(() => this.set({ status: navigator.onLine ? "reconnecting" : "offline", savedAt: new Date().toISOString() }), 2500);
-      const wait = this.tries++ ? Math.min(10_000, 500 * 2 ** this.tries) * (0.5 + Math.random() / 2) : 100;
-      this.timer = setTimeout(() => this.connect(), wait);
-    };
+    ws.onclose = () => this.lost(ws);
     this.listen(ws);
   }
+
+  /** Lets go of a socket and plans the next one, without waiting for a dead network to confirm the close. */
+  private lost(ws: WebSocket | undefined) {
+    if (!ws || this.ws !== ws) return;
+    this.ws = undefined;
+    ws.close();
+    clearTimeout(this.quiet);
+    if (!this.running || document.hidden) return;
+    // Planned reconnects take a few hundred milliseconds. Only mention the slow ones.
+    this.slow ??= setTimeout(() => this.set({ status: navigator.onLine ? "reconnecting" : "offline", savedAt: new Date().toISOString() }), navigator.onLine ? 2500 : 0);
+    const wait = this.tries++ ? Math.min(10_000, 500 * 2 ** this.tries) * (0.5 + Math.random() / 2) : 100;
+    this.timer = setTimeout(() => this.connect(), wait);
+  }
+  private onOffline = () => this.lost(this.ws);
 
   /** A dead network can leave a socket "open" for minutes. With a ball every 2.5 s, silence means it is gone. */
   private listen(ws: WebSocket) {
     clearTimeout(this.quiet);
-    this.quiet = setTimeout(() => ws.close(), 12_000);
+    this.quiet = setTimeout(() => this.lost(ws), 12_000);
   }
 
   private receive(e: ServerEvent) {
@@ -180,7 +187,7 @@ export class LiveMatch {
 
   private onBall(b: Ball) {
     if (b.seq <= this.seq) return;
-    if (this.seq && b.seq !== this.seq + 1 && this.state.match?.fixture === b.fixture) return this.ws?.close(); // a gap: ask again from the last good ball
+    if (this.seq && b.seq !== this.seq + 1 && this.state.match?.fixture === b.fixture) return this.lost(this.ws); // a gap: ask again from the last good ball
     this.seq = b.seq;
     const { match } = this.state;
     if (!match) return;
