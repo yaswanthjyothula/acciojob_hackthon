@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import "../styles/headline.css";
 import { useCalm } from "../lib/hooks.ts";
 
 /**

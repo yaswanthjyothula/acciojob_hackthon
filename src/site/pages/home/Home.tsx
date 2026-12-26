@@ -1,13 +1,13 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense } from "react";
 import "../../../styles/fan.css";
 import "../../../styles/home.css";
 import type { SiteFacts } from "../../../../shared/site.ts";
 import { useLoad, useSession } from "../../../lib/hooks.ts";
-import { paintBar } from "../../../lib/kit.ts";
 import { useLive } from "../../../lib/live.ts";
 import { Crest, Link, plural } from "../../../ui/bits.tsx";
 import { Headline } from "../../../ui/Headline.tsx";
 import { Icon, type IconName } from "../../../ui/icons.tsx";
+import { Near } from "../../../ui/Near.tsx";
 import { Jobs } from "./Jobs.tsx";
 import { MatchCards } from "./MatchCards.tsx";
 import { Stage } from "./Stage.tsx";
@@ -21,22 +21,9 @@ const FIXES: { icon: IconName; before: string; title: string; after: string }[] 
   { icon: "undo", before: "Someone rubs out a run, and nobody agrees on the total.", title: "Corrections stay in the book", after: "A ball can be taken back but never erased. Every screen corrects itself, and the log says who did it and when." },
 ];
 
-/** Shows its children only once they are close to the screen, so their code isn't fetched by visitors who never scroll. */
-function Near({ children, height }: { children: React.ReactNode; height: number }) {
-  const box = useRef<HTMLDivElement>(null), [near, setNear] = useState(false);
-  useEffect(() => {
-    const watch = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); watch.disconnect(); } }, { rootMargin: "500px" });
-    watch.observe(box.current!);
-    return () => watch.disconnect();
-  }, []);
-  return <div ref={box} style={near ? undefined : { minHeight: height }}>{near && children}</div>;
-}
-
 export default function Home() {
   const live = useLive("demo"), session = useSession();
   const { data: facts } = useLoad<SiteFacts>("/site/facts", 60_000);
-  const kit = live.match?.batting.colour;
-  useEffect(() => { if (kit) paintBar(kit); return () => paintBar("#ffffff"); }, [kit]);
 
   return (
     <main id="content" className="home" tabIndex={-1}>
