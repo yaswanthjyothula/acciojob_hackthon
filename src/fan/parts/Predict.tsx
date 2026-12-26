@@ -55,17 +55,17 @@ export function PredictBox({ live, mine, reload }: { live: LiveState; mine: Pred
 
   if (!next) return <p className="hint">This is the last over of the match. Predictions open again when the next match starts.</p>;
   return (
-    <div className="predict">
-      <p className="call">How many runs will come in <strong>over {next.over}</strong>{next.innings !== m.innings ? " of the next innings" : ""}?</p>
+    <div className="calls">
+      <p className="calls-ask">How many runs in <strong>over {next.over}</strong>{next.innings !== m.innings ? " of the next innings" : ""}?</p>
       <div className="buckets" role="group" aria-label={`Runs in over ${next.over}`}>
         {BUCKETS.map((b) => (
-          <button key={b} className="bucket" aria-pressed={(picked?.bucket ?? busy) === b} disabled={!!picked || !!busy || offline} onClick={() => void pick(b)}>
-            <strong>{b}</strong><span>{NAMES[b]}</span>
+          <button key={b} type="button" className="bucket" aria-pressed={(picked?.bucket ?? busy) === b} disabled={!!picked || !!busy || offline} onClick={() => void pick(b)}>
+            <strong>{b.replace("-", " to ").replace("11+", "11 or more")}</strong><span>{NAMES[b]}</span>
           </button>
         ))}
       </div>
       <p className="hint" aria-live="polite">
-        {picked ? `Your pick is in: ${picked.bucket}. You'll get your points when the over ends.`
+        {picked ? "Your call is in. You'll get your points when the over ends."
           : offline ? "You can predict again once you're back online."
           : left === 0 ? "Locks on the next ball."
           : `Locks in ${left} ${left === 1 ? "ball" : "balls"}. The right range scores 10, the one next to it 3.`}
