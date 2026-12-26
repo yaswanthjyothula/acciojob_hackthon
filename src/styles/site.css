@@ -33,3 +33,12 @@
 
 pre { position: relative; padding: 16px 18px; border-radius: 14px; background: var(--ink); color: #eceafd; font-size: .9rem; line-height: 1.6; overflow-x: auto; tab-size: 2; } .code { position: relative; } .code .btn { position: absolute; z-index: 1; top: 8px; right: 8px; background: #34328a; color: #fff; } .code .btn:hover { background: #4b48a0; }
 .method { display: inline-block; min-width: 58px; margin-right: 10px; padding: 3px 8px; border-radius: 7px; background: var(--ink); color: #fff; font: 700 .82rem/1.4 var(--body); text-align: center; } .method.post { background: var(--kit); color: var(--kit-ink); } .method.delete { background: var(--pink); color: var(--ink); }
+
+/* A header or a closing call in the batting side's colour */
+.kit-top { background: var(--kit); color: var(--kit-ink); transition: background .9s; } .kit-top .band { padding-block: clamp(30px, 6vw, 84px) clamp(48px, 7vw, 96px); } .kit-top .page-head { max-width: calc(var(--page) + 2 * var(--gutter)); } .kit-top .page-head > * { max-width: 900px; } .kit-top h1 { font-size: clamp(2.7rem, 7.6vw, 5.4rem); font-stretch: 84%; letter-spacing: -.02em; } .kit-top .lede { font-weight: 500; } .kit-top .btn.quiet { box-shadow: inset 0 0 0 1.5px var(--kit-ink); } .kit-top .btn.quiet:hover { background: #1b1a4b14; }
+@media (max-width: 559px) { .kit-top .row .btn.big { flex: 1 0 auto; } }
+.try-band .band { display: grid; gap: 20px; justify-items: start; } .try-band h2 { font-size: clamp(2.6rem, 8vw, 6rem); font-stretch: 78%; letter-spacing: -.02em; max-width: 16ch; }
+.ticks { display: grid; gap: 9px; margin: 3px 0 5px; } .ticks li { display: grid; grid-template-columns: 22px 1fr; gap: 10px; line-height: 1.45; } .ticks svg { width: 20px; height: 20px; margin-top: 2px; color: var(--kit-deep); }
+
+/* A table too wide for a phone turns into one short block for each row. */
+@media (max-width: 639px) { .by-row thead { display: none; } .by-row tr { display: grid; gap: 3px; padding: 13px 0; border-bottom: 1px solid var(--line); } .by-row :is(td, th) { padding: 0; border: 0; min-width: 0 !important; line-height: 1.5; } .by-row :is(td, th):first-child { font-weight: 650; } .by-row td[data-label]::before { content: attr(data-label) ": "; color: var(--ink-2); } }
