@@ -52,7 +52,7 @@ sequenceDiagram
   Hub->>Fan: better commentary for ball 512
 ```
 
-## How a reconnecting fan gets missed balls
+## How does a reconnecting fan get missed balls?
 
 1. The browser remembers the last `seq` it showed, and reconnects with `?since=<seq>`.
 2. The hub marks the new socket as "catching up". Live balls aren't sent to it yet.
@@ -65,13 +65,22 @@ This depends on sequence numbers having no gaps. A Postgres `SEQUENCE` skips num
 
 Notifications can be lost. Every instance also compares its last ball with the database once a second, and fetches whatever it lacks.
 
-## How the AI is kept honest
+## Scoring by hand
+
+The simulator and the scorer's desk both end in one function, `record_ball`, so there is one set of cricket rules.
+
+1. A tap shows on the desk at once. [shared/desk.ts](shared/desk.ts) is the browser's copy of the rules, and a test plays random balls through both copies and fails if they disagree.
+2. The tap waits in a queue on the device, so a dead signal or a reload loses nothing.
+3. Each tap has its own id, so sending it twice counts once. It also carries the last `seq` the scorer had seen, so two scorers can't both score the same ball: the second gets 409 and is asked what to do.
+4. **Undo never deletes.** It puts back the state saved before the ball and adds a row of kind `undo` with the next `seq`. A fan who was offline hears about the correction the same way as a ball.
+
+## How is the AI stopped from inventing stats?
 
 A model never sees a question and a pile of data together with the job of working out an answer.
 
 | Feature | The model may | Code does | If the check fails |
 |---|---|---|---|
-| Ask the match | Pick from 20 fixed lookups, and join their sentences | Runs the lookups and writes every number | The plain sentences are shown |
+| Ask the match | Pick from 36 fixed lookups, and join their sentences | Runs the lookups and writes every number | The plain sentences are shown |
 | Commentary | Word one ball's facts | Rejects any number, player or event that isn't in that ball | The built-in line stays |
 | Innings summary | Word a headline and three highlights | Picks the highlights and checks the wording | The built-in summary is used |
 | Moderation | Block what the word list misses | Blocks known abuse at once | The word list decides |
@@ -103,6 +112,24 @@ erDiagram
   predictions { int over_no "unique per fan" }
 ```
 
+### Where everything is stored
+
+All of it is in one Postgres schema, `krikbuzz`, on Supabase in Mumbai. Studio's Data page shows the same list live.
+
+| Data | Tables | Kept |
+|---|---|---|
+| Every delivery and correction | `balls`, `ball_undo` | Demo: 36 hours. Matches scored by people: for good. Undo works for 3 days |
+| Match state and scorecards | `matches`, `innings`, `batting`, `bowling`, `lineups`, `summaries` | For good. The demo's player cards: 7 days |
+| Teams | `teams`, `players` | For good. A player is retired, never deleted |
+| Accounts | `users`, `match_scorers`, `api_keys` | Until deleted. Passwords are scrypt hashes, keys are SHA-256 hashes |
+| Predictions and points | `predictions` | Until the account is deleted |
+| Chat | `chat`, `chat_blocked` | 7 days |
+| Questions and AI counters | `ask_log`, `ai_stats` | 14 days, without names |
+| Studio's log and taps | `audit`, `desk_actions` | 90 days, 3 days |
+| Alerts and webhooks | `push_subscriptions`, `hooks`, `deliveries` | Until the match ends, until removed, 14 days |
+| Public pages | `requests`, `email_choices`, `checks` | 180 days, until changed, 90 days |
+| Housekeeping | `config`, `rate_events`, `presence` | For good, 1 hour, 1 hour |
+
 - `demo` is one endless match id. Each game inside it is a `fixture`, so `seq` keeps rising across games.
 - Each ball stores the score after it, so any moment can be shown without adding up.
 - One prediction per fan per over is a unique constraint. The lock check holds the same match row as the ball, so a prediction can't slip in as the over starts.
@@ -119,11 +146,13 @@ erDiagram
 | Tokens last 7 days, roles are read from the database each time | Removing an admin works at once | One small query per signed-in request |
 | Hidden tabs disconnect after 2 minutes | Saves compute | A returning tab takes a moment to catch up |
 
-## What breaks first at 100,000 fans
+## What breaks first at 100,000 fans?
 
-1. **Sending, not bowling.** One ball becomes 100,000 messages every 2.5 seconds, about 40,000 a second. Each ball is turned into text once and shared, but one instance can still only serve a few thousand sockets, so this needs dozens of them.
-2. **Listeners on Postgres.** Dozens of instances each holding a connection would use up the database's limit of 60. Redis pub/sub removes this: only one instance listens to Postgres.
-3. **Everyone reconnecting at once.** If an instance dies, thousands of fans ask for missed balls together. Most are served from memory, and clients wait a random time before retrying. A shared cache of recent balls in Redis would come next.
+Measured on one laptop process: 3,000 fans got in within 0.7 seconds, and the slowest of them had each ball 54 ms after it was bowled. That is without a real network in between.
+
+1. **Sending, not bowling.** One ball becomes 100,000 messages every 2.5 seconds, 40,000 a second. A ball is about 800 bytes, so that is some 32 MB every second. Each ball is turned into text once and shared, but this still needs dozens of instances.
+2. **Listeners on Postgres.** Each instance holds one session connection to hear about balls, and Supabase's free plan [pools 15](https://supabase.com/docs/guides/platform/compute-and-disk). Redis pub/sub removes this limit, because then only one instance listens to Postgres.
+3. **Everyone reconnecting at once.** If an instance dies, thousands of fans ask for missed balls together. They are placed and served from memory without a database query, and clients wait a random time before retrying.
 4. **Leaderboard and snapshots.** Every fan refetching after an over is a stampede. A copy cached for one second at the edge fixes it.
 5. **Chat.** 100,000 people in one room can't be read by anyone. It would need rooms, or sampling.
 
@@ -132,6 +161,6 @@ After that I would move the sockets off functions to long-lived servers or a man
 ## Tests
 
 - **Unit:** cricket arithmetic, the AI guards, moderation, and the browser's scorecard against the server's.
-- **Integration:** the engine in a real Postgres, 50 fans across two instances, joining mid-burst, lost notifications, and Redis failover in CI.
+- **Integration:** the engine and the scoring desk in a real Postgres, the browser's rules against the database's, 50 fans across two instances, joining mid-burst, lost notifications, and Redis failover in CI.
 - **Contract:** each required endpoint and rule, including ten simultaneous predictions and eight simultaneous messages.
 - **Load:** `npm run load -- <url>` measures delivery time and order on the live link.
