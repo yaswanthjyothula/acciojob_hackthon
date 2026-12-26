@@ -1,8 +1,9 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
-import { answer, type MatchData, QUERIES, REFUSAL } from "../../server/ai/ask.ts";
+import { answer, REFUSAL } from "../../server/ai/ask.ts";
 import { acceptable, Commentator } from "../../server/ai/commentary.ts";
 import type { AskOptions, Llm } from "../../server/ai/llm.ts";
+import { LOOKUPS, type MatchData } from "../../server/ai/lookups.ts";
 import { summarise } from "../../server/ai/summary.ts";
 import type { Db } from "../../server/core/db.ts";
 import { Matches } from "../../server/fan/matches.ts";
@@ -44,6 +45,8 @@ describe("ask the match", () => {
     "Who is the top scorer?", "What is the score?", "what's the run rate", "How many runs are needed to win?", "Who has the most wickets?",
     "who got out last?", "How many sixes?", "How many runs came in the last over?", "What was the most expensive over?", "Who is batting now?",
     "who is bowling", "What is the partnership worth?", "Who is yet to bat?", "How many extras?", "What was the longest six?", "Which teams are playing?",
+    "Who bowled the most dot balls?", "Who has the best economy?", "Who has the highest strike rate?", "Any fifties or ducks?", "Who took the most catches?",
+    "Compare the top three batters", "Compare the top two bowlers", "What was the score after 5 overs?", "How did the powerplay go?", "What happened on the last ball?", "How many overs are left?",
   ])("answers with no model at all: %s", async (q) => {
     const r = await ask(q);
     expect(r.refused).toBe(false);
@@ -63,16 +66,31 @@ describe("ask the match", () => {
     expect(r.answer).toContain(`${b.runs} run`);
   });
 
+  it("counts dot balls, head to heads and the score at a stage the same way a person would", async () => {
+    const dots = data.balls.filter((b) => b.legal && b.runs === 0);
+    expect((await ask("Who bowled the most dot balls?")).answer).toContain(`${dots.length} dot ball`);
+    const { batter, bowler } = data.balls.find((b) => b.runsBat > 0)!;
+    const faced = data.balls.filter((b) => b.batter.id === batter.id && b.bowler.id === bowler.id);
+    expect((await ask(`How has ${batter.name} done against ${bowler.name}?`)).answer).toContain(`${faced.reduce((n, b) => n + b.runsBat, 0)} run`);
+    const fifth = data.balls.find((b) => b.innings === 1 && b.over === 5 && b.overDone)!;
+    expect((await ask("What was the score after 5 overs?")).answer).toContain(`${fifth.score.runs}/${fifth.score.wickets}`);
+  });
+
+  it("every lookup copes with a match that hasn't started", () => {
+    const empty: MatchData = { ...data, innings: [], balls: [] };
+    for (const [name, l] of Object.entries(LOOKUPS)) expect(() => l.run(empty, { player: data.squads[0]!.name, against: data.squads[1]!.name, over: 3 }), name).not.toThrow();
+  });
+
   it("throws away a model answer that invents a number", async () => {
     const llm: Llm = async (o) => o.system.startsWith("You route")
       ? { lookups: [{ query: "score" }, { query: "top_scorer" }] }
       : { answer: "The top scorer has 9471 runs, a new record!" };
     const r = await ask("Score and top scorer?", llm);
-    expect(r.answer).toBe(`${QUERIES.score!.run(data, {})} ${QUERIES.top_scorer!.run(data, {})}`);
+    expect(r.answer).toBe(`${LOOKUPS.score!.run(data, {})} ${LOOKUPS.top_scorer!.run(data, {})}`);
   });
 
   it("throws away a model answer that swaps in another player", async () => {
-    const facts = [QUERIES.at_crease!.run(data, {}), QUERIES.run_rate!.run(data, {})].join(" ");
+    const facts = [LOOKUPS.at_crease!.run(data, {}), LOOKUPS.run_rate!.run(data, {})].join(" ");
     const other = data.squads.find((p) => !facts.includes(p.name))!.name;
     const llm: Llm = async (o) => o.system.startsWith("You route") ? { lookups: [{ query: "at_crease" }, { query: "run_rate" }] } : { answer: `${other} is at the crease.` };
     expect((await ask("Who's in?", llm)).answer).toBe(facts);
