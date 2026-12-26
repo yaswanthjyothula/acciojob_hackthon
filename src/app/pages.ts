@@ -17,7 +17,7 @@ export const PAGES: PageInfo[] = [
   { path: "/docs", title: `Documentation | ${NAME}`, about: "Quickstart, authentication, API keys, webhooks, and the live feed over WebSocket." },
   { path: "/changelog", title: `Changelog | ${NAME}`, about: "What is new, improved and fixed." },
   { path: "/security", title: `Security | ${NAME}`, about: "How accounts, scores and personal data are protected, and how to report a problem." },
-  { path: "/status", title: `System status | ${NAME}`, about: "Measured every minute: the website, the API, the database, the live feed and webhooks." },
+  { path: "/status", title: `System status | ${NAME}`, about: "Checked every five minutes: the website, the API, the database, the live feed and webhooks." },
   { path: "/about", title: `About | ${NAME}`, about: "Why this exists, how it is built, and who builds it." },
   { path: "/privacy", title: `Privacy Policy | ${NAME}`, about: "What we collect, how long we keep it, and your rights under the DPDP Act and GDPR." },
   { path: "/terms", title: `Terms of Service | ${NAME}`, about: "The rules for accounts, matches and the content you add." },
@@ -27,7 +27,8 @@ export const PAGES: PageInfo[] = [
   { path: "/signup", title: `Sign up | ${NAME}`, about: "Create a free account to predict overs, chat and score matches." },
   { path: "/login", title: `Log in | ${NAME}`, about: "Log in to your Krikbuzz Live account." },
   { path: "/reset-password", title: `Reset your password | ${NAME}`, about: "Choose a new password.", hidden: true },
-  { path: "/demo", title: `Book a demo | ${NAME}`, about: "See the scoring desk run a match, with your teams, in 20 minutes." },
+  { path: "/demo", title: `Book a demo | ${NAME}`, about: "See the scoring desk run a match with your own teams, in half an hour." },
+  { path: "/support", title: `Support | ${NAME}`, about: "Answers to common questions, and a form that reaches a person." },
   { path: "/unsubscribe", title: `Email preferences | ${NAME}`, about: "Choose which emails you get, or stop them all.", hidden: true },
 ];
 export const pageInfo = (path: string) => PAGES.find((p) => p.path === path);

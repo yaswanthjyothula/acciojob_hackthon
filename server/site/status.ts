@@ -1,4 +1,5 @@
 import type { Incident, Light, SiteFacts, SiteStatus, StatusPart } from "../../shared/site.ts";
+import { providersReady } from "../ai/llm.ts";
 import type { Db } from "../core/db.ts";
 
 const PARTS: Pick<StatusPart, "id" | "name" | "about">[] = [
@@ -56,6 +57,6 @@ export class Status {
       // Teams that really are on here: the four in the demo, and any that has played a listed match.
       this.db.query(`select t.name, t.short, t.colour from krikbuzz.teams t where t.created_by is null or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and not m.practice and not m.archived and m.last_seq > 0) order by t.created_at limit 12`),
     ]);
-    return { ...n, teams } as SiteFacts;
+    return { ...n, teams, ai: providersReady() } as SiteFacts;
   }
 }
