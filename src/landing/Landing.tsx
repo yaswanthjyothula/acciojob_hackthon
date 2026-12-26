@@ -76,7 +76,7 @@ export default function Landing() {
           </div>
         </section>
       </main>
-      <section className="after">
+      <section className="after" aria-label="More about the match">
         <div>
           <h2>Miss nothing</h2>
           <p>Go through a tunnel, close your laptop or switch networks. When you come back, every ball you missed arrives in order before the next live one. Install the app and the last scorecard stays with you offline, with an alert when a wicket falls.</p>
