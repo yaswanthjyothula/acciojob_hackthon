@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import "../../../styles/fan.css";
 import "../../../styles/home.css";
 import type { SiteFacts } from "../../../../shared/site.ts";
 import { useLoad, useSession } from "../../../lib/hooks.ts";
