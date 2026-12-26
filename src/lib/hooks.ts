@@ -49,3 +49,15 @@ export function useLoad<T>(path: string | null, every = 0) {
   const mine = state.path === path;
   return { data: mine ? state.data : null, error: mine ? state.error : null, reload };
 }
+
+/** Runs what a button or a form does: whether it is still going, and what went wrong in words. */
+export function useSend() {
+  const [busy, setBusy] = useState(false), [error, setError] = useState("");
+  const send = async (work: () => Promise<unknown>) => {
+    setBusy(true); setError("");
+    try { await work(); return true; } catch (err) { setError((err as Error).message); return false; } finally { setBusy(false); }
+  };
+  return { busy, error, send };
+}
+/** What was typed into a form, by field name. */
+export const formValues = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;

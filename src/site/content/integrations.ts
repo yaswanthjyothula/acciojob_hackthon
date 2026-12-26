@@ -11,7 +11,7 @@ const EVENTS = [
   { name: "Wicket", text: "Who is out, how, and the score." }, { name: "Over finished", text: "Runs in the over and the score." },
   { name: "Innings finished", text: "The total, and the target if there is a chase." }, { name: "Match finished", text: "The result." },
 ];
-const STUDIO = "In Studio, open Integrations";
+const STUDIO = "In Studio, open Connections";
 
 export const INTEGRATIONS: Integration[] = [
   {
