@@ -151,6 +151,15 @@ describe("site", () => {
     expect(body.incidents.some((i: any) => i.part === "Live feed")).toBe(false);
   });
 
+  it("gives a link preview the score, with team names made safe", async () => {
+    await db.query("update krikbuzz.teams set name = 'Mumbai <b>\"Monsoon\"</b>' where id = (select batting_team from krikbuzz.innings i join krikbuzz.matches m on m.id = i.match_id and m.fixture = i.fixture and m.innings = i.innings where m.id = 'demo')");
+    const res = await fetch(`${s.url}/match/demo`, { headers: { "x-forwarded-proto": "https" } }), page = await res.text(), { match } = (await call("GET", "/api/matches/demo")).body;
+    expect(res.headers.get("content-type")).toContain("text/html");
+    expect(page).toContain(`<meta property="og:title" content="Mumbai &lt;b&gt;&quot;Monsoon&quot;&lt;/b&gt; ${match.score.runs}/${match.score.wickets} (${match.score.overs} overs)">`);
+    expect(page).toContain(`<meta property="og:url" content="https://${new URL(s.url).host}/match/demo">`);
+    expect((await fetch(`${s.url}/match/nothing-here`)).status).toBe(404);
+  });
+
   it("writes a scorecard for spreadsheets and a calendar of fixtures", async () => {
     const csv = await (await fetch(`${s.url}/api/matches/demo/scorecard.csv`)).text();
     expect(csv.split("\r\n")[0]).toContain('"innings","team","kind","player"');

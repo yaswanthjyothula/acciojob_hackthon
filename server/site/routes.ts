@@ -2,7 +2,7 @@ import { Router, type RequestHandler } from "express";
 import type { User } from "../../shared/types.ts";
 import type { Deps } from "../app.ts";
 import { HttpError } from "../core/errors.ts";
-import { bearer, body, clientIp, fromDatabase, param, query } from "../core/http.ts";
+import { bearer, body, clientIp, fromDatabase, origin, param, query } from "../core/http.ts";
 import { calendar, scorecardCsv } from "./feeds.ts";
 import { Hooks } from "./hooks.ts";
 import { Keys, looksLikeKey } from "./keys.ts";
@@ -32,7 +32,7 @@ export function siteRoutes({ db, auth, matches, limit, send }: Deps) {
 
   r.get("/matches/calendar.ics", async (req, res) => {
     const [site] = await db.query("select value from krikbuzz.config where key = 'site_url'");
-    res.type("text/calendar; charset=utf-8").send(await calendar(db, site?.value ?? `${req.protocol}://${req.get("host")}`));
+    res.type("text/calendar; charset=utf-8").send(await calendar(db, site?.value ?? origin(req)));
   });
   r.get("/matches/:id/scorecard.csv", async (req, res) => void res.type("text/csv; charset=utf-8").send(scorecardCsv(await matches.snapshot(param(req)))));
 
