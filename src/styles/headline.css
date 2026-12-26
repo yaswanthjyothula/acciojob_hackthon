@@ -1,0 +1,3 @@
+/* Lines of lettering, each stretched to the same width. The page that shows them sets the size. */
+.headline { line-height: .87; letter-spacing: -.018em; display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; justify-items: start; text-wrap: nowrap; user-select: none; } .headline-line { display: inline-block; white-space: pre; transform-origin: left; } .headline-line > span { display: inline-block; white-space: pre; touch-action: manipulation; }
+.waving { animation: wave .6s calc(var(--i) * 22ms) var(--ease); } @keyframes wave { 35% { transform: translateY(-.17em) scaleY(1.16); } }

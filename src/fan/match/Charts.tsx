@@ -1,4 +1,5 @@
 import { useState, type PointerEvent, type ReactNode } from "react";
+import "../../styles/chart.css";
 import type { Ball } from "../../../shared/types.ts";
 import type { LiveState } from "../../lib/live.ts";
 import { plural } from "../../ui/bits.tsx";

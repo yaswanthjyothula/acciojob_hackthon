@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import "../styles/ground.css";
 import { chase, oversWords } from "../../shared/cricket.ts";
 import type { Ball, MatchInfo } from "../../shared/types.ts";
 import { kitStyle } from "../lib/kit.ts";
