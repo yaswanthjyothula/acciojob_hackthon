@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { chase, oversText } from "../../../shared/cricket.ts";
-import type { Ball, MatchInfo } from "../../../shared/types.ts";
+import { oversText } from "../../../shared/cricket.ts";
+import type { MatchInfo } from "../../../shared/types.ts";
 import { api } from "../../lib/api.ts";
 import { installPrompt, turnOffAlerts, turnOnAlerts } from "../../lib/device.ts";
 import { toast, useSession } from "../../lib/hooks.ts";
@@ -13,16 +13,7 @@ import { Account } from "../../ui/Auth.tsx";
 import { Crest, Link, OverStrip, plural, timeText, Wordmark } from "../../ui/bits.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { Menu } from "../../ui/Menu.tsx";
-
-/** The one line under the score that says where the match stands. */
-export function standsAt(m: MatchInfo, b: Ball | null): string {
-  if (m.result) return m.result;
-  const c = chase(m.score, m.overs);
-  if (b?.inningsDone && b.innings === 2) return "That's the match. The next one is about to start.";
-  if (m.status === "break" || (b?.inningsDone && b.innings === 1)) return `${m.innings === 2 ? m.batting.name : m.bowling.name} need ${(m.innings === 2 ? m.score.target! - 1 : m.score.runs) + 1} to win`;
-  if (c) return `Need ${plural(c.need, "run")} off ${plural(c.ballsLeft, "ball")}`;
-  return m.score.legalBalls >= 12 ? `Heading for ${Math.round(m.score.runs + (m.score.runRate * (m.overs * 6 - m.score.legalBalls)) / 6)}` : `${m.overs} overs a side`;
-}
+import { standsAt } from "../parts/standsAt.ts";
 
 const VIEWS: [View, string][] = [["broadcast", "Pitch"], ["model", "Stands"], ["top", "Shots"]];
 
