@@ -1,5 +1,5 @@
 /**
- * npm run load -- https://your-app.vercel.app
+ * npm run load -- https://your-app.vercel.app [fans] [seconds]
  * 50 fans connect. Halfway through, 10 of them drop off and come back later.
  * Checks the three promises: within one second, in order, nothing missing.
  */
@@ -58,7 +58,8 @@ for (let i = 0; i < 5; i++) {
 
 const fans = Array.from({ length: FANS }, () => new Fan());
 const t0 = Date.now();
-await Promise.all(fans.map((f) => f.open()));
+// A crowd arrives in waves. All at the same instant would test the listen queue, not the app.
+for (let i = 0; i < FANS; i += 100) await Promise.all(fans.slice(i, i + 100).map((f) => f.open()));
 console.log(`${FANS} fans connected to ${base} in ${Date.now() - t0} ms`);
 await wait((SECONDS * 1000) / 2);
 const dropped = fans.slice(0, Math.min(10, FANS));

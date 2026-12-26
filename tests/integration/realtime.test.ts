@@ -74,6 +74,17 @@ describe("realtime hub", () => {
     fan.close();
   });
 
+  it("counts a crowd without telling everyone about each arrival", async () => {
+    const from = await last();
+    const fans = range(1, 40).map((i) => new Fan(`${i % 2 ? a.ws : b.ws}?matchId=demo&since=${from}`));
+    const heard = (f: Fan) => f.events.filter((e) => e.type === "presence").map((e) => e.fans);
+    await Promise.all(fans.map((f) => f.until((x) => heard(x).at(-1) === 40)));
+    for (const f of fans) expect(heard(f).length).toBeLessThan(8);
+    fans.slice(1).forEach((f) => f.close());
+    await fans[0]!.until((f) => heard(f).at(-1) === 1);
+    fans[0]!.close();
+  });
+
   it("since=0 starts at the first ball of the current match", async () => {
     const [m] = await db.query("select fixture_start_seq s, last_seq l from krikbuzz.matches");
     const fan = new Fan(`${a.ws}?matchId=demo&since=0`);

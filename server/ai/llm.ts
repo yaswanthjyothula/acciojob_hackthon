@@ -171,10 +171,11 @@ export const askJson: Llm = async (o) => {
       } catch (err: any) {
         console.error(`AI model ${p.name}/${model}:`, err.message);
         rest(`${p.name}/${model}`, restFor(err));
+        // The key itself was refused, so no other model of theirs will answer either.
         if (err.status === 401 || err.status === 403) {
           rest(p.name, 10 * MINUTE);
           break;
-        } // the key itself was refused
+        }
       }
     }
   }

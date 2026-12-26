@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { WebSocket } from "ws";
 import type { Ball, ServerEvent } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
-import { toBall, type Matches } from "../fan/matches.ts";
+import { REPLAY_LIMIT, toBall, type Matches } from "../fan/matches.ts";
 import type { Bus, BusEvent } from "./bus.ts";
 
 interface Client {
@@ -19,6 +19,10 @@ interface Room {
   last: number;
   filling?: Promise<void>;
   fans: Map<string, { n: number; at: number }>;
+  /** Somebody came or went since this instance last told the others how many it has. */
+  moved: boolean;
+  /** The number of fans everyone here was last told. */
+  told: number;
   /** Cheers from this instance's fans, waiting to be shared as one number. */
   cheers: number;
 }
@@ -65,7 +69,8 @@ export class Hub {
       this.timers = [
         setInterval(() => void this.reconcile(), 1000),
         setInterval(() => this.heartbeat(), 25_000),
-        setInterval(() => void this.sharePresence(), 10_000),
+        setInterval(() => this.countFans(), 1000),
+        setInterval(() => this.eachRoom((m, room) => room.clients.size && void this.sharePresence(m, room)), 10_000),
         setInterval(() => this.shareCheers(), CHEER_MS),
       ];
       await this.bus.start((e) => this.onEvent(e));
@@ -95,6 +100,8 @@ export class Hub {
           ring,
           last: ring.at(-1)?.seq ?? m.last_seq,
           fans: new Map(),
+          moved: false,
+          told: 0,
           cheers: 0,
         };
         this.rooms.set(matchId, room);
@@ -123,14 +130,16 @@ export class Hub {
     const starting = this.start();
     const room = await this.room(matchId);
     room.clients.add(client);
+    this.count(room);
     ws.on("close", () => {
       room.clients.delete(client);
+      this.count(room);
       if (this.clientCount === 0) this.stopTimer = setTimeout(() => this.clientCount === 0 && void this.stop(), 5000);
     });
     // Do not wait long for the listener: until it is up, polling covers for it.
     await Promise.race([starting, new Promise((r) => setTimeout(r, 1500))]);
 
-    const from = since === null ? room.last : await this.matches.replayFrom(matchId, since);
+    const from = since === null ? room.last : await this.startFrom(room, matchId, since);
     client.lastSeq = from;
     this.send(
       client,
@@ -141,8 +150,14 @@ export class Hub {
         replaying: Math.max(0, room.last - from),
       } satisfies ServerEvent),
     );
+    this.send(client, JSON.stringify({ type: "presence", fans: this.fans(room) } satisfies ServerEvent));
     await this.catchUp(room, matchId, client);
-    void this.sharePresence();
+  }
+
+  /** Most people come back within minutes, and the room can place them without asking the database. */
+  private startFrom(room: Room, matchId: string, since: number) {
+    const near = since > 0 && since <= room.last && since >= room.last - REPLAY_LIMIT;
+    return near ? since : this.matches.replayFrom(matchId, since);
   }
 
   /**
@@ -238,13 +253,9 @@ export class Hub {
       case "summary":
         this.broadcast(room, { type: "summary", fixture: e.fixture, innings: e.innings, summary: e.summary });
         break;
-      case "presence": {
-        const before = this.fans(room);
-        room.fans.set(e.from, { n: e.n, at: Date.now() });
-        const now = this.fans(room);
-        if (now !== before || e.hello) this.broadcast(room, { type: "presence", fans: now });
+      case "presence":
+        if (e.from !== this.id) room.fans.set(e.from, { n: e.n, at: Date.now() });
         break;
-      }
     }
   }
 
@@ -316,20 +327,40 @@ export class Hub {
     return n;
   }
 
-  private async sharePresence() {
-    for (const [m, room] of this.rooms) {
-      if (!room.clients.size) continue;
-      const n = room.clients.size;
-      await Promise.all([
-        this.bus.publish({ k: "presence", m, from: this.id, n, hello: true }),
-        // Studio may be answered by an instance with no sockets, so the count is kept in the database too.
-        this.db.query(
-          `insert into krikbuzz.presence (instance, match_id, fans) values ($1, $2, $3)
-          on conflict (instance, match_id) do update set fans = excluded.fans, at = clock_timestamp()`,
-          [this.id, m, n],
-        ),
-      ]).catch(() => {});
-    }
+  private eachRoom(run: (matchId: string, room: Room) => void) {
+    for (const [m, room] of this.rooms) run(m, room);
+  }
+
+  private count(room: Room) {
+    room.moved = true;
+    room.fans.set(this.id, { n: room.clients.size, at: Date.now() });
+  }
+
+  /** Once a second at most. Telling everyone about each arrival would drown a big room in its own headcount. */
+  private countFans() {
+    this.eachRoom((m, room) => {
+      if (room.moved) void this.sharePresence(m, room);
+      const fans = this.fans(room);
+      if (fans === room.told) return;
+      room.told = fans;
+      this.broadcast(room, { type: "presence", fans });
+    });
+  }
+
+  /** Repeated every 10 seconds, so an instance that vanished stops counting after 30. */
+  private async sharePresence(m: string, room: Room) {
+    this.count(room);
+    room.moved = false;
+    const n = room.clients.size;
+    await Promise.all([
+      this.bus.publish({ k: "presence", m, from: this.id, n }),
+      // Studio may be answered by an instance with no sockets, so the count is kept in the database too.
+      this.db.query(
+        `insert into krikbuzz.presence (instance, match_id, fans) values ($1, $2, $3)
+        on conflict (instance, match_id) do update set fans = excluded.fans, at = clock_timestamp()`,
+        [this.id, m, n],
+      ),
+    ]).catch(() => {});
   }
 
   private shareCheers() {
