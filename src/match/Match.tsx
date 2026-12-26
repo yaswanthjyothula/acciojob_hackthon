@@ -46,12 +46,12 @@ export default function Match({ id }: { id: string }) {
       ) : (
         <>
           <main id="content" className="single">{TABS.map((t) => <section key={t} id={`panel-${t}`} role="tabpanel" aria-labelledby={`tab-${t}`} hidden={tab !== t} className={`panel ${t === "Live" ? "live" : ""}`}>{panels[t]}</section>)}</main>
-          <div className="tabs" role="tablist" aria-label="Match sections" onKeyDown={(e) => {
+          <nav className="tab-bar" aria-label="Match sections"><div className="tabs" role="tablist" aria-label="Match sections" onKeyDown={(e) => {
             const by = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!by) return;
             const next = TABS[(TABS.indexOf(tab) + by + TABS.length) % TABS.length]!; setTab(next); document.getElementById(`tab-${next}`)?.focus();
           }}>
             {TABS.map((t) => <button key={t} id={`tab-${t}`} role="tab" aria-selected={tab === t} aria-controls={`panel-${t}`} tabIndex={tab === t ? 0 : -1} onClick={() => { setTab(t); scrollTo(0, 0); }}><Icon name={t} />{t}</button>)}
-          </div>
+          </div></nav>
         </>
       )}
     </div>
