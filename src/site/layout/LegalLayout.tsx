@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import "../../styles/legal.css";
 import { Link } from "../../lib/nav.tsx";
 import { OnThisPage } from "./OnThisPage.tsx";
 
