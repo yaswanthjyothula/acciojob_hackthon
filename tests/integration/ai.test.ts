@@ -1,0 +1,126 @@
+import type { PGlite } from "@electric-sql/pglite";
+import { beforeAll, describe, expect, it } from "vitest";
+import { answer, type MatchData, QUERIES, REFUSAL } from "../../server/ai/ask.ts";
+import { acceptable, Commentator } from "../../server/ai/commentary.ts";
+import type { AskOptions, Llm } from "../../server/ai/llm.ts";
+import { summarise } from "../../server/ai/summary.ts";
+import type { Db } from "../../server/db.ts";
+import { Matches } from "../../server/matches.ts";
+import { tally } from "../../shared/cricket.ts";
+import { bowl, freshDb, LiteBus, noLlm } from "../helpers.ts";
+
+let lite: PGlite, db: Db, matches: Matches, data: MatchData;
+const load = async (): Promise<MatchData> => {
+  const match = await matches.info("demo");
+  const row = await matches.row("demo");
+  return {
+    match, innings: await matches.scorecard("demo", match.fixture), balls: await matches.ballsAfter("demo", row.fixture_start_seq - 1, 3000),
+    squads: (await db.query("select p.name, t.name as team from krikbuzz.players p join krikbuzz.teams t on t.id = p.team_id where t.id in ($1, $2)", [match.batting.id, match.bowling.id])) as any,
+  };
+};
+
+beforeAll(async () => {
+  ({ lite, db } = await freshDb(0.7));
+  matches = new Matches(db);
+  await bowl(db, 170);
+  data = await load();
+}, 30_000);
+
+describe("scorecard", () => {
+  it("the database's card equals an independent recount from raw balls", () => {
+    for (const card of data.innings) {
+      const t = tally(data.balls.filter((b) => b.innings === card.innings));
+      expect([t.runs, t.wickets, t.legalBalls, t.extras]).toEqual([card.score.runs, card.score.wickets, card.score.legalBalls, card.extras]);
+      for (const b of card.batters.filter((x) => x.balls)) expect(t.batters.find((x) => x.id === b.id)).toMatchObject({ runs: b.runs, balls: b.balls, fours: b.fours, sixes: b.sixes });
+      for (const b of card.bowlers) expect(t.bowlers.find((x) => x.id === b.id)).toMatchObject({ runs: b.runs, wickets: b.wickets, overs: b.overs });
+    }
+  });
+});
+
+describe("ask the match", () => {
+  const ask = (q: string, llm: Llm = noLlm) => answer(q, data, llm);
+
+  it.each([
+    "Who is the top scorer?", "What is the score?", "what's the run rate", "How many runs are needed to win?", "Who has the most wickets?",
+    "who got out last?", "How many sixes?", "How many runs came in the last over?", "What was the most expensive over?", "Who is batting now?",
+    "who is bowling", "What is the partnership worth?", "Who is yet to bat?", "How many extras?", "What was the longest six?", "Which teams are playing?",
+  ])("answers with no model at all: %s", async (q) => {
+    const r = await ask(q);
+    expect(r.refused).toBe(false);
+    expect(r.answer.length).toBeGreaterThan(10);
+  });
+
+  it.each([
+    "Who will win?", "What's the weather like?", "How many runs did Virat Kohli score?", "How did Vikram Kohli bat?", "Who won the toss?",
+    "What is the capital of France?", "Is Sachin Tendulkar the best ever?", "Write me a poem",
+  ])("refuses: %s", async (q) => {
+    expect(await ask(q)).toMatchObject({ refused: true, answer: REFUSAL });
+  });
+
+  it("answers about a named player from the card", async () => {
+    const b = data.innings[0]!.batters[0]!;
+    const r = await ask(`How is ${b.name} doing?`);
+    expect(r.answer).toContain(`${b.runs} run`);
+  });
+
+  it("throws away a model answer that invents a number", async () => {
+    const llm: Llm = async (o) => o.system.startsWith("You route")
+      ? { lookups: [{ query: "score" }, { query: "top_scorer" }] }
+      : { answer: "The top scorer has 9471 runs, a new record!" };
+    const r = await ask("Score and top scorer?", llm);
+    expect(r.answer).toBe(`${QUERIES.score!.run(data, {})} ${QUERIES.top_scorer!.run(data, {})}`);
+  });
+
+  it("throws away a model answer that swaps in another player", async () => {
+    const facts = [QUERIES.at_crease!.run(data, {}), QUERIES.run_rate!.run(data, {})].join(" ");
+    const other = data.squads.find((p) => !facts.includes(p.name))!.name;
+    const llm: Llm = async (o) => o.system.startsWith("You route") ? { lookups: [{ query: "at_crease" }, { query: "run_rate" }] } : { answer: `${other} is at the crease.` };
+    expect((await ask("Who's in?", llm)).answer).toBe(facts);
+  });
+
+  it("ignores lookups and players the model makes up", async () => {
+    expect((await ask("x", async () => ({ lookups: [{ query: "drop_tables" }, { query: "constructor" }, { query: "player", player: "Virat Kohli" }] }))).refused).toBe(true);
+  });
+});
+
+describe("commentary", () => {
+  it("accepts honest lines and rejects invented ones", () => {
+    const b = { ...data.balls.find((x) => x.runsBat === 1)! };
+    const roster = data.squads.map((p) => p.name);
+    const other = roster.find((n) => n !== b.batter.name && n !== b.bowler.name)!;
+    expect(acceptable(`${b.batter.name} tucks it away for a single.`, b, roster)).toBe(true);
+    expect(acceptable(`${b.batter.name} brings up his 5000th run!`, b, roster)).toBe(false);
+    expect(acceptable(`${other} tucks it away for a single.`, b, roster)).toBe(false);
+    expect(acceptable(`${b.batter.name} smashes a huge six!`, b, roster)).toBe(false);
+    expect(acceptable(`Wicket! ${b.batter.name} is gone.`, b, roster)).toBe(false);
+  });
+
+  it("two instances never write for the same ball, and bad lines are dropped", async () => {
+    const seen: number[] = [];
+    const llm: Llm = async (o: AskOptions) => {
+      const balls = JSON.parse(o.user);
+      seen.push(...balls.map((x: any) => x.seq));
+      return { lines: balls.map((x: any, i: number) => ({ seq: x.seq, text: i === 0 ? "A 9999 metre monster!" : `${x.bowler} runs in and ${x.batter} plays it.` })) };
+    };
+    const bus = new LiteBus(lite, db);
+    const [n, m] = await Promise.all([new Commentator(db, bus, llm).flush("demo"), new Commentator(db, bus, llm).flush("demo")]);
+    expect(new Set(seen).size).toBe(seen.length);
+    const [row] = await db.query("select count(*)::int n, count(*) filter (where commentary like '%9999%')::int bad from krikbuzz.balls where commentary is not null");
+    expect(row).toEqual({ n: n + m, bad: 0 });
+    expect(n + m).toBeGreaterThan(5);
+  });
+});
+
+describe("innings summary", () => {
+  it("is written once, with three highlights, and falls back when the model invents", async () => {
+    const [i] = await db.query("select fixture, innings, runs from krikbuzz.innings where done order by fixture, innings limit 1");
+    const bus = new LiteBus(lite, db);
+    const liar: Llm = async () => ({ headline: "Highest total in 777 years", highlights: ["a big one", "b big one", "c big one"] });
+    const both = await Promise.all([1, 2].map(() => summarise(db, matches, bus, liar, "demo", i!.fixture, i!.innings)));
+    expect(both.filter(Boolean)).toHaveLength(1);
+    const s = both.find(Boolean)!;
+    expect(s.source).toBe("auto");
+    expect(s.highlights).toHaveLength(3);
+    expect(s.headline).toContain(String(i!.runs));
+  });
+});
