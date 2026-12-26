@@ -16,7 +16,7 @@ export interface Incident { at: string; until: string | null; part: string; minu
 export interface SiteStatus { checkedAt: string; since: string | null; parts: StatusPart[]; incidents: Incident[] }
 
 /** Numbers for the home page, counted from the database. */
-export interface SiteFacts { balls: number; predictions: number; messages: number; matches: number; teams: { name: string; short: string; colour: string }[] }
+export interface SiteFacts { balls: number; predictions: number; messages: number; matches: number; /** The AI providers that have a key. */ ai: string[]; teams: { name: string; short: string; colour: string }[] }
 
 export interface EmailChoices { product: boolean; changelog: boolean }
 export const DEMO_SIZES = ["Just me", "2 to 10", "11 to 50", "51 to 200", "More than 200"] as const;
