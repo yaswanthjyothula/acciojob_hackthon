@@ -34,13 +34,13 @@ export async function refreshSession() {
   } catch { /* offline: keep it. Expired: api() has already logged out. */ }
 }
 
-export async function api<T = any>(method: string, path: string, body?: unknown): Promise<T> {
+interface Extra { /** A login other than the one that is saved. */ token?: string; headers?: Record<string, string> }
+export async function api<T = any>(method: string, path: string, body?: unknown, { token = session?.token, headers = {} }: Extra = {}): Promise<T> {
   let res: Response;
-  const token = session?.token;
   try {
     res = await fetch(`/api${path}`, {
       method,
-      headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}) },
+      headers: { ...(body !== undefined ? { "content-type": "application/json" } : {}), ...(token ? { authorization: `Bearer ${token}` } : {}), ...headers },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
   } catch {
@@ -54,11 +54,15 @@ export async function api<T = any>(method: string, path: string, body?: unknown)
   return data;
 }
 
+/** Puts a file in the person's downloads. */
+export function saveFile(name: string, content: Blob) {
+  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(content), download: name });
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+}
 /** Saves a file that only a signed-in person may fetch. */
 export async function download(path: string, name: string) {
   const res = await fetch(`/api${path}`, { headers: session ? { authorization: `Bearer ${session.token}` } : {} }).catch(() => null);
   if (!res?.ok) throw new ApiError(res?.status ?? 0, "The file couldn't be downloaded. Check your connection and try again.");
-  const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(await res.blob()), download: name });
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+  saveFile(name, await res.blob());
 }

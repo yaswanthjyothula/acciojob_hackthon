@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, setSession, type Session } from "../lib/api.ts";
 import { toast, useLoad, useSession } from "../lib/hooks.ts";
-import { go, Link } from "../lib/nav.tsx";
+import { go, Link, usePath } from "../lib/nav.tsx";
 import { createStore, useStore } from "../lib/store.ts";
 import { GitHubLogo, GoogleLogo, Icon } from "./icons.tsx";
 import { Menu } from "./Menu.tsx";
@@ -53,6 +53,7 @@ export function AuthForm({ mode, next = "/match/demo", onDone, onMode }: { mode:
           <button type="button" className="icon-btn" aria-pressed={seen} aria-label="Show password" onClick={() => setSeen(!seen)}><Icon name="eye" /></button></span>
         {signup && <small id="pw-hint">At least 6 characters.</small>}
       </label>
+      {!signup && <Link className="link forgot" href="/reset-password">Forgot your password?</Link>}
       {code && <label className="field">Code from your authenticator app<input name="code" required inputMode="numeric" autoComplete="one-time-code" maxLength={12} /><small>Lost your phone? Use one of your recovery codes.</small></label>}
       {error && <p className="error" role="alert">{error}</p>}
       <button className="btn primary big block" disabled={busy}>{busy ? "One moment" : signup ? "Create account" : "Log in"}</button>
@@ -70,6 +71,8 @@ export function AuthDialog() {
   const ask = useStore(dialog);
   const [mode, setMode] = useState<AuthMode>("signup");
   const finish = (ok: boolean) => { ask?.done(ok); dialog.set(null); };
+  const path = usePath();
+  useEffect(() => finish(false), [path]); // a link in the dialog was followed
   return (
     <Sheet open={!!ask} title={mode === "signup" ? "Create your account" : "Log in"} onClose={() => finish(false)}>
       <p className="muted">{ask?.reason}</p>
