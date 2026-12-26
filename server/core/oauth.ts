@@ -9,9 +9,8 @@ interface Provider {
   authorize: string;
   token: string;
   scope: string;
-  /** Only an address the provider has checked counts. */ who(
-    get: Get,
-  ): Promise<{ email: string; name: string } | null>;
+  /** Only an address the provider has checked counts. */
+  who(get: Get): Promise<{ email: string; name: string } | null>;
 }
 
 const PROVIDERS: Record<string, Provider> = {
@@ -66,8 +65,8 @@ export class OAuth {
 
   /** The verifier stays in this browser's cookie. Only its hash travels, so a stolen link or code is useless elsewhere. */
   async start(id: string, next: unknown, origin: string) {
-    const p = this.provider(id),
-      verifier = randomBytes(32).toString("base64url");
+    const p = this.provider(id);
+    const verifier = randomBytes(32).toString("base64url");
     const state = await new SignJWT({ p: id, n: challenge(verifier), next: page(next) })
       .setProtectedHeader({ alg: "HS256" })
       .setAudience("oauth")

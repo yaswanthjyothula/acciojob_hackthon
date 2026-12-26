@@ -19,12 +19,12 @@ const IDEAS = [
 
 /** Questions about one match, typed or spoken. The server answers from the stored balls, or says it can't. */
 export function Ask({ matchId, compact }: { matchId: string; compact?: boolean }) {
-  const [turns, setTurns] = useState<Turn[]>([]),
-    [text, setText] = useState(""),
-    [hearing, setHearing] = useState(false),
-    [note, setNote] = useState("");
-  const stop = useRef<(() => void) | null>(null),
-    log = useRef<HTMLDivElement>(null);
+  const [turns, setTurns] = useState<Turn[]>([]);
+  const [text, setText] = useState("");
+  const [hearing, setHearing] = useState(false);
+  const [note, setNote] = useState("");
+  const stop = useRef<(() => void) | null>(null);
+  const log = useRef<HTMLDivElement>(null);
   const busy = turns.some((t) => !t.a && !t.error);
   useEffect(
     () => () => {

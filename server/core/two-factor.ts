@@ -1,8 +1,8 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 
 /** The six-digit codes that authenticator apps show (RFC 6238): an HMAC of the current half minute. */
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567",
-  STEP = 30_000;
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+const STEP = 30_000;
 export const newSecret = () => Array.from(randomBytes(32), (b) => LETTERS[b & 31]).join("");
 
 function bytes(secret: string) {
@@ -12,8 +12,8 @@ function bytes(secret: string) {
 export function codeAt(secret: string, step: number) {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
-  const mac = createHmac("sha1", bytes(secret)).update(counter).digest(),
-    at = mac.at(-1)! & 15;
+  const mac = createHmac("sha1", bytes(secret)).update(counter).digest();
+  const at = mac.at(-1)! & 15;
   return String((mac.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
 /** Which half minute this code belongs to, or null. One either side counts too, because phone clocks drift. */

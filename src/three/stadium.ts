@@ -10,23 +10,24 @@ import type { Ball } from "../../shared/types.ts";
  * The pitch runs along z. The striker stands at +z and faces -z, so +x is a right-hander's off side
  * and an angle of 0 is straight back past the bowler.
  */
-const ROPE = 70,
-  CREASE = 8.8,
-  RUN = 0.38,
-  FLY = 0.5;
-const PINK = 0xff4f8b,
-  INK = 0x1b1a4b,
-  CHALK = 0xf6f7ff,
-  STRAW = 0xf0cf8e;
-const BAT = new THREE.Vector3(0.25, 0.9, CREASE - 0.4),
-  UP = new THREE.Vector3(0, 1, 0);
+const ROPE = 70;
+const CREASE = 8.8;
+const RUN = 0.38;
+const FLY = 0.5;
+const PINK = 0xff4f8b;
+const INK = 0x1b1a4b;
+const CHALK = 0xf6f7ff;
+const STRAW = 0xf0cf8e;
+const BAT = new THREE.Vector3(0.25, 0.9, CREASE - 0.4);
+const UP = new THREE.Vector3(0, 1, 0);
 
 export type View = "model" | "broadcast" | "arm" | "top" | "bat";
 interface Spot {
   pos: [number, number, number];
   look: [number, number, number];
   fov: number;
-  /** Radius that must fit in the picture. */ fit?: number;
+  /** Radius that must fit in the picture. */
+  fit?: number;
   tall?: number;
   figure: number;
   ball: number;
@@ -80,7 +81,8 @@ interface Play {
   dead: boolean;
   stumps: boolean;
   cheered: boolean;
-  /** Waiting for somebody to swing. */ open: boolean;
+  /** Waiting for somebody to swing. */
+  open: boolean;
 }
 
 const ease = (t: number) => t * t * (3 - 2 * t);
@@ -99,8 +101,8 @@ function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => voi
 }
 const grass = () =>
   canvas(1024, 1024, (g) => {
-    const m = 1024 / 156,
-      mid = 512;
+    const m = 1024 / 156;
+    const mid = 512;
     g.fillStyle = "#2fa765";
     g.fillRect(0, 0, 1024, 1024);
     g.fillStyle = "#3bb873";
@@ -165,9 +167,9 @@ const shade = () =>
   });
 
 const paint = (g: THREE.BufferGeometry, hex: number) => {
-  const c = new THREE.Color(hex),
-    n = g.attributes.position!.count,
-    a = new Float32Array(n * 3);
+  const c = new THREE.Color(hex);
+  const n = g.attributes.position!.count;
+  const a = new Float32Array(n * 3);
   for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
   return g.setAttribute("color", new THREE.BufferAttribute(a, 3));
 };
@@ -349,14 +351,14 @@ export class Stadium {
     };
     const mat = new THREE.MeshLambertMaterial();
     mat.onBeforeCompile = jump;
-    const count = innerWidth < 700 ? 3000 : 5600,
-      at = new THREE.Object3D();
+    const count = innerWidth < 700 ? 3000 : 5600;
+    const at = new THREE.Object3D();
     this.seats = new THREE.InstancedMesh(new THREE.BoxGeometry(1.25, 1.9, 0.9), mat, count);
     for (let i = 0; i < count; i++) {
-      const upper = i % 5 < 3,
-        row = Math.floor(Math.random() * 8) / 7.4,
-        a = Math.random() * Math.PI * 2,
-        r = upper ? 99 + row * 14.5 : 79.5 + row * 16;
+      const upper = i % 5 < 3;
+      const row = Math.floor(Math.random() * 8) / 7.4;
+      const a = Math.random() * Math.PI * 2;
+      const r = upper ? 99 + row * 14.5 : 79.5 + row * 16;
       at.position.set(Math.sin(a) * r, (upper ? 17.4 : 4.2) + row * (upper ? 8.6 : 8), Math.cos(a) * r);
       at.rotation.y = a;
       at.updateMatrix();
@@ -403,8 +405,8 @@ export class Stadium {
 
     const steel = new THREE.MeshLambertMaterial({ color: 0x4b48a0 });
     for (let i = 0; i < 4; i++) {
-      const a = Math.PI / 4 + (i * Math.PI) / 2 + 0.3,
-        g = new THREE.Group();
+      const a = Math.PI / 4 + (i * Math.PI) / 2 + 0.3;
+      const g = new THREE.Group();
       g.add(
         new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.5, 62, 8).translate(0, 31, 0), steel),
         new THREE.Mesh(new THREE.BoxGeometry(17, 10, 1.4).translate(0, 64, 0), steel),
@@ -440,9 +442,9 @@ export class Stadium {
 
   /** Shirt and cap in the team's kit, and everything else in its own colours. */
   private person(kit: THREE.Material, i: number, bat = false, keeper = false) {
-    const g = new THREE.Group(),
-      tone = [0x8d5a3c, 0xb27a50, 0x6f4329, 0xc68f63][i % 4]!,
-      trousers = bat ? 0xf6f7ff : 0x2b2a63;
+    const g = new THREE.Group();
+    const tone = [0x8d5a3c, 0xb27a50, 0x6f4329, 0xc68f63][i % 4]!;
+    const trousers = bat ? 0xf6f7ff : 0x2b2a63;
     const shirt: THREE.BufferGeometry[] = [
       new THREE.CapsuleGeometry(0.25, 0.42, 4, 10).scale(1.12, 1, 0.84).translate(0, 1.2, 0),
       limb(0.37, 1.23, 0.04, 0.085, 0.4, 0.25, 0.42),
@@ -491,8 +493,8 @@ export class Stadium {
     );
     this.bowler.add(this.arm);
     this.batters = [0, 1].map((i) => {
-      const p = this.person(this.batKit, i + 1, true),
-        bat = new THREE.Group();
+      const p = this.person(this.batKit, i + 1, true);
+      const bat = new THREE.Group();
       bat.position.set(0.1, 1.02, 0.34);
       bat.add(
         new THREE.Mesh(
@@ -548,8 +550,8 @@ export class Stadium {
   }
 
   private listen() {
-    let x = 0,
-      down = false;
+    let x = 0;
+    let down = false;
     const on = <K extends keyof HTMLElementEventMap>(t: EventTarget, k: K, fn: (e: HTMLElementEventMap[K]) => void) => {
       t.addEventListener(k, fn as EventListener, { passive: true });
       this.off.push(() => t.removeEventListener(k, fn as EventListener));
@@ -587,8 +589,8 @@ export class Stadium {
     this.batKit.color.set(batting);
     this.bowlKit.color.set(bowling);
     this.soft.color.set(batting).offsetHSL(0, 0.05, -0.3); // the shadow under the ground is a deeper shade of the same colour
-    const c = new THREE.Color(),
-      wear = [batting, batting, batting, bowling, "#ffffff", "#ffffff", "#8f8be0"];
+    const c = new THREE.Color();
+    const wear = [batting, batting, batting, bowling, "#ffffff", "#ffffff", "#8f8be0"];
     this.seed.forEach((s, i) => this.seats.setColorAt(i, c.set(wear[s]!)));
     for (let i = 0; i < 24; i++) this.flags.setColorAt(i, c.set(i % 3 ? batting : bowling));
     for (let i = 0; i < 90; i++) this.confetti.setColorAt(i, c.set([batting, "#ffffff", bowling, "#ff4f8b"][i % 4]!));
@@ -601,12 +603,12 @@ export class Stadium {
     if (this.board && Object.keys(b).every((k) => b[k as keyof Board] === this.board![k as keyof Board])) return;
     this.board = b;
     const draw = () => {
-      const g = (this.screenMap.image as HTMLCanvasElement).getContext("2d")!,
-        fit = (text: string, size: number, max: number) => {
-          g.font = `800 ${size}px Anybody, sans-serif`;
-          const w = g.measureText(text).width;
-          if (w > max) g.font = `800 ${(size * max) / w}px Anybody, sans-serif`;
-        };
+      const g = (this.screenMap.image as HTMLCanvasElement).getContext("2d")!;
+      const fit = (text: string, size: number, max: number) => {
+        g.font = `800 ${size}px Anybody, sans-serif`;
+        const w = g.measureText(text).width;
+        if (w > max) g.font = `800 ${(size * max) / w}px Anybody, sans-serif`;
+      };
       g.fillStyle = "#1b1a4b";
       g.fillRect(0, 0, 1024, 448);
       g.fillStyle = b.colour;
@@ -650,16 +652,16 @@ export class Stadium {
       this.scene.remove(this.wheel);
       this.wheel.geometry.dispose();
     }
-    const pos: number[] = [],
-      col: number[] = [],
-      c = new THREE.Color();
+    const pos: number[] = [];
+    const col: number[] = [];
+    const c = new THREE.Color();
     for (const b of balls) {
       const end = b.runsBat ? this.target(b) : null;
       if (!end) continue;
-      const w = b.runsBat >= 4 ? 0.85 : 0.5,
-        dir = end.clone().sub(BAT).setY(0),
-        side = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(w),
-        y = b.runsBat === 6 ? 0.34 : b.runsBat === 4 ? 0.28 : 0.2;
+      const w = b.runsBat >= 4 ? 0.85 : 0.5;
+      const dir = end.clone().sub(BAT).setY(0);
+      const side = new THREE.Vector3(-dir.z, 0, dir.x).normalize().multiplyScalar(w);
+      const y = b.runsBat === 6 ? 0.34 : b.runsBat === 4 ? 0.28 : 0.2;
       if (b.runsBat === 6) end.setLength(Math.min(end.length(), 76));
       c.set(b.runsBat === 6 ? PINK : b.runsBat === 4 ? 0xffe27a : CHALK);
       for (const [x, z] of [
@@ -683,10 +685,10 @@ export class Stadium {
   /** Where a shot ends, or null when nobody recorded its direction. Fours stop just past the rope and sixes land in the crowd. */
   private target(b: Pick<Shot, "runsBat" | "shot">) {
     if (b.shot.angle === null) return null;
-    const a = (b.shot.angle * Math.PI) / 180,
-      dx = Math.sin(a),
-      dz = -Math.cos(a),
-      half = BAT.z * dz + BAT.x * dx;
+    const a = (b.shot.angle * Math.PI) / 180;
+    const dx = Math.sin(a);
+    const dz = -Math.cos(a);
+    const half = BAT.z * dz + BAT.x * dx;
     const toRope = -half + Math.sqrt(half * half + ROPE * ROPE - BAT.z * BAT.z - BAT.x * BAT.x);
     const d =
       b.runsBat === 6
@@ -694,8 +696,8 @@ export class Stadium {
         : b.runsBat === 4
           ? toRope + 3
           : Math.min(b.shot.distance ?? 24, toRope - 4);
-    const end = new THREE.Vector3(BAT.x + dx * d, 0.5, BAT.z + dz * d),
-      r = Math.hypot(end.x, end.z);
+    const end = new THREE.Vector3(BAT.x + dx * d, 0.5, BAT.z + dz * d);
+    const r = Math.hypot(end.x, end.z);
     if (b.runsBat === 6) end.y = r > 97 ? 17 + ((r - 97) / 18) * 9 : 4 + ((r - 78) / 19) * 8;
     return end;
   }
@@ -724,8 +726,9 @@ export class Stadium {
   }
   /** Works out everything that follows the moment of the hit. */
   private after(p: Play, b: Shot) {
-    const end = this.target(b),
-      dead = !end || (b.shot.distance ?? 99) < 3 || (b.isWicket && b.wicketKind !== "caught") || b.extraType === "wide";
+    const end = this.target(b);
+    const dead =
+      !end || (b.shot.distance ?? 99) < 3 || (b.isWicket && b.wicketKind !== "caught") || b.extraType === "wide";
     p.shot = b;
     p.dead = dead;
     p.open = false;
@@ -806,9 +809,9 @@ export class Stadium {
     const release = new THREE.Vector3(-0.75, 2.3 * Math.min(1.5, this.figure), -CREASE + 0.6);
     if (t < RUN) return out.set(-1.2 + t, 1.2, this.bowler.position.z);
     if (t < p.hit) {
-      const k = part(t, RUN, p.hit),
-        zEnd = p.from.z,
-        split = clamp((p.bounce.z - release.z) / (zEnd - release.z));
+      const k = part(t, RUN, p.hit);
+      const zEnd = p.from.z;
+      const split = clamp((p.bounce.z - release.z) / (zEnd - release.z));
       if (k < split) {
         const q = k / split;
         out.lerpVectors(release, p.bounce, q);
@@ -821,8 +824,8 @@ export class Stadium {
         );
       return out;
     }
-    const q = part(t, p.hit, p.total),
-      far = p.high > 5 ? q : 1 - (1 - q) ** 1.8;
+    const q = part(t, p.hit, p.total);
+    const far = p.high > 5 ? q : 1 - (1 - q) ** 1.8;
     out.lerpVectors(p.from, p.end!, far);
     if (p.high > 1) out.y += Math.sin(Math.PI * q) * p.high;
     else if (!p.dead) out.y = 0.4 + Math.abs(Math.sin(q * 9)) * p.high * (1 - q);
@@ -832,11 +835,11 @@ export class Stadium {
   private step(now: number) {
     const p = this.play;
     if (!p) return;
-    const t = (now - p.start) / 1000,
-      o = new THREE.Object3D(),
-      size = this.ballSize,
-      after = t - p.hit,
-      b = p.shot;
+    const t = (now - p.start) / 1000;
+    const o = new THREE.Object3D();
+    const size = this.ballSize;
+    const after = t - p.hit;
+    const b = p.shot;
     const at = this.flight(p, Math.min(t, p.total), new THREE.Vector3());
     at.y = Math.max(at.y, size);
     this.ball.visible = t > RUN * 0.9 && !(p.dead && b.shot.angle === null && b.runsBat >= 4 && after > 0.1);
@@ -858,21 +861,21 @@ export class Stadium {
       this.trail.visible = this.ball.visible;
     } else this.trail.visible = false;
 
-    const run = part(t, 0, RUN),
-      throwing = part(t, RUN - 0.2, RUN + 0.12);
+    const run = part(t, 0, RUN);
+    const throwing = part(t, RUN - 0.2, RUN + 0.12);
     this.bowler.position.z = -19 + 9.2 * run + 1.2 * ease(part(t, RUN, RUN + 0.5));
     this.bowler.position.y = Math.abs(Math.sin(run * 9)) * 0.14 * (1 - run);
     this.arm.rotation.x = throwing < 1 ? Math.PI * 2 * throwing : 0;
     // The backlift goes up as the ball comes, and through as it arrives. A leave has no swing.
-    const swing = part(t, p.hit - 0.13, p.hit + 0.17),
-      lift = part(t, p.hit - 0.5, p.hit - 0.15),
-      swings = !p.open && b.extraType !== "wide" && !(b.isWicket && b.wicketKind === "lbw");
+    const swing = part(t, p.hit - 0.13, p.hit + 0.17);
+    const lift = part(t, p.hit - 0.5, p.hit - 0.15);
+    const swings = !p.open && b.extraType !== "wide" && !(b.isWicket && b.wicketKind === "lbw");
     this.bats[0]!.rotation.z = swing > 0 && swings ? -1.9 + 4.3 * ease(swing) : -0.35 - 1.55 * ease(lift);
     this.batters[0]!.rotation.y = Math.PI / 2 + (swings ? ease(swing) * 0.5 : 0);
 
     if (after > 0 && p.fielder >= 0) {
-      const f = this.fielders[p.fielder]!,
-        back = clamp((after - 1.9) / 0.6);
+      const f = this.fielders[p.fielder]!;
+      const back = clamp((after - 1.9) / 0.6);
       f.position
         .lerpVectors(f.userData.home, p.end!, ease(clamp(after / (p.total - p.hit))) * 0.95 * (1 - ease(back)))
         .setY(0);
@@ -894,9 +897,9 @@ export class Stadium {
       }
     }
 
-    const big = b.isWicket || b.runsBat >= 4,
-      mat = this.ring.material as THREE.MeshBasicMaterial,
-      boom = t - p.total;
+    const big = b.isWicket || b.runsBat >= 4;
+    const mat = this.ring.material as THREE.MeshBasicMaterial;
+    const boom = t - p.total;
     if (big && boom > 0 && boom < 1.3 && !p.open) {
       const nowhere = b.shot.angle === null && !b.isWicket; // a boundary with no direction lights up the whole rope
       this.ring.position.set(
@@ -952,23 +955,23 @@ export class Stadium {
 
   private ballSize = 1;
   private place() {
-    const a = VIEWS[this.from],
-      b = VIEWS[this.to],
-      k = ease(clamp(this.mix)),
-      aspect = this.camera.aspect,
-      narrow = aspect < 0.8;
+    const a = VIEWS[this.from];
+    const b = VIEWS[this.to];
+    const k = ease(clamp(this.mix));
+    const aspect = this.camera.aspect;
+    const narrow = aspect < 0.8;
     const see = (s: Spot) => {
-      const look = new THREE.Vector3(...s.look),
-        arm = new THREE.Vector3(...s.pos).sub(look),
-        fov = s.fit ? s.fov : s.fov * (narrow ? 1.34 : 1);
+      const look = new THREE.Vector3(...s.look);
+      const arm = new THREE.Vector3(...s.pos).sub(look);
+      const fov = s.fit ? s.fov : s.fov * (narrow ? 1.34 : 1);
       if (s.fit) {
         const v = Math.tan((fov * Math.PI) / 360);
         arm.setLength(Math.max(s.fit / (v * aspect), (s.fit * (s.tall ?? 1)) / v) / this.shift.zoom);
       }
       return { look, pos: arm.applyAxisAngle(UP, this.yaw).add(look), fov };
     };
-    const p = see(a),
-      q = see(b);
+    const p = see(a);
+    const q = see(b);
     this.camera.position.lerpVectors(p.pos, q.pos, k);
     this.camera.lookAt(p.look.lerp(q.look, k));
     this.camera.fov = p.fov + (q.fov - p.fov) * k;
@@ -987,9 +990,9 @@ export class Stadium {
   }
 
   private resize() {
-    const box = this.canvas.parentElement ?? this.canvas,
-      w = box.clientWidth,
-      h = box.clientHeight;
+    const box = this.canvas.parentElement ?? this.canvas;
+    const w = box.clientWidth;
+    const h = box.clientHeight;
     if (!w || !h) return;
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;

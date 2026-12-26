@@ -217,8 +217,8 @@ export class Hooks {
             ? { content: `${message.text}\n${message.match.url}`, allowed_mentions: { parse: [] } }
             : message,
       );
-      const t = Math.floor(start / 1000),
-        v1 = createHmac("sha256", d.secret).update(`${t}.${body}`).digest("hex");
+      const t = Math.floor(start / 1000);
+      const v1 = createHmac("sha256", d.secret).update(`${t}.${body}`).digest("hex");
       answer = await this.send(
         d.url,
         body,
@@ -229,8 +229,8 @@ export class Hooks {
     } catch (err: any) {
       answer = { code: 0, text: err.message ?? "Couldn't connect" };
     }
-    const ok = answer.code >= 200 && answer.code < 300,
-      over = d.event === "test" || d.tries > RETRY.length;
+    const ok = answer.code >= 200 && answer.code < 300;
+    const over = d.event === "test" || d.tries > RETRY.length;
     await this.db.query(
       `update krikbuzz.deliveries set state = $2, code = $3, ms = $4, answer = $5, next_try = clock_timestamp() + make_interval(mins => $6) where id = $1`,
       [
@@ -247,8 +247,8 @@ export class Hooks {
   /** The same facts for every app. Slack and Discord get the sentence; programs get everything. */
   private async message(d: Record<string, any>) {
     const [site] = await this.db.query("select value from krikbuzz.config where key = 'site_url'");
-    const snap: Snapshot = await this.matches.snapshot(d.match_id),
-      m = snap.match;
+    const snap: Snapshot = await this.matches.snapshot(d.match_id);
+    const m = snap.match;
     const ball =
       d.seq && (d.event === "wicket" || d.event === "over")
         ? ((await this.matches.ballsAfter(d.match_id, d.seq - 1, 1))[0] ?? null)
@@ -294,8 +294,8 @@ export class Hooks {
 }
 
 export function say(event: string, { match: m, innings }: Snapshot, b: Ball | null): string {
-  const s = b?.score ?? m.score,
-    at = `${b?.batting ?? m.batting.short} ${s.runs}/${s.wickets} (${s.overs})`;
+  const s = b?.score ?? m.score;
+  const at = `${b?.batting ?? m.batting.short} ${s.runs}/${s.wickets} (${s.overs})`;
   if (event === "test") return `Krikbuzz Live is connected. Right now in ${m.title}: ${at}.`;
   if (event === "wicket" && b)
     return `Wicket! ${b.out!.name}${b.out!.id === b.batter.id ? ` ${b.batter.runs} (${b.batter.balls})` : ""}, ${b.wicketKind}. ${at}`;

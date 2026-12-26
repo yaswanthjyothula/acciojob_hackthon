@@ -7,11 +7,11 @@ const LABEL = { live: "Live", break: "Innings break", scheduled: "Coming up", fi
 const ORDER = { live: 0, break: 0, scheduled: 1, finished: 2 } as const;
 
 function Card({ m }: { m: MatchInfo }) {
-  const on = m.status === "live" || m.status === "break",
-    bat = m.batting.id === m.home.id;
+  const on = m.status === "live" || m.status === "break";
+  const bat = m.batting.id === m.home.id;
   const line = (home: boolean) => {
-    const team = home ? m.home : m.away,
-      s = m.status === "scheduled" ? null : home === bat ? m.score : m.first?.score;
+    const team = home ? m.home : m.away;
+    const s = m.status === "scheduled" ? null : home === bat ? m.score : m.first?.score;
     return (
       <p className="mc-side">
         <Crest team={team} size="small" />

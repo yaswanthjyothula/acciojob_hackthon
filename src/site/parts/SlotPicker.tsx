@@ -22,15 +22,15 @@ export function SlotPicker({ free, value, onPick }: { free: string[]; value: str
     for (const at of free) by.set(dayOf(at), [...(by.get(dayOf(at)) ?? []), at]);
     return by;
   }, [free]);
-  const first = new Date(free[0]!),
-    last = new Date(free.at(-1)!);
-  const [picked, setPicked] = useState(dayOf(first)),
-    [month, setMonth] = useState(new Date(first.getFullYear(), first.getMonth(), 1));
+  const first = new Date(free[0]!);
+  const last = new Date(free.at(-1)!);
+  const [picked, setPicked] = useState(dayOf(first));
+  const [month, setMonth] = useState(new Date(first.getFullYear(), first.getMonth(), 1));
   const move = (by: number) => setMonth(new Date(month.getFullYear(), month.getMonth() + by, 1));
-  const blanks = (month.getDay() + 6) % 7,
-    length = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const times = days.get(picked) ?? [],
-    name = month.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
+  const blanks = (month.getDay() + 6) % 7;
+  const length = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
+  const times = days.get(picked) ?? [];
+  const name = month.toLocaleDateString("en-IN", { month: "long", year: "numeric" });
   return (
     <div className="slot-picker">
       <div className="slot-month" role="group" aria-label={name}>
@@ -65,9 +65,9 @@ export function SlotPicker({ free, value, onPick }: { free: string[]; value: str
             <span key={`blank${i}`} />
           ))}
           {Array.from({ length }, (_, i) => {
-            const at = new Date(month.getFullYear(), month.getMonth(), i + 1),
-              key = dayOf(at),
-              open = days.get(key)?.length ?? 0;
+            const at = new Date(month.getFullYear(), month.getMonth(), i + 1);
+            const key = dayOf(at);
+            const open = days.get(key)?.length ?? 0;
             return open ? (
               <button
                 key={key}

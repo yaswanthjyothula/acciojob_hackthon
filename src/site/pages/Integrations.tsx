@@ -14,9 +14,9 @@ const ABOUT: Record<Category, string> = {
 
 /** Search and filter the things a match can be connected to. */
 export default function Integrations() {
-  const [text, setText] = useState(""),
-    [kind, setKind] = useState<Category | null>(null),
-    term = text.trim().toLowerCase();
+  const [text, setText] = useState("");
+  const [kind, setKind] = useState<Category | null>(null);
+  const term = text.trim().toLowerCase();
   const list = INTEGRATIONS.filter(
     (i) =>
       (!kind || i.category === kind) &&

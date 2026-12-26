@@ -6,13 +6,13 @@ import { freshDb, http, startServer } from "../helpers.ts";
 
 /** Two-step login, and Google and GitHub, against a stand-in for both. */
 describe("accounts", () => {
-  let lite: PGlite,
-    db: Db,
-    s: Awaited<ReturnType<typeof startServer>>,
-    call: ReturnType<typeof http>,
-    n = 0;
-  let google: { email: string; name: string; email_verified: boolean },
-    sent: URLSearchParams | null = null;
+  let lite: PGlite;
+  let db: Db;
+  let s: Awaited<ReturnType<typeof startServer>>;
+  let call: ReturnType<typeof http>;
+  let n = 0;
+  let google: { email: string; name: string; email_verified: boolean };
+  let sent: URLSearchParams | null = null;
   const PASS = "test-pass-1";
   const person = async () => {
     const email = `someone${++n}@test.dev`;
@@ -48,8 +48,8 @@ describe("accounts", () => {
   /** Walks through the login as a browser would: out to Google, back with a code, and on to our page. */
   async function withGoogle(next = "/match/demo", change: (back: URL, cookie: string) => string = (_, c) => c) {
     const out = await fetch(`${s.url}/api/auth/google?next=${encodeURIComponent(next)}`, { redirect: "manual" });
-    const to = new URL(out.headers.get("location")!),
-      back = new URL(to.searchParams.get("redirect_uri")!);
+    const to = new URL(out.headers.get("location")!);
+    const back = new URL(to.searchParams.get("redirect_uri")!);
     back.searchParams.set("code", "one-time-code");
     back.searchParams.set("state", to.searchParams.get("state")!);
     const cookie = change(back, out.headers.get("set-cookie")!.split(";")[0]!);
@@ -120,8 +120,8 @@ describe("accounts", () => {
   });
 
   it("asks for a code once two-step login is on, and takes each code once", async () => {
-    const p = await person(),
-      step = () => Math.floor(Date.now() / 30_000);
+    const p = await person();
+    const step = () => Math.floor(Date.now() / 30_000);
     const { secret, uri } = (await call("POST", "/api/me/two-factor", {}, p.token)).body;
     expect(uri).toContain(`secret=${secret}`);
     expect((await login(p.email)).status).toBe(200); // offered, but not on yet
@@ -145,8 +145,8 @@ describe("accounts", () => {
   });
 
   it("never stores a readable recovery code, or shows a secret again", async () => {
-    const p = await person(),
-      { secret } = (await call("POST", "/api/me/two-factor", {}, p.token)).body;
+    const p = await person();
+    const { secret } = (await call("POST", "/api/me/two-factor", {}, p.token)).body;
     const { codes } = (
       await call("POST", "/api/me/two-factor/on", { code: codeAt(secret, Math.floor(Date.now() / 30_000)) }, p.token)
     ).body;

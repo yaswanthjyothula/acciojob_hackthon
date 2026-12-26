@@ -6,8 +6,8 @@ import { OAuth } from "../core/oauth.ts";
 
 /** Signing up, logging in, and everything a fan can do with their own account. */
 export function accountRoutes({ auth, matches, limit, web }: Deps) {
-  const r = Router(),
-    oauth = new OAuth(auth, web);
+  const r = Router();
+  const oauth = new OAuth(auth, web);
   r.post("/auth/signup", async (req, res) => {
     // High enough for a whole office or test run behind one address, low enough to stop a flood.
     await limit(

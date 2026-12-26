@@ -51,11 +51,11 @@ function Booked({ slot, email }: { slot: string; email: string }) {
 }
 
 export default function BookDemo() {
-  const session = useSession(),
-    { data, error: late, reload } = useLoad<{ taken: string[] }>("/site/demo-times"),
-    { busy, error, send } = useSend();
-  const [slot, setSlot] = useState(""),
-    [booked, setBooked] = useState<{ slot: string; email: string } | null>(null);
+  const session = useSession();
+  const { data, error: late, reload } = useLoad<{ taken: string[] }>("/site/demo-times");
+  const { busy, error, send } = useSend();
+  const [slot, setSlot] = useState("");
+  const [booked, setBooked] = useState<{ slot: string; email: string } | null>(null);
   const free = useMemo(() => (data ? demoSlots().filter((at) => !data.taken.includes(at)) : null), [data]);
 
   async function book(e: FormEvent<HTMLFormElement>) {

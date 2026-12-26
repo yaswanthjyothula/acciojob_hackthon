@@ -20,9 +20,9 @@ import { Crest, Link, Mark, OverStrip } from "../../../ui/bits.tsx";
 
 /** A match that exists only in this tab: the demo's two sides, first ball still to come. */
 function newMatch(live: LiveState): Desk | null {
-  const m = live.match,
-    bat = m && live.squads[m.batting.id],
-    bowl = m && live.squads[m.bowling.id];
+  const m = live.match;
+  const bat = m && live.squads[m.batting.id];
+  const bowl = m && live.squads[m.bowling.id];
   if (!m || !bat || !bowl || bat.length < 2 || bowl.length < 2) return null;
   const at = { runs: 0, balls: 0, fours: 0, sixes: 0, out: null, outKind: null };
   return {
@@ -73,11 +73,11 @@ const says = (b: DeskBall) => {
 export default function TryPad({ live }: { live: LiveState }) {
   const first = useRef<Desk | null>(null);
   first.current ??= newMatch(live);
-  const [past, setPast] = useState<Desk[]>([]),
-    [out, setOut] = useState<{ extra: Extra | null } | null>(null);
-  const desk = past.at(-1) ?? first.current,
-    last = desk?.balls.at(-1),
-    over = useMemo(() => desk?.balls ?? [], [desk]);
+  const [past, setPast] = useState<Desk[]>([]);
+  const [out, setOut] = useState<{ extra: Extra | null } | null>(null);
+  const desk = past.at(-1) ?? first.current;
+  const last = desk?.balls.at(-1);
+  const over = useMemo(() => desk?.balls ?? [], [desk]);
   if (!desk)
     return (
       <p className="empty">

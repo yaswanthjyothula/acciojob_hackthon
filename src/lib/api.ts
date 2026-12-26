@@ -71,7 +71,8 @@ export async function refreshSession() {
 }
 
 interface Extra {
-  /** A login other than the one that is saved. */ token?: string;
+  /** A login other than the one that is saved. */
+  token?: string;
   headers?: Record<string, string>;
 }
 export async function api<T = any>(

@@ -7,13 +7,13 @@ const CUT = 7500;
 
 /** The last balls with their real numbers. Cut the connection and empty places appear; reconnect and each one is filled, in order. */
 export function Tape({ live }: { live: LiveState }) {
-  const [from, setFrom] = useState<number | null>(null),
-    at = useRef(0),
-    now = useNow(400),
-    off = live.status !== "live";
+  const [from, setFrom] = useState<number | null>(null);
+  const at = useRef(0);
+  const now = useNow(400);
+  const off = live.status !== "live";
   const lost =
-      from !== null && off ? Math.min(4, Math.floor((now - at.current) / (live.match?.ballIntervalMs ?? 2500))) : 0,
-    back = !off && from !== null ? live.caughtUp : null;
+    from !== null && off ? Math.min(4, Math.floor((now - at.current) / (live.match?.ballIntervalMs ?? 2500))) : 0;
+  const back = !off && from !== null ? live.caughtUp : null;
   const cut = () => {
     at.current = Date.now();
     setFrom(live.seq);

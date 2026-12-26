@@ -37,9 +37,9 @@ function LiveChip() {
 }
 
 export function Navbar() {
-  const path = usePath(),
-    session = useSession(),
-    [open, setOpen] = useState(false);
+  const path = usePath();
+  const session = useSession();
+  const [open, setOpen] = useState(false);
   useEffect(() => setOpen(false), [path]);
   useEffect(() => {
     if (!open) return;

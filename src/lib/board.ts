@@ -6,8 +6,8 @@ import { createStore, useStore } from "./store.ts";
 
 /** Every match on the public list. The first is always the demo, whose batting side dresses the site. */
 const board = createStore<MatchInfo[] | null>(null);
-let users = 0,
-  timer: ReturnType<typeof setInterval> | undefined;
+let users = 0;
+let timer: ReturnType<typeof setInterval> | undefined;
 
 async function read() {
   if (document.hidden && board.get()) return;

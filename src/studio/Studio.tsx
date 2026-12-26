@@ -25,7 +25,8 @@ interface Section {
   path: string;
   name: string;
   icon: IconName;
-  /** Who may open it. */ for: "scorer" | "admin";
+  /** Who may open it. */
+  for: "scorer" | "admin";
   page(rest: string[]): ReactNode;
 }
 /** Every page of Studio, in menu order. The server checks the same roles again on each request. */
@@ -50,14 +51,14 @@ const SECTIONS: Section[] = [
 const may = (role: Role, s: Section) => s.for === "scorer" || role !== "fan";
 
 export default function Studio({ path }: { path: string }) {
-  const s = useSession(),
-    [menu, setMenu] = useState(false);
+  const s = useSession();
+  const [menu, setMenu] = useState(false);
   const [first = "", ...rest] = path
     .replace(/^\/studio\/?/, "")
     .split("/")
     .filter(Boolean);
-  const desk = first === "match" && rest[0],
-    here = SECTIONS.find((x) => x.path === first);
+  const desk = first === "match" && rest[0];
+  const here = SECTIONS.find((x) => x.path === first);
   useTitle(`${desk ? "Scoring desk" : (here?.name ?? "Studio")} | Krikbuzz Studio`);
   if (!s) return <Door />;
   if (!s.user.studio) return <NoDesk name={s.user.name} />;

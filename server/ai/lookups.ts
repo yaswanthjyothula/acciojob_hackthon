@@ -60,12 +60,12 @@ function overStats(d: MatchData, innings: number) {
 }
 
 function hits(d: MatchData, kind: "fours" | "sixes") {
-  const rows = allBats(d),
-    one = kind === "fours" ? "four" : "six",
-    all = rows.reduce((n, r) => n + r[kind], 0);
+  const rows = allBats(d);
+  const one = kind === "fours" ? "four" : "six";
+  const all = rows.reduce((n, r) => n + r[kind], 0);
   if (!all) return `Nobody has hit a ${one} yet.`;
-  const top = best(rows, (r) => r[kind]),
-    most = top[0]![kind];
+  const top = best(rows, (r) => r[kind]);
+  const most = top[0]![kind];
   const who =
     top.length > 1
       ? `${list(top.map((r) => r.name))} have hit the most, ${most} each`
@@ -141,8 +141,8 @@ export const LOOKUPS: Record<string, { about: string; run: Lookup }> = {
     about:
       "how one named batter has done against one named bowler (needs player for the batter and against for the bowler)",
     run: (d, a) => {
-      const bat = exactly(d, a.player),
-        bowl = exactly(d, a.against);
+      const bat = exactly(d, a.player);
+      const bowl = exactly(d, a.against);
       if (!bat || !bowl) return null;
       const faced = d.balls.filter((b) => b.batter.name === bat.name && b.bowler.name === bowl.name);
       if (!faced.length) return `${bat.name} hasn't faced ${bowl.name} in this match.`;
@@ -210,10 +210,10 @@ export const LOOKUPS: Record<string, { about: string; run: Lookup }> = {
   milestones: {
     about: "fifties and hundreds, or who is closest to one; ducks; hauls of three or more wickets",
     run: (d) => {
-      const bats = allBats(d),
-        fifties = bats.filter((b) => b.runs >= 50),
-        hauls = allBowls(d).filter((b) => b.wickets >= 3),
-        ducks = bats.filter((b) => b.out && !b.runs);
+      const bats = allBats(d);
+      const fifties = bats.filter((b) => b.runs >= 50);
+      const hauls = allBowls(d).filter((b) => b.wickets >= 3);
+      const ducks = bats.filter((b) => b.out && !b.runs);
       const top = bats.some((b) => b.runs) ? best(bats, (b) => b.runs)[0]! : null;
       return [
         fifties.length

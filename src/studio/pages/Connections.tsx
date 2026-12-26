@@ -33,10 +33,10 @@ const say = (e: unknown) => toast((e as ApiError).message, "bad");
 
 /** Sending match events to other programs, and letting other programs in. */
 export default function Connections() {
-  const hooks = useLoad<{ hooks: Hook[] }>("/studio/hooks", 6000),
-    keys = useLoad<{ keys: ApiKey[] }>("/studio/keys");
-  const [open, setOpen] = useState<"hook" | "key" | Hook | null>(null),
-    [secret, setSecret] = useState<{ title: string; value: string; about: string } | null>(null);
+  const hooks = useLoad<{ hooks: Hook[] }>("/studio/hooks", 6000);
+  const keys = useLoad<{ keys: ApiKey[] }>("/studio/keys");
+  const [open, setOpen] = useState<"hook" | "key" | Hook | null>(null);
+  const [secret, setSecret] = useState<{ title: string; value: string; about: string } | null>(null);
   const reload = () => {
     void hooks.reload();
     void keys.reload();
@@ -233,12 +233,12 @@ export default function Connections() {
 }
 
 function NewHook({ onClose, onDone }: { onClose(): void; onDone(secret: string | null): void }) {
-  const { data } = useLoad<{ matches: StudioMatch[] }>("/studio/matches"),
-    mine = data?.matches.filter((m) => m.can.score) ?? [];
-  const [kind, setKind] = useState<HookKind>("slack"),
-    [events, setEvents] = useState<HookEvent[]>(["wicket", "innings", "result"]),
-    [problem, setProblem] = useState(""),
-    [busy, setBusy] = useState(false);
+  const { data } = useLoad<{ matches: StudioMatch[] }>("/studio/matches");
+  const mine = data?.matches.filter((m) => m.can.score) ?? [];
+  const [kind, setKind] = useState<HookKind>("slack");
+  const [events, setEvents] = useState<HookEvent[]>(["wicket", "innings", "result"]);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
   async function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setBusy(true);

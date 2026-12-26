@@ -13,11 +13,11 @@ const Demo = () => <Stream live={useLive("demo")} />;
 
 /** What starts it, what it does, and how to connect it in three steps. */
 export default function Integration({ tool }: { tool: string }) {
-  const i = integration(tool),
-    session = useSession();
+  const i = integration(tool);
+  const session = useSession();
   if (!i) return <NotFound />;
-  const inStudio = ["slack", "discord", "zapier", "webhooks"].includes(i.slug),
-    others = INTEGRATIONS.filter((x) => x !== i && (x.category === i.category || x.suggest)).slice(0, 3);
+  const inStudio = ["slack", "discord", "zapier", "webhooks"].includes(i.slug);
+  const others = INTEGRATIONS.filter((x) => x !== i && (x.category === i.category || x.suggest)).slice(0, 3);
   return (
     <main id="content" className="int-page" tabIndex={-1}>
       <header className="kit-top">

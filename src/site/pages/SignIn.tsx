@@ -45,10 +45,10 @@ const FirstSteps = ({ name }: { name: string }) => (
 
 /** /signup and /login. */
 export default function SignIn({ mode }: { mode: AuthMode }) {
-  const session = useSession(),
-    [{ token, problem, next }] = useState(arrived);
-  const [failed, setFailed] = useState(problem),
-    [step, setStep] = useState<"form" | "first" | "leaving">(token ? "leaving" : "form");
+  const session = useSession();
+  const [{ token, problem, next }] = useState(arrived);
+  const [failed, setFailed] = useState(problem);
+  const [step, setStep] = useState<"form" | "first" | "leaving">(token ? "leaving" : "form");
 
   const leave = (user: User) => {
     setStep("leaving");

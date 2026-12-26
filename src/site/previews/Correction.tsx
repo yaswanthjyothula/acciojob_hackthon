@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { Mark, timeText } from "../../ui/bits.tsx";
 
-const four = { isWicket: false, wicketKind: null, extraType: null, runs: 4, runsBat: 4 },
-  one = { ...four, runs: 1, runsBat: 1 };
+const four = { isWicket: false, wicketKind: null, extraType: null, runs: 4, runsBat: 4 };
+const one = { ...four, runs: 1, runsBat: 1 };
 
 /** Taking a ball back: the score changes for everyone, and the log keeps both. The names are examples. */
 export function Correction() {
   const [log, setLog] = useState<{ text: string; at: number }[]>([
-      { text: "Asha scored 12.4, four runs", at: Date.now() - 41_000 },
-    ]),
-    step = log.length;
+    { text: "Asha scored 12.4, four runs", at: Date.now() - 41_000 },
+  ]);
+  const step = log.length;
   const add = (text: string) => setLog((l) => [...l, { text, at: Date.now() }]);
   return (
     <div className="screen">

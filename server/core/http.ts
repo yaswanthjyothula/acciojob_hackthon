@@ -20,8 +20,8 @@ export const origin = (req: Request) =>
 /** Refuses anyone but our own database, which sends a secret only the two of them know. */
 export async function fromDatabase(db: Db, req: Request) {
   const [row] = await db.query("select value from krikbuzz.config where key = 'hook_secret'");
-  const given = Buffer.from(req.get("x-hook-secret") ?? ""),
-    want = Buffer.from(row!.value);
+  const given = Buffer.from(req.get("x-hook-secret") ?? "");
+  const want = Buffer.from(row!.value);
   if (given.length !== want.length || !timingSafeEqual(given, want))
     throw new HttpError(404, "There is nothing at this address.");
 }

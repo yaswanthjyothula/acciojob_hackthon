@@ -13,8 +13,8 @@ export const openOver = (m: MatchInfo) => m.nextOver ?? (m.innings === 1 ? { inn
 export function usePredictions(live: LiveState) {
   const session = useSession();
   const [mine, setMine] = useState<Prediction[]>([]);
-  const id = live.match?.id,
-    token = session?.token;
+  const id = live.match?.id;
+  const token = session?.token;
   const load = useCallback(async () => {
     if (!id || !getSession()) return setMine([]); // read now: the fan may have signed in since this rendered
     const { predictions } = await api<{ predictions: Prediction[] }>("GET", `/matches/${id}/predictions`);

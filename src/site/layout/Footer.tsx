@@ -47,8 +47,8 @@ const GROUPS: [string, [string, string][]][] = [
   ],
 ];
 export const summary = (s: SiteStatus) => {
-  const down = s.parts.filter((p) => p.now === "down"),
-    unknown = s.parts.every((p) => p.now === "unknown");
+  const down = s.parts.filter((p) => p.now === "down");
+  const unknown = s.parts.every((p) => p.now === "unknown");
   return unknown
     ? { ok: false, text: "Waiting for the first check" }
     : down.length
@@ -57,8 +57,8 @@ export const summary = (s: SiteStatus) => {
 };
 
 export function Footer() {
-  const { data } = useLoad<SiteStatus>("/site/status"),
-    now = data && summary(data);
+  const { data } = useLoad<SiteStatus>("/site/status");
+  const now = data && summary(data);
   return (
     <footer className="foot dark">
       <div className="foot-top">

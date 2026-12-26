@@ -68,8 +68,8 @@ const INFO = `
 function toInfo(m: any): MatchInfo {
   const status: MatchStatus = m.mode === "auto" ? "live" : STATUS[m.phase]!; // the demo's breaks last one ball
   // The simulator has no home side, so the one that batted first stands in.
-  const home: Team = m.home ?? (m.innings === 2 ? m.bowl_team : m.bat) ?? NOBODY,
-    away: Team = m.away ?? (m.innings === 2 ? m.bat : m.bowl_team) ?? NOBODY;
+  const home: Team = m.home ?? (m.innings === 2 ? m.bowl_team : m.bat) ?? NOBODY;
+  const away: Team = m.away ?? (m.innings === 2 ? m.bat : m.bowl_team) ?? NOBODY;
   const homeBats = !m.toss_winner || (m.toss_choice === "bat") === (m.toss_winner === m.home_team);
   return {
     id: m.id,

@@ -148,7 +148,8 @@ export interface Snapshot {
   match: MatchInfo;
   innings: InningsCard[];
   balls: Ball[];
-  /** Both sides, by team id, in batting order. */ squads: Record<string, SquadPlayer[]>;
+  /** Both sides, by team id, in batting order. */
+  squads: Record<string, SquadPlayer[]>;
   savedAt: string;
 }
 export interface ChatMessage {

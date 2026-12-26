@@ -51,10 +51,10 @@ function countdown(ms: number): [number, string][] {
 
 /** The match page before the first ball: when, where, who, and a link to send round. It turns live by itself. */
 export function Before({ live, id }: { live: LiveState; id: string }) {
-  const m = live.match!,
-    now = useNow(1000),
-    at = m.startsAt ? new Date(m.startsAt).getTime() : null,
-    url = `${location.origin}/match/${id}`;
+  const m = live.match!;
+  const now = useNow(1000);
+  const at = m.startsAt ? new Date(m.startsAt).getTime() : null;
+  const url = `${location.origin}/match/${id}`;
   const toss = m.toss && [m.home, m.away].find((t) => t.id === m.toss!.winner);
   return (
     <div className="match">

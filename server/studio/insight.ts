@@ -15,8 +15,8 @@ interface Kept {
   at?: string;
   show: Record<string, string>;
 }
-const FOREVER = "Kept for good",
-  DEMO = "Demo: 36 hours. Your matches: kept for good";
+const FOREVER = "Kept for good";
+const DEMO = "Demo: 36 hours. Your matches: kept for good";
 
 /** Only the columns named here can ever be shown. Password hashes, keys and push addresses are not among them. */
 const TABLES: Record<string, Kept> = {
@@ -323,8 +323,8 @@ export class Insight {
 
   async rows(user: User, name: string) {
     if (!Object.hasOwn(TABLES, name)) throw new HttpError(404, "There is no such table.");
-    const t = TABLES[name]!,
-      columns = Object.keys(t.show);
+    const t = TABLES[name]!;
+    const columns = Object.keys(t.show);
     const rows = await this.db.query(
       `select ${columns.map((c) => `${t.show[c]} as "${c}"`).join(", ")} from krikbuzz.${name} order by ${t.at ? `${t.at} desc nulls last` : "1"} limit 25`,
     );

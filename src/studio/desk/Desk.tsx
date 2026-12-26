@@ -26,8 +26,8 @@ const rate = (runs: number, balls: number) => (balls ? ((runs * 100) / balls).to
 
 /** Runs added since the last wicket, and by whom. */
 export function partnership(d: Desk) {
-  const at = d.balls.findLastIndex((b) => b.isWicket),
-    since = d.balls.slice(at + 1);
+  const at = d.balls.findLastIndex((b) => b.isWicket);
+  const since = d.balls.slice(at + 1);
   return {
     runs: since.reduce((t, b) => t + b.runs, 0),
     balls: since.filter((b) => b.legal).length,
@@ -70,9 +70,9 @@ function Middle({ desk, press, canScore }: { desk: Desk; press(p: Press): Promis
     .map((id) => desk.batters.find((b) => b.id === id))
     .filter((b): b is DeskBatter => !!b)
     .sort((a, b) => desk.batters.indexOf(a) - desk.batters.indexOf(b));
-  const bowler = desk.bowlers.find((b) => b.id === desk.bowler),
-    next = canComeIn(desk).filter((p) => p.id !== desk.striker && p.id !== desk.nonStriker),
-    fresh = change?.mistake ? next.filter((p) => !desk.batters.some((b) => b.id === p.id)) : next;
+  const bowler = desk.bowlers.find((b) => b.id === desk.bowler);
+  const next = canComeIn(desk).filter((p) => p.id !== desk.striker && p.id !== desk.nonStriker);
+  const fresh = change?.mistake ? next.filter((p) => !desk.batters.some((b) => b.id === p.id)) : next;
   const p = partnership(desk);
   return (
     <section className="middle" aria-label="In the middle">
@@ -318,8 +318,8 @@ function Pause({
     </button>
   );
   if (desk.phase === "innings_over") {
-    const bat = desk.teams[desk.batting!]!,
-      next = desk.teams[desk.bowling!]!;
+    const bat = desk.teams[desk.batting!]!;
+    const next = desk.teams[desk.bowling!]!;
     return (
       <section className="pause">
         <h1>
@@ -359,13 +359,13 @@ const TABS = [
 ] as const;
 
 export default function DeskPage({ id }: { id: string }) {
-  const [store, s] = useDesk(id),
-    live = useLive(id);
+  const [store, s] = useDesk(id);
+  const live = useLive(id);
   const wide = useMedia("(min-width: 1080px)");
   const [wicket, setWicket] = useState<{ extra: Extra | null } | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("last");
-  const [sharing, setSharing] = useState(false),
-    [bowling, setBowling] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [bowling, setBowling] = useState(false);
   const desk = s.view;
   useEffect(() => store.heard(live.seq), [store, live.seq]);
   useEffect(() => {
@@ -428,11 +428,11 @@ export default function DeskPage({ id }: { id: string }) {
     const no = await store.undo();
     toast(no ?? "Taken back.", no ? "bad" : "info");
   };
-  const canScore = s.can.score && desk.mode === "manual",
-    playing = desk.phase === "live",
-    last = desk.balls.at(-1);
-  const needsBowler = playing && !desk.bowler,
-    kit = inKit(desk.teams[desk.batting ?? desk.home]!.colour);
+  const canScore = s.can.score && desk.mode === "manual";
+  const playing = desk.phase === "live";
+  const last = desk.balls.at(-1);
+  const needsBowler = playing && !desk.bowler;
+  const kit = inKit(desk.teams[desk.batting ?? desk.home]!.colour);
   const log = (
     <Log
       desk={desk}

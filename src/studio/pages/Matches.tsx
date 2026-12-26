@@ -11,8 +11,8 @@ import { startPractice } from "../practice.ts";
 import { MatchRow, PageHead, Trouble } from "./Overview.tsx";
 
 export function Matches({ making }: { making: boolean }) {
-  const s = useSession()!,
-    [archived, setArchived] = useState(false);
+  const s = useSession()!;
+  const [archived, setArchived] = useState(false);
   const { data, error, reload } = useLoad<{ matches: StudioMatch[] }>(
     `/studio/matches${archived ? "?archived=1" : ""}`,
     8000,
@@ -136,25 +136,25 @@ export function Matches({ making }: { making: boolean }) {
 
 function NewMatch({ admin }: { admin: boolean }) {
   const { data, error, reload } = useLoad<{ teams: StudioTeam[] }>("/studio/teams");
-  const [home, setHome] = useState(""),
-    [away, setAway] = useState("");
-  const [overs, setOvers] = useState(20),
-    [problem, setProblem] = useState(""),
-    [busy, setBusy] = useState(false),
-    [practice, setPractice] = useState(!admin);
+  const [home, setHome] = useState("");
+  const [away, setAway] = useState("");
+  const [overs, setOvers] = useState(20);
+  const [problem, setProblem] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [practice, setPractice] = useState(!admin);
   const pick = (id: string) => {
     if (home === id) return setHome("");
     if (away === id) return setAway("");
     if (!home) setHome(id);
     else setAway(id);
   };
-  const h = data?.teams.find((t) => t.id === home),
-    a = data?.teams.find((t) => t.id === away);
+  const h = data?.teams.find((t) => t.id === home);
+  const a = data?.teams.find((t) => t.id === away);
 
   async function create(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget),
-      at = String(f.get("startsAt") ?? "");
+    const f = new FormData(e.currentTarget);
+    const at = String(f.get("startsAt") ?? "");
     setBusy(true);
     setProblem("");
     try {

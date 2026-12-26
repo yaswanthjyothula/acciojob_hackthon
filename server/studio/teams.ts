@@ -58,8 +58,8 @@ export class Teams {
       3_600_000,
       "That's 20 new teams in an hour. Take a break, then carry on.",
     );
-    const id = newId("t"),
-      fields = this.fields(body);
+    const id = newId("t");
+    const fields = this.fields(body);
     await this.db.query(
       "insert into krikbuzz.teams (id, name, short, colour, created_by) values ($1, $2, $3, $4, $5)",
       [id, ...fields, user.id],

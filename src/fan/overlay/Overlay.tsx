@@ -10,8 +10,8 @@ import { ScoreBar } from "./ScoreBar.tsx";
  * a camera in OBS. It never shows an error to viewers. If the network drops, the last score stays.
  */
 export default function Overlay({ id }: { id: string }) {
-  const live = useLive(id),
-    [note, setNote] = useState(false);
+  const live = useLive(id);
+  const [note, setNote] = useState(false);
   useTitle("Stream overlay | Krikbuzz Live");
   // Streaming software has no mouse, so only a person setting this up in a browser sees the note.
   useEffect(() => {

@@ -23,11 +23,11 @@ function Player({
   balls: Ball[];
   onClose(): void;
 }) {
-  const { bat, bowl } = who,
-    mine = balls.filter((b) => (bat ? b.batter.id === bat.id : b.bowler.id === bowl!.id));
-  const dots = mine.filter((b) => !b.runs && !b.isWicket).length,
-    scored = mine.some((b) => b.runsBat),
-    marked = mine.filter((b) => b.shot.angle !== null && b.runsBat).length;
+  const { bat, bowl } = who;
+  const mine = balls.filter((b) => (bat ? b.batter.id === bat.id : b.bowler.id === bowl!.id));
+  const dots = mine.filter((b) => !b.runs && !b.isWicket).length;
+  const scored = mine.some((b) => b.runsBat);
+  const marked = mine.filter((b) => b.shot.angle !== null && b.runsBat).length;
   const facts: [string, string | number][] = bat
     ? [
         ["Runs", bat.runs],
@@ -72,12 +72,12 @@ function Player({
 
 function Innings({ card, live }: { card: InningsCard; live: LiveState }) {
   const [who, setWho] = useState<{ bat?: BatterRow; bowl?: BowlerRow } | null>(null);
-  const balls = live.balls.filter((b) => b.innings === card.innings),
-    b = live.latest,
-    now = !card.done && b?.innings === card.innings ? b : null;
-  const fell = balls.filter((x) => x.isWicket),
-    since = balls.slice(balls.findLastIndex((x) => x.isWicket) + 1),
-    by = card.extrasBy;
+  const balls = live.balls.filter((b) => b.innings === card.innings);
+  const b = live.latest;
+  const now = !card.done && b?.innings === card.innings ? b : null;
+  const fell = balls.filter((x) => x.isWicket);
+  const since = balls.slice(balls.findLastIndex((x) => x.isWicket) + 1);
+  const by = card.extrasBy;
   const extras = [
     [by.wides, "wide"],
     [by.noBalls, "no-ball"],
@@ -212,8 +212,8 @@ function Innings({ card, live }: { card: InningsCard; live: LiveState }) {
 }
 
 export function CardPanel({ live }: { live: LiveState }) {
-  const [pick, setPick] = useState<number | null>(null),
-    card = live.innings.find((c) => c.innings === pick) ?? live.innings.at(-1);
+  const [pick, setPick] = useState<number | null>(null);
+  const card = live.innings.find((c) => c.innings === pick) ?? live.innings.at(-1);
   useEffect(() => setPick(null), [live.match?.fixture, live.match?.innings]);
   return (
     <>

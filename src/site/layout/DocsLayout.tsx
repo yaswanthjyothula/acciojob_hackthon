@@ -17,9 +17,9 @@ export interface DocGroup {
 
 /** Three columns: everything there is, the words, and where you are in them. On a phone the first becomes a list to open. */
 export function DocsLayout({ groups, intro }: { groups: DocGroup[]; intro: ReactNode }) {
-  const [search, setSearch] = useState(""),
-    all = groups.flatMap((g) => g.sections),
-    term = search.trim().toLowerCase();
+  const [search, setSearch] = useState("");
+  const all = groups.flatMap((g) => g.sections);
+  const term = search.trim().toLowerCase();
   const parts = useMemo(() => all.flatMap((s) => [{ id: s.id, title: s.title }, ...s.parts]), [groups]);
   const tree = (
     <>

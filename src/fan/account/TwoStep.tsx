@@ -25,8 +25,8 @@ export function TwoStep({
   shared: boolean;
   reload(): Promise<unknown>;
 }) {
-  const [step, setStep] = useState<Step>(null),
-    { busy, error, send } = useSend();
+  const [step, setStep] = useState<Step>(null);
+  const { busy, error, send } = useSend();
   const close = () => {
     setStep(null);
     void reload();

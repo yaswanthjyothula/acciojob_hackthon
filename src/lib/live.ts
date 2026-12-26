@@ -60,8 +60,8 @@ const EMPTY: LiveState = {
 };
 const HIDDEN_LIMIT = 120_000;
 /** After this much silence, ask the server if it is still there. Give up if it doesn't answer. */
-const QUIET = 8000,
-  ANSWER = 5000;
+const QUIET = 8000;
+const ANSWER = 5000;
 
 /**
  * One live match in the browser. It remembers the last seq it has seen. Whenever the socket
@@ -353,8 +353,8 @@ export class LiveMatch {
     const same = match.fixture === b.fixture;
     if (seq && b.seq !== seq + 1 && same) return this.lost(this.ws); // a gap: ask again from the last good ball
     if (b.type === "undo") {
-      const ball = balls.find((x) => x.seq === b.undoes),
-        left = balls.filter((x) => x.seq !== b.undoes);
+      const ball = balls.find((x) => x.seq === b.undoes);
+      const left = balls.filter((x) => x.seq !== b.undoes);
       this.set({
         seq: b.seq,
         balls: left,
@@ -390,8 +390,8 @@ export class LiveMatch {
     this.refreshing = true;
     try {
       const snap = await api<Snapshot>("GET", `/matches/${this.id}`);
-      let cards = snap.innings,
-        last = snap.match;
+      let cards = snap.innings;
+      let last = snap.match;
       const { balls } = this.state;
       for (const b of balls)
         if (b.seq > snap.match.seq) {

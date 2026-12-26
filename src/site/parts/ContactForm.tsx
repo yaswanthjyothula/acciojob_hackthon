@@ -13,9 +13,9 @@ interface Props {
 
 /** Sends a message to the team's inbox in Studio. Used for help and for security reports. */
 export function ContactForm({ kind, label, hint, button, done }: Props) {
-  const session = useSession(),
-    { busy, error, send } = useSend(),
-    [sentTo, setSentTo] = useState("");
+  const session = useSession();
+  const { busy, error, send } = useSend();
+  const [sentTo, setSentTo] = useState("");
   if (sentTo)
     return (
       <div className="sent" role="status">

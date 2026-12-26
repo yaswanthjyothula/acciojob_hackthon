@@ -8,8 +8,8 @@ const ROLE = { bat: "Batter", wk: "Keeper", ar: "All-rounder", bowl: "Bowler" } 
 
 /** The same reader Studio uses for a pasted team list. */
 export function Paste() {
-  const [text, setText] = useState(SAMPLE),
-    list = useMemo(() => parseRoster(text), [text]);
+  const [text, setText] = useState(SAMPLE);
+  const list = useMemo(() => parseRoster(text), [text]);
   return (
     <div className="screen paste">
       <label className="field">

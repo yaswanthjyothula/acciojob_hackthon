@@ -4,8 +4,8 @@ import type { Ball } from "../../../shared/types.ts";
 import type { LiveState } from "../../lib/live.ts";
 import { plural } from "../../ui/bits.tsx";
 
-const W = 400,
-  L = 26;
+const W = 400;
+const L = 26;
 /** Round numbers for the axis: about four lines whatever the score. */
 const ticks = (max: number, step = [2, 5, 10, 20, 25, 50, 100].find((s) => max / s <= 4) ?? 100) =>
   Array.from({ length: Math.floor(max / step) }, (_, i) => (i + 1) * step);
@@ -56,18 +56,18 @@ export function OverChart({ balls, overs }: { balls: Ball[]; overs: number }) {
   }
   const played = rows.filter((r) => r.bowler);
   if (!played.length) return null;
-  const H = 150,
-    base = 126,
-    top = 24,
-    max = Math.max(10, ...rows.map((r) => r.runs)),
-    step = (W - L) / overs,
-    bar = Math.min(15, step - 2),
-    y = (n: number) => base - (n / max) * (base - top);
-  const best = played.reduce((a, b) => (b.runs > a.runs ? b : a)),
-    show = on === null ? null : rows[on]!;
+  const H = 150;
+  const base = 126;
+  const top = 24;
+  const max = Math.max(10, ...rows.map((r) => r.runs));
+  const step = (W - L) / overs;
+  const bar = Math.min(15, step - 2);
+  const y = (n: number) => base - (n / max) * (base - top);
+  const best = played.reduce((a, b) => (b.runs > a.runs ? b : a));
+  const show = on === null ? null : rows[on]!;
   const point = (e: PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect(),
-      i = Math.floor((((e.clientX - r.left) / r.width) * W - L) / step);
+    const r = e.currentTarget.getBoundingClientRect();
+    const i = Math.floor((((e.clientX - r.left) / r.width) * W - L) / step);
     setOn(rows[i]?.bowler ? i : null);
   };
   return (
@@ -134,9 +134,9 @@ export function OverChart({ balls, overs }: { balls: Ball[]; overs: number }) {
         ))}
         <line x1={L} x2={W} y1={base} y2={base} className="axis" />
         {rows.map((r, i) => {
-          const x = L + i * step + (step - bar) / 2,
-            h = base - y(r.runs),
-            k = Math.min(4, h, bar / 2);
+          const x = L + i * step + (step - bar) / 2;
+          const h = base - y(r.runs);
+          const k = Math.min(4, h, bar / 2);
           return (
             <g key={r.over} className={on !== null && on !== i ? "is-dim" : ""}>
               {r.runs > 0 && (
@@ -163,11 +163,11 @@ export function OverChart({ balls, overs }: { balls: Ball[]; overs: number }) {
 
 /** Both innings as running totals. The innings being played is the solid line in the kit colour; the one to beat is dashed. */
 export function Worm({ live }: { live: LiveState }) {
-  const [on, setOn] = useState<number | null>(null),
-    overs = live.match!.overs;
+  const [on, setOn] = useState<number | null>(null);
+  const overs = live.match!.overs;
   const lines = live.innings.map((c) => {
-    const balls = live.balls.filter((b) => b.innings === c.innings),
-      at = [{ runs: 0, wickets: 0 }];
+    const balls = live.balls.filter((b) => b.innings === c.innings);
+    const at = [{ runs: 0, wickets: 0 }];
     for (let o = 1; o <= overs; o++) {
       const last = balls.findLast((b) => b.over === o);
       if (!last) break;
@@ -177,18 +177,18 @@ export function Worm({ live }: { live: LiveState }) {
   });
   const [first, second] = lines;
   if (!first || !second || first.at.length < 2) return null;
-  const H = 190,
-    base = 164,
-    top = 16,
-    max = Math.max(40, first.end.runs, second.end.runs),
-    x = (balls: number) => L + (balls / (overs * 6)) * (W - L - 34),
-    y = (n: number) => base - (n / max) * (base - top);
+  const H = 190;
+  const base = 164;
+  const top = 16;
+  const max = Math.max(40, first.end.runs, second.end.runs);
+  const x = (balls: number) => L + (balls / (overs * 6)) * (W - L - 34);
+  const y = (n: number) => base - (n / max) * (base - top);
   const path = (balls: Ball[]) =>
     `M${x(0)} ${base}` +
     balls.map((b) => `L${x(b.score.legalBalls).toFixed(1)} ${y(b.score.runs).toFixed(1)}`).join("");
   const point = (e: PointerEvent<SVGSVGElement>) => {
-    const r = e.currentTarget.getBoundingClientRect(),
-      o = Math.round(((((e.clientX - r.left) / r.width) * W - L) / (W - L - 34)) * overs);
+    const r = e.currentTarget.getBoundingClientRect();
+    const o = Math.round(((((e.clientX - r.left) / r.width) * W - L) / (W - L - 34)) * overs);
     setOn(o >= 1 && o <= overs ? o : null);
   };
   const said = (l: typeof first) => {

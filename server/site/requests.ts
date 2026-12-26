@@ -38,8 +38,8 @@ export class Requests {
   ) {}
 
   async send(kind: RequestKind, b: any): Promise<{ id: number }> {
-    const email = address(b.email),
-      name = text(b.name, 80, "your name", kind === "reset" || kind === "report");
+    const email = address(b.email);
+    const name = text(b.name, 80, "your name", kind === "reset" || kind === "report");
     let slot: string | null = null;
     const detail: Record<string, string> = {};
     if (kind === "demo") {

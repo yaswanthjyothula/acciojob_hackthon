@@ -15,8 +15,8 @@ export function Menu({
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  const box = useRef<HTMLDivElement>(null),
-    opener = useRef<HTMLButtonElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (!open) return;
     const away = (e: Event) => {

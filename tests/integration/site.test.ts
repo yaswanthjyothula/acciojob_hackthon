@@ -8,16 +8,16 @@ import { bowl, freshDb, http, startServer } from "../helpers.ts";
 
 /** The public pages' requests, practice matches, API keys, webhooks, the status page and the files other apps read. */
 describe("site", () => {
-  let lite: PGlite,
-    db: Db,
-    s: Awaited<ReturnType<typeof startServer>>,
-    call: ReturnType<typeof http>,
-    n = 0,
-    hook: string;
-  let owner: string,
-    admin: string,
-    fan: string,
-    reply: () => Answer = () => ({ code: 200, text: "ok" });
+  let lite: PGlite;
+  let db: Db;
+  let s: Awaited<ReturnType<typeof startServer>>;
+  let call: ReturnType<typeof http>;
+  let n = 0;
+  let hook: string;
+  let owner: string;
+  let admin: string;
+  let fan: string;
+  let reply: () => Answer = () => ({ code: 200, text: "ok" });
   const posts: { url: string; body: string; headers: Record<string, string> }[] = [];
   const person = async (role = "fan") => {
     const { body } = await call("POST", "/api/auth/signup", {
@@ -93,8 +93,8 @@ describe("site", () => {
   });
 
   it("books a demo once, in office hours, and puts it in the inbox", async () => {
-    const at = slot(),
-      ask = { name: "Ravi", email: "ravi@club.test", size: "2 to 10", use: "Club or college matches", slot: at };
+    const at = slot();
+    const ask = { name: "Ravi", email: "ravi@club.test", size: "2 to 10", use: "Club or college matches", slot: at };
     expect((await call("POST", "/api/site/demo", ask)).status).toBe(201);
     expect((await call("GET", "/api/site/demo-times")).body.taken).toEqual([at]);
     expect((await call("POST", "/api/site/demo", { ...ask, email: "late@club.test" })).status).toBe(409);
@@ -138,8 +138,8 @@ describe("site", () => {
   });
 
   it("lets people choose their emails, and anyone stop them", async () => {
-    const me = await call("GET", "/api/me", undefined, fan),
-      email = me.body.user.email;
+    const me = await call("GET", "/api/me", undefined, fan);
+    const email = me.body.user.email;
     expect((await call("GET", "/api/site/email-choices")).status).toBe(401);
     expect((await call("GET", "/api/site/email-choices", undefined, fan)).body).toEqual({
       email,
@@ -238,8 +238,8 @@ describe("site", () => {
         admin,
       );
       expect(await internal("deliver")).toEqual({ sent: 2 });
-      const mine = posts.find((p) => p.url.includes("example.com"))!,
-        event = JSON.parse(mine.body);
+      const mine = posts.find((p) => p.url.includes("example.com"))!;
+      const event = JSON.parse(mine.body);
       expect(event).toMatchObject({ event: "wicket", match: { id }, ball: { wicket: { kind: "bowled" } } });
       const { t, v1 } = Object.fromEntries(mine.headers["krikbuzz-signature"]!.split(",").map((p) => p.split("=")));
       expect(v1).toBe(createHmac("sha256", secret).update(`${t}.${mine.body}`).digest("hex"));
@@ -307,9 +307,9 @@ describe("site", () => {
     await db.query(
       "update krikbuzz.teams set name = 'Mumbai <b>\"Monsoon\"</b>' where id = (select batting_team from krikbuzz.innings i join krikbuzz.matches m on m.id = i.match_id and m.fixture = i.fixture and m.innings = i.innings where m.id = 'demo')",
     );
-    const res = await fetch(`${s.url}/match/demo`, { headers: { "x-forwarded-proto": "https" } }),
-      page = await res.text(),
-      { match } = (await call("GET", "/api/matches/demo")).body;
+    const res = await fetch(`${s.url}/match/demo`, { headers: { "x-forwarded-proto": "https" } });
+    const page = await res.text();
+    const { match } = (await call("GET", "/api/matches/demo")).body;
     expect(res.headers.get("content-type")).toContain("text/html");
     expect(page).toContain(
       `<meta property="og:title" content="Mumbai &lt;b&gt;&quot;Monsoon&quot;&lt;/b&gt; ${match.score.runs}/${match.score.wickets} (${match.score.overs} overs)">`,
@@ -336,8 +336,8 @@ describe("site", () => {
       },
       admin,
     );
-    const ics = await fetch(`${s.url}/api/matches/calendar.ics`),
-      text = await ics.text();
+    const ics = await fetch(`${s.url}/api/matches/calendar.ics`);
+    const text = await ics.text();
     expect(ics.headers.get("content-type")).toContain("text/calendar");
     expect(text).toContain("DTSTART:20300105T140000Z");
     expect(text).toContain("SUMMARY:Final\\, day 1");

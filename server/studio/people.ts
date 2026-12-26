@@ -61,8 +61,8 @@ export class People {
   }
 
   async mute(user: User, id: string, minutes: unknown) {
-    const t = await this.target(id),
-      n = whole(minutes, 0, user.role === "owner" ? WEEK : HOUR, "Minutes");
+    const t = await this.target(id);
+    const n = whole(minutes, 0, user.role === "owner" ? WEEK : HOUR, "Minutes");
     if (t.role !== "fan") throw new HttpError(409, "Admins and owners can't be muted.");
     if (t.shared && user.role !== "owner")
       throw new HttpError(409, "Many people share this test login, so only the owner can mute it.");
@@ -81,8 +81,8 @@ export class People {
   }
 
   async resetLink(user: User, id: string) {
-    const t = await this.target(id),
-      token = await this.auth.resetToken(t.id);
+    const t = await this.target(id);
+    const token = await this.auth.resetToken(t.id);
     await audit(this.db, user, "reset", null, `Made a password link for ${t.name}`);
     return { path: `/reset-password#${token}` };
   }

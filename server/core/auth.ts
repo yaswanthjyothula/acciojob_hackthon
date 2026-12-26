@@ -79,8 +79,8 @@ export class Auth {
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200)
       throw new HttpError(400, "Enter a valid email address.");
-    const password = this.password(body?.password),
-      name = this.name(body?.name);
+    const password = this.password(body?.password);
+    const name = this.name(body?.name);
     // The role is never read from the request. Everyone who signs up is a fan.
     const [row] = await this.db.query(
       "insert into krikbuzz.users (email, name, password_hash) values ($1, $2, $3) on conflict (email) do nothing returning id",
@@ -125,8 +125,8 @@ export class Auth {
       email,
     ]);
     if (!found) {
-      const given = fullName.replace(/\s+/g, " ").trim().slice(0, 40),
-        name = given && !brokenRules(given) ? given : "Cricket fan";
+      const given = fullName.replace(/\s+/g, " ").trim().slice(0, 40);
+      const name = given && !brokenRules(given) ? given : "Cricket fan";
       const [made] = await this.db.query(
         "insert into krikbuzz.users (email, name, password_hash, linked) values ($1, $2, $3, array[$4]) returning id",
         [email, name, NO_PASSWORD, provider],
@@ -157,8 +157,8 @@ export class Auth {
 
   /** A code from the app, or a recovery code. Either one works once. */
   private async codeWorks(id: string, given: unknown) {
-    const code = String(given).replace(/\s/g, ""),
-      [u] = await this.db.query("select totp_secret from krikbuzz.users where id = $1", [id]);
+    const code = String(given).replace(/\s/g, "");
+    const [u] = await this.db.query("select totp_secret from krikbuzz.users where id = $1", [id]);
     const step = /^\d{6}$/.test(code) && u?.totp_secret ? stepOf(u.totp_secret, code) : null;
     const used =
       step !== null
@@ -177,11 +177,11 @@ export class Auth {
     if (user.shared) throw new HttpError(403, SHARED);
     if (!(await this.security(user)).password)
       throw new HttpError(409, "Set a password first. Two-step login protects your password.");
-    const secret = newSecret(),
-      rows = await this.db.query(
-        "update krikbuzz.users set totp_secret = $2, totp_used = 0 where id = $1 and not totp_on returning 1",
-        [user.id, secret],
-      );
+    const secret = newSecret();
+    const rows = await this.db.query(
+      "update krikbuzz.users set totp_secret = $2, totp_used = 0 where id = $1 and not totp_on returning 1",
+      [user.id, secret],
+    );
     if (!rows.length) throw new HttpError(409, "Two-step login is already on.");
     return {
       secret,

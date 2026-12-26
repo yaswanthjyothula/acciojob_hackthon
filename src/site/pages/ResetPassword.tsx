@@ -21,8 +21,8 @@ const links = (
 
 /** With a link from us: choose a new password. */
 function Choose({ token, again }: { token: string; again(): void }) {
-  const { busy, error, send } = useSend(),
-    [seen, setSeen] = useState(false);
+  const { busy, error, send } = useSend();
+  const [seen, setSeen] = useState(false);
   const submit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const { password } = formValues(e.currentTarget);
@@ -83,9 +83,9 @@ function Choose({ token, again }: { token: string; again(): void }) {
 
 /** Without one: ask for it. */
 function Ask() {
-  const session = useSession(),
-    { busy, error, send } = useSend(),
-    [asked, setAsked] = useState("");
+  const session = useSession();
+  const { busy, error, send } = useSend();
+  const [asked, setAsked] = useState("");
   if (asked)
     return (
       <CardLayout title="We've got your request" below={links}>

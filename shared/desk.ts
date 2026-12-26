@@ -157,10 +157,10 @@ export function outText(kind: string, bowler: string, fielder: string | null, sa
 /** Scores one ball and returns the new state of the desk. Throws Refused, and changes nothing, if it isn't allowed. */
 export function play(d: Desk, o: Outcome): Desk {
   if (d.phase !== "live") no("Start the innings before scoring a ball.");
-  const bat = o.bat ?? 0,
-    ext = o.extras ?? 0,
-    extra = o.extra ?? null,
-    kind = o.wicket ?? null;
+  const bat = o.bat ?? 0;
+  const ext = o.extras ?? 0;
+  const extra = o.extra ?? null;
+  const kind = o.wicket ?? null;
   if (bat < 0 || bat > 6 || ext < 0 || ext > 7) no("Those runs aren't possible off one ball.");
   if ((!extra && ext > 0) || (extra && ext < 1)) no("Choose what kind of extra it was.");
   if (extra && extra !== "noball" && bat > 0) no("Runs off the bat can't be added to a wide or byes.");
@@ -172,8 +172,8 @@ export function play(d: Desk, o: Outcome): Desk {
     if (kind !== "run out" && bat > 0) no("Runs only count with a run out.");
   }
 
-  let over = { ...d.over },
-    bowlerId = d.bowler;
+  let over = { ...d.over };
+  let bowlerId = d.bowler;
   let bowlers = d.bowlers;
   if (!over.open) {
     bowlerId = o.bowler ?? bowlerId;
@@ -185,12 +185,12 @@ export function play(d: Desk, o: Outcome): Desk {
       bowlers = [...bowlers, { id: bowlerId!, legalBalls: 0, runs: 0, wickets: 0, wides: 0, noBalls: 0, maidens: 0 }];
   }
 
-  const striker = d.striker!,
-    nonStriker = d.nonStriker!,
-    bowlerName = nameOf(d, bowlerId);
-  let gone: string | null = null,
-    fielder: string | null = null,
-    next: string | null = null;
+  const striker = d.striker!;
+  const nonStriker = d.nonStriker!;
+  const bowlerName = nameOf(d, bowlerId);
+  let gone: string | null = null;
+  let fielder: string | null = null;
+  let next: string | null = null;
   if (kind) {
     gone = kind === "run out" && o.out === "non_striker" ? nonStriker : striker;
     if (["caught", "stumped", "run out"].includes(kind)) {
@@ -242,8 +242,8 @@ export function play(d: Desk, o: Outcome): Desk {
   const inningsDone =
     (!!kind && !next) || score.legalBalls >= d.overs * 6 || (score.target !== null && score.runs >= score.target);
 
-  const st = batters.find((b) => b.id === striker)!,
-    bf = bowlers.find((b) => b.id === bowlerId)!;
+  const st = batters.find((b) => b.id === striker)!;
+  const bf = bowlers.find((b) => b.id === bowlerId)!;
   const ball: DeskBall = {
     type: "ball",
     seq: d.seq + 1,
@@ -286,8 +286,8 @@ export function play(d: Desk, o: Outcome): Desk {
     bowledAt: new Date().toISOString(),
   };
 
-  let s = striker,
-    n = nonStriker;
+  let s = striker;
+  let n = nonStriker;
   if (next && !inningsDone) {
     const back = batters.find((b) => b.id === next);
     batters = back
@@ -330,9 +330,9 @@ export function play(d: Desk, o: Outcome): Desk {
 }
 
 export function resultText(d: Desk) {
-  const { target, runs, wickets } = d.score,
-    margin = target! - 1 - runs,
-    s = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const { target, runs, wickets } = d.score;
+  const margin = target! - 1 - runs;
+  const s = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
   const text =
     runs >= target!
       ? `${d.teams[d.batting!]!.name} won by ${s(side(d, d.batting).length - 1 - wickets, "wicket")}`

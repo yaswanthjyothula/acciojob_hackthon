@@ -39,8 +39,8 @@ const FIXES: { icon: IconName; before: string; title: string; after: string }[] 
 ];
 
 export default function Home() {
-  const live = useLive("demo"),
-    session = useSession();
+  const live = useLive("demo");
+  const session = useSession();
   const { data: facts } = useLoad<SiteFacts>("/site/facts", 60_000);
 
   return (

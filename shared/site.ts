@@ -14,7 +14,8 @@ export interface InboxItem {
 export interface ApiKey {
   id: string;
   name: string;
-  /** Enough of the key to recognise it. The rest is never stored. */ start: string;
+  /** Enough of the key to recognise it. The rest is never stored. */
+  start: string;
   createdAt: string;
   usedAt: string | null;
 }
@@ -52,7 +53,8 @@ export interface StatusPart {
   about: string;
   now: Light;
   ms: number | null;
-  /** One entry for each of the last 60 days that was measured. */ days: {
+  /** One entry for each of the last 60 days that was measured. */
+  days: {
     day: string;
     checks: number;
     good: number;
@@ -78,7 +80,8 @@ export interface SiteFacts {
   predictions: number;
   messages: number;
   matches: number;
-  /** The AI providers that have a key. */ ai: string[];
+  /** The AI providers that have a key. */
+  ai: string[];
   teams: { name: string; short: string; colour: string }[];
 }
 
@@ -95,13 +98,13 @@ export const DEMO_USES = [
   "Something else",
 ] as const;
 
-const HALF_HOUR = 1_800_000,
-  DAY = 86_400_000;
+const HALF_HOUR = 1_800_000;
+const DAY = 86_400_000;
 /** Demos are half an hour, on weekdays, from 10:00 to 17:30 in India, from an hour from now to three weeks ahead. */
 export function isDemoSlot(at: Date, now = Date.now()) {
-  const india = new Date(at.getTime() + 5.5 * 3_600_000),
-    day = india.getUTCDay(),
-    minutes = india.getUTCHours() * 60 + india.getUTCMinutes();
+  const india = new Date(at.getTime() + 5.5 * 3_600_000);
+  const day = india.getUTCDay();
+  const minutes = india.getUTCHours() * 60 + india.getUTCMinutes();
   return (
     at.getTime() > now + 2 * HALF_HOUR &&
     at.getTime() < now + 22 * DAY &&

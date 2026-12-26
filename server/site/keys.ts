@@ -30,8 +30,8 @@ export class Keys {
     )) as unknown as ApiKey[];
 
   async create(user: User, body: any) {
-    const name = words(body.name, 40, "what the key is for"),
-      key = `kb_${randomBytes(24).toString("base64url")}`;
+    const name = words(body.name, 40, "what the key is for");
+    const key = `kb_${randomBytes(24).toString("base64url")}`;
     const [row] = await this.db.query(
       `insert into krikbuzz.api_keys (user_id, name, start, hash) select $1, $2, $3, $4
       where (select count(*) from krikbuzz.api_keys where user_id = $1) < ${MOST} returning id`,

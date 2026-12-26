@@ -22,14 +22,15 @@ export interface Deps {
   push: Push;
   llm: Llm;
   limit: Limit;
-  /** How webhooks go out, and how Google and GitHub are asked who someone is. Tests replace both. */ send?: Send;
+  /** How webhooks go out, and how Google and GitHub are asked who someone is. Tests replace both. */
+  send?: Send;
   web?: typeof fetch;
 }
 
 /** The whole HTTP API. A route that throws, or whose promise rejects, ends up in `onError`. */
 export function createApp(deps: Deps) {
-  const app = express(),
-    api = Router();
+  const app = express();
+  const api = Router();
   app.disable("x-powered-by");
   app.set("etag", false); // answers are live, so nothing here is worth caching
 

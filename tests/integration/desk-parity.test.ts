@@ -52,8 +52,8 @@ it.each([1, 2, 3, 4])(
   async (seed) => {
     const { db } = await freshDb();
     const r = dice(seed * 7919);
-    let played = 0,
-      refused = 0;
+    let played = 0;
+    let refused = 0;
     for (let match = 0; match < 3; match++) {
       const m = await deskMatch(db, { id: `p${match}`, overs: 8 });
       await m.act({ kind: "start", striker: "hyd-1", nonStriker: "hyd-2", bowler: "mum-8" });
@@ -64,8 +64,8 @@ it.each([1, 2, 3, 4])(
           d = await m.desk();
         }
         const o = randomBall(d, r);
-        let mine: Desk | null = null,
-          why = "";
+        let mine: Desk | null = null;
+        let why = "";
         try {
           mine = play(d, o);
         } catch (e) {

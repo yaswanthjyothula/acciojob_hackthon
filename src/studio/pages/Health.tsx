@@ -22,8 +22,8 @@ export default function Health() {
         <Bones n={8} />
       </>
     );
-  const { beat, ai } = data,
-    fine = beat.lastBallMs !== null && beat.lastBallMs < 4000;
+  const { beat, ai } = data;
+  const fine = beat.lastBallMs !== null && beat.lastBallMs < 4000;
   return (
     <>
       <PageHead title="Health">

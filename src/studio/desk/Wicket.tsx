@@ -42,9 +42,9 @@ export function Wicket({
   onClose(): void;
   onDone(o: Outcome): void;
 }) {
-  const fielders = side(desk, desk.bowling),
-    keeper = fielders.find((p) => p.keeper),
-    next = canComeIn(desk).filter((p) => p.id !== desk.striker && p.id !== desk.nonStriker);
+  const fielders = side(desk, desk.bowling);
+  const keeper = fielders.find((p) => p.keeper);
+  const next = canComeIn(desk).filter((p) => p.id !== desk.striker && p.id !== desk.nonStriker);
   const [kind, setKind] = useState<WicketKind | null>(extra === "noball" || desk.freeHit ? "run out" : null);
   const [out, setOut] = useState<"striker" | "non_striker">("striker");
   const [runs, setRuns] = useState(extra === "bye" || extra === "legbye" ? 1 : 0);
@@ -54,8 +54,8 @@ export function Wicket({
   );
   const needsFielder = kind === "caught" || kind === "run out" || kind === "stumped";
   const who = fielder ?? (kind === "stumped" ? (keeper?.id ?? null) : null);
-  const goneId = kind === "run out" && out === "non_striker" ? desk.nonStriker : desk.striker,
-    gone = desk.batters.find((b) => b.id === goneId);
+  const goneId = kind === "run out" && out === "non_striker" ? desk.nonStriker : desk.striker;
+  const gone = desk.batters.find((b) => b.id === goneId);
   const name = (id: string | null) => playerOf(desk, id)?.name ?? "";
   const ready = kind && (!needsFielder || who);
   const line = ready ? outText(kind, name(desk.bowler), needsFielder ? name(who) : null, who === desk.bowler) : null;

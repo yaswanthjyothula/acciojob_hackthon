@@ -7,7 +7,8 @@ export interface Answer {
   grounded: boolean;
   refused: boolean;
   source: "data" | "ai";
-  /** The model wrote something the data doesn't say, so its words were thrown away. */ rejected?: boolean;
+  /** The model wrote something the data doesn't say, so its words were thrown away. */
+  rejected?: boolean;
 }
 
 export const REFUSAL =

@@ -77,8 +77,8 @@ export function useLoad<T>(path: string | null, every = 0) {
 
 /** Runs what a button or a form does: whether it is still going, and what went wrong in words. */
 export function useSend() {
-  const [busy, setBusy] = useState(false),
-    [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
   const send = async (work: () => Promise<unknown>) => {
     setBusy(true);
     setError("");

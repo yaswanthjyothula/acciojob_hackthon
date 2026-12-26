@@ -6,10 +6,10 @@ import { deskMatch, freshDb } from "../helpers.ts";
 
 /** A person scoring a match. Hyderabad (hyd-1 to hyd-11) bat, Mumbai bowl. */
 describe("scoring desk engine", () => {
-  let db: Db,
-    cards: Matches,
-    m: Awaited<ReturnType<typeof deskMatch>>,
-    n = 0;
+  let db: Db;
+  let cards: Matches;
+  let m: Awaited<ReturnType<typeof deskMatch>>;
+  let n = 0;
   const ball = (o: object = {}) => m.act({ kind: "ball", ball: o });
   const many = async (n: number, o: object = {}) => {
     for (let i = 0; i < n; i++) await ball(o);
@@ -87,8 +87,8 @@ describe("scoring desk engine", () => {
 
   it("can run out the non-striker, with the runs they completed", async () => {
     await ball({ bat: 1, wicket: "run out", out: "non_striker", fielder: "mum-3", nextBatter: "hyd-7" });
-    const d = await m.desk(),
-      [c] = await cards.scorecard(m.id, 1);
+    const d = await m.desk();
+    const [c] = await cards.scorecard(m.id, 1);
     expect(d.balls.at(-1)).toMatchObject({
       out: { id: "hyd-2", name: "Kiran Vemula" },
       score: { runs: 1, wickets: 1 },
@@ -141,8 +141,8 @@ describe("scoring desk engine", () => {
       { bat: 3, wicket: "run out", out: "non_striker", fielder: "mum-1" },
     ];
     for (const o of balls) {
-      const before = await state(),
-        { seq } = await m.desk();
+      const before = await state();
+      const { seq } = await m.desk();
       await ball(o);
       await undo();
       expect(await state()).toEqual(before);

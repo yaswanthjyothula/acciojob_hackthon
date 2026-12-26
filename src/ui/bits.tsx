@@ -113,15 +113,15 @@ export const Bones = ({ n = 5 }) => (
   </div>
 );
 
-const day = { day: "numeric", month: "short" } as const,
-  clock = { hour: "numeric", minute: "2-digit" } as const;
+const day = { day: "numeric", month: "short" } as const;
+const clock = { hour: "numeric", minute: "2-digit" } as const;
 export const dateText = (at: string | number, year = false) =>
   new Date(at).toLocaleDateString("en-IN", { ...day, ...(year ? { year: "numeric" } : {}) });
 export const timeText = (at: string | number) => new Date(at).toLocaleTimeString("en-IN", clock);
 /** "Today, 7:30 pm", "Tomorrow, 9:00 am" or "2 Jan, 9:00 am". */
 export function whenText(at: string | number) {
-  const d = new Date(at),
-    days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+  const d = new Date(at);
+  const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
   return `${days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday" : dateText(at)}, ${timeText(at)}`;
 }
 export function agoText(at: string | number, now = Date.now()) {

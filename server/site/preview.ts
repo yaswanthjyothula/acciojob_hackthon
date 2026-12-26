@@ -11,8 +11,8 @@ function words(m: MatchInfo): [title: string, about: string] {
       `${m.home.name} v ${m.away.name}`,
       `${m.title}${m.venue ? ` at ${m.venue}` : ""}. Follow it ball by ball when it starts.`,
     ];
-  const title = `${at(m.batting, m.score)} (${m.score.overs} overs)`,
-    left = chase(m.score, m.overs);
+  const title = `${at(m.batting, m.score)} (${m.score.overs} overs)`;
+  const left = chase(m.score, m.overs);
   if (m.result) return [title, `${m.result}. See the full scorecard.`];
   return [
     title,
@@ -27,8 +27,8 @@ function words(m: MatchInfo): [title: string, about: string] {
  * Only those readers get this page: vercel.json sends everyone else to the app.
  */
 export function preview(m: MatchInfo, site: string) {
-  const [title, about] = words(m).map(safe) as [string, string],
-    url = `${site}/match/${encodeURIComponent(m.id)}`;
+  const [title, about] = words(m).map(safe) as [string, string];
+  const url = `${site}/match/${encodeURIComponent(m.id)}`;
   return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><title>${title}</title><meta name="description" content="${about}">
 <meta property="og:site_name" content="Krikbuzz Live"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${about}">
 <meta property="og:url" content="${url}"><meta property="og:image" content="${site}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">

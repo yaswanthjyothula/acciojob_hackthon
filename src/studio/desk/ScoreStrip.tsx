@@ -4,8 +4,8 @@ import { Crest } from "../../ui/bits.tsx";
 
 /** The score, and the two numbers that matter most at this point of the innings. */
 export function ScoreStrip({ desk }: { desk: Desk }) {
-  const t = desk.teams[desk.batting ?? desk.home]!,
-    { score } = desk;
+  const t = desk.teams[desk.batting ?? desk.home]!;
+  const { score } = desk;
   const c = chase(
     {
       runs: score.runs,
@@ -17,8 +17,8 @@ export function ScoreStrip({ desk }: { desk: Desk }) {
     },
     desk.overs,
   );
-  const now = runRate(score.runs, score.legalBalls),
-    left = desk.overs * 6 - score.legalBalls;
+  const now = runRate(score.runs, score.legalBalls);
+  const left = desk.overs * 6 - score.legalBalls;
   return (
     <section className="score-strip" aria-label="Score">
       <Crest team={t} />

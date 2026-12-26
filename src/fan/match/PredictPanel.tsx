@@ -16,18 +16,18 @@ export function PredictPanel({
   mine: Prediction[];
   reload(): Promise<unknown>;
 }) {
-  const session = useSession(),
-    [scope, setScope] = useState<"match" | "all">("all"),
-    m = live.match!;
+  const session = useSession();
+  const [scope, setScope] = useState<"match" | "all">("all");
+  const m = live.match!;
   // The address changes when an over ends or somebody logs in, and that is when the table can change.
   const { data, error } = useLoad<{ leaderboard: LeaderRow[]; me: LeaderRow | null }>(
     `/matches/${m.id}/leaderboard?scope=${scope}&v=${m.fixture}.${live.overs?.innings ?? 0}.${live.overs?.over ?? 0}.${session ? 1 : 0}`,
   );
   const [kept, setKept] = useState(data);
   if (data && data !== kept) setKept(data);
-  const top = kept?.leaderboard.slice(0, 10) ?? [],
-    me = kept?.me,
-    rows = me && !top.some((r) => r.userId === me.userId) ? [...top, me] : top;
+  const top = kept?.leaderboard.slice(0, 10) ?? [];
+  const me = kept?.me;
+  const rows = me && !top.some((r) => r.userId === me.userId) ? [...top, me] : top;
   return (
     <>
       <h2>Call the next over</h2>

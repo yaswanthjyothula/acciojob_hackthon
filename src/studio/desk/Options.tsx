@@ -34,16 +34,16 @@ export function Options({
   const [open, setOpen] = useState<Open>(null);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
-  const manual = desk.mode === "manual",
-    live = manual && desk.phase === "live",
-    going = live || (manual && desk.phase === "innings_over");
-  const url = `${location.origin}/match/${desk.id}`,
-    title = desk.title;
-  const show = sharing ? "share" : open,
-    close = () => {
-      setOpen(null);
-      setSharing(false);
-    };
+  const manual = desk.mode === "manual";
+  const live = manual && desk.phase === "live";
+  const going = live || (manual && desk.phase === "innings_over");
+  const url = `${location.origin}/match/${desk.id}`;
+  const title = desk.title;
+  const show = sharing ? "share" : open;
+  const close = () => {
+    setOpen(null);
+    setSharing(false);
+  };
   const get = (format: string) =>
     download(`/studio/matches/${desk.id}/export?format=${format}`, `${desk.id}.${format}`).catch((e: ApiError) =>
       toast(e.message, "bad"),
@@ -69,8 +69,8 @@ export function Options({
 
   function revise(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const f = new FormData(e.currentTarget),
-      target = String(f.get("target") ?? "");
+    const f = new FormData(e.currentTarget);
+    const target = String(f.get("target") ?? "");
     act({ kind: "revise", overs: Number(f.get("overs")), target: target ? Number(target) : null });
   }
   return (
