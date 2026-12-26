@@ -3,6 +3,7 @@ import { applyBall } from "../../shared/apply.ts";
 import { standing } from "../../shared/cricket.ts";
 import type { Ball, ChatMessage, InningsCard, MatchInfo, NextOver, ServerEvent, Snapshot, SquadPlayer, Summary } from "../../shared/types.ts";
 import { api, ApiError } from "./api.ts";
+import { moveBoard } from "./board.ts";
 import { wearKit } from "./kit.ts";
 
 export type Status = "loading" | "live" | "reconnecting" | "offline" | "missing";
@@ -72,6 +73,7 @@ export class LiveMatch {
     this.state = { ...this.state, ...patch };
     const m = this.state.match;
     if (m) wearKit(m.batting.colour, m.bowling.colour);
+    if (patch.match) moveBoard(patch.match);
     this.watchers.forEach((fn) => fn());
   }
 
