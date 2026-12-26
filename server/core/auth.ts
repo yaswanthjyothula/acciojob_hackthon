@@ -205,6 +205,9 @@ export class Auth {
     await this.confirm(user, body?.password);
     if (user.role === "owner") throw new HttpError(409, "The owner's account can't be deleted. Make someone else the owner first.");
     await this.db.query("update krikbuzz.audit set user_name = 'Deleted account' where user_id = $1", [user.id]);
+    // These two are kept by email, because people without an account use them as well.
+    await this.db.query("delete from krikbuzz.requests where email = $1", [user.email]);
+    await this.db.query("delete from krikbuzz.email_choices where email = $1", [user.email]);
     await this.db.query("delete from krikbuzz.users where id = $1", [user.id]);
   }
 
