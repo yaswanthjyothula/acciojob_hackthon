@@ -42,6 +42,14 @@ function overStats(d: MatchData, innings: number) {
   return [...overs.values()];
 }
 
+function hits(d: MatchData, kind: "fours" | "sixes") {
+  const rows = allBats(d), one = kind === "fours" ? "four" : "six", all = rows.reduce((n, r) => n + r[kind], 0);
+  if (!all) return `Nobody has hit a ${one} yet.`;
+  const top = best(rows, (r) => r[kind]), most = top[0]![kind];
+  const who = top.length > 1 ? `${list(top.map((r) => r.name))} have hit the most, ${most} each` : `${top[0]!.name} has hit the most, with ${most}`;
+  return `There ${all === 1 ? `has been 1 ${one}` : `have been ${all} ${kind}`} in this match. ${who}.`;
+}
+
 /** "Vikram Kohli" must not quietly become our Vikram, so every word said has to be part of the name. */
 function exactly(d: MatchData, said: string | undefined) {
   const p = findPlayer(d, said);
@@ -207,16 +215,9 @@ export const LOOKUPS: Record<string, { about: string; run: Lookup }> = {
     },
   },
   current_bowler: { about: "who is bowling right now", run: (d) => { const b = d.balls.at(-1); return b ? `${b.bowler.name} bowled the latest ball and has ${b.bowler.wickets} for ${b.bowler.runs}.` : null; } },
-  boundaries: {
-    about: "how many fours and sixes, or who hit the most",
-    run: (d) => {
-      const rows = allBats(d);
-      if (!rows.length) return null;
-      const f = rows.reduce((n, r) => n + r.fours, 0), x = rows.reduce((n, r) => n + r.sixes, 0);
-      const most = (by: "fours" | "sixes") => { const top = best(rows, (r) => r[by]); return `${list(top.map((m) => m.name))} with ${top[0]![by]}`; };
-      return `This match has seen ${s(f, "four")} and ${x === 1 ? "1 six" : `${x} sixes`}.${f ? ` Most fours: ${most("fours")}.` : ""}${x ? ` Most sixes: ${most("sixes")}.` : ""}`;
-    },
-  },
+  sixes: { about: "how many sixes, or who has hit the most", run: (d) => hits(d, "sixes") },
+  fours: { about: "how many fours, or who has hit the most", run: (d) => hits(d, "fours") },
+  boundaries: { about: "how many boundaries, fours and sixes together", run: (d) => `${hits(d, "fours")} ${hits(d, "sixes")}` },
   extras: { about: "extras, wides and no-balls conceded", run: (d) => `${list(d.innings.map((i) => `${i.bowling.name} have given away ${s(i.extras, "extra")}`))}.` },
   last_wicket: {
     about: "the most recent wicket",

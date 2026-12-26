@@ -69,6 +69,8 @@ describe("ask the match", () => {
   it("counts dot balls, head to heads and the score at a stage the same way a person would", async () => {
     const dots = data.balls.filter((b) => b.legal && b.runs === 0);
     expect((await ask("Who bowled the most dot balls?")).answer).toContain(`${dots.length} dot ball`);
+    const sixes = data.balls.filter((b) => b.runsBat === 6).length;
+    expect((await ask("Who has hit the most sixes?")).answer).toContain(sixes ? `${sixes} six` : "Nobody has hit a six");
     const { batter, bowler } = data.balls.find((b) => b.runsBat > 0)!;
     const faced = data.balls.filter((b) => b.batter.id === batter.id && b.bowler.id === bowler.id);
     expect((await ask(`How has ${batter.name} done against ${bowler.name}?`)).answer).toContain(`${faced.reduce((n, b) => n + b.runsBat, 0)} run`);
