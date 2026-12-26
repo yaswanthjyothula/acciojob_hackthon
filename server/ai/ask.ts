@@ -35,7 +35,7 @@ export function route(q: string, d: MatchData): ({ query: string } & Args)[] {
     [/(last|latest|recent|previous).{0,10}(wicket|out|dismiss)|who (just )?got out/, "last_wicket"],
     [/fall of|which wickets|all.{0,8}wickets|who.{0,10}(are|is) out/, "fall_of_wickets"],
     [/target|need|require|chas|to win|balls (left|remaining)/, "chase"], [/partnership|stand\b/, "partnership"],
-    [/run ?rate|crr/, "run_rate"], [/extras?|wides?|no.?balls?/, "extras"], [/sixes|fours|boundar|how many six/, "boundaries"],
+    [/run ?rate|crr/, "run_rate"], [/extras?|wides?|no.?balls?/, "extras"], [/fours.{0,12}sixes|sixes.{0,12}fours|boundar/, "boundaries"], [/\bsixes\b|(many|most|hit a) six\b/, "sixes"], [/\bfours\b/, "fours"],
     [/yet to bat|still to bat|next bat|left to bat/, "yet_to_bat"], [/who.{0,12}bowling|current bowler/, "current_bowler"],
     [/who.{0,12}(batting|crease|striker)|at the crease/, "at_crease"], [/\bover\b/, "over"],
     [/how many wickets|score|total|how much|what.{0,8}happening|who.{0,8}(winning|ahead)/, "score"], [/who.{0,10}playing|teams?\b/, "teams"],
