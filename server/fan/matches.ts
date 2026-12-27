@@ -13,6 +13,7 @@ import type {
   Team,
 } from "../../shared/types.ts";
 import type { MatchData } from "../ai/lookups.ts";
+import { plainSummary } from "../ai/summary.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
 
@@ -196,7 +197,7 @@ export class Matches {
         byes: 0,
         legByes: 0,
       };
-      return {
+      const card: Omit<InningsCard, "summary"> = {
         innings: i.innings,
         batting: i.bat,
         bowling: i.bowl_team,
@@ -231,8 +232,9 @@ export class Matches {
             economy: runRate(b.runs, b.legal_balls),
           })),
         yetToBat: squads.filter((p) => p.team_id === i.batting_team && !batted.has(p.id)).map((p) => p.name),
-        summary: i.headline ? { headline: i.headline, highlights: i.highlights, source: i.source } : null,
       };
+      const written = i.headline && { headline: i.headline, highlights: i.highlights, source: i.source };
+      return { ...card, summary: written || (i.done ? plainSummary(card, i.result) : null) };
     });
   }
 

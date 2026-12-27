@@ -11,10 +11,14 @@ From the facts, write a headline of at most 12 words and exactly 3 highlights of
 Use only the facts. Copy numbers and names exactly. Do not calculate anything.
 Reply as JSON: {"headline":string,"highlights":[string,string,string]}`;
 
-/** Three highlights picked by code. These are the facts the model gets, and the fallback if it fails. */
-export function plainSummary(card: InningsCard, result: string | null): Summary {
-  const bat = [...card.batters].sort((a, b) => b.runs - a.runs)[0]!;
-  const bowl = [...card.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0]!;
+/**
+ * Three highlights picked by code. They are what a fan sees until the model has written better ones, the facts
+ * the model gets, and the fallback if it fails. An innings that nobody batted or bowled in has none.
+ */
+export function plainSummary(card: Omit<InningsCard, "summary">, result: string | null): Summary | null {
+  const bat = [...card.batters].sort((a, b) => b.runs - a.runs)[0];
+  const bowl = [...card.bowlers].sort((a, b) => b.wickets - a.wickets || a.runs - b.runs)[0];
+  if (!bat || !bowl) return null;
   const fours = card.batters.reduce((n, b) => n + b.fours, 0);
   const sixes = card.batters.reduce((n, b) => n + b.sixes, 0);
   return {
@@ -52,6 +56,7 @@ export async function summarise(
     [matchId, fixture, innings],
   );
   const plain = plainSummary(card, row?.result ?? null);
+  if (!plain) return null;
   const facts = JSON.stringify({
     ...plain,
     team: card.batting.name,
@@ -92,4 +97,17 @@ export async function summarise(
   );
   await bus.publish({ k: "summary", m: matchId, fixture, innings, summary });
   return summary;
+}
+
+/** An innings that ended while nobody was watching gets its words when the next fan arrives. */
+export async function summariseMissed(db: Db, matches: Matches, bus: Bus, llm: Llm, matchId: string) {
+  const missed = await db.query(
+    `select s.fixture, s.innings from krikbuzz.summaries s
+    join krikbuzz.matches m on m.id = s.match_id and m.fixture = s.fixture
+    join krikbuzz.innings i on i.match_id = s.match_id and i.fixture = s.fixture and i.innings = s.innings
+    where s.match_id = $1 and s.headline is null and i.done order by s.innings`,
+    [matchId],
+  );
+  for (const s of missed) await summarise(db, matches, bus, llm, matchId, s.fixture, s.innings);
+  return missed.length;
 }

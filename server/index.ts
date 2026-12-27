@@ -3,7 +3,7 @@ import { WebSocketServer } from "ws";
 import { Commentator } from "./ai/commentary.ts";
 import { askJson, rememberGatewayToken, type Llm } from "./ai/llm.ts";
 import { metered } from "./ai/meter.ts";
-import { summarise } from "./ai/summary.ts";
+import { summarise, summariseMissed } from "./ai/summary.ts";
 import { createApp } from "./app.ts";
 import { Auth } from "./core/auth.ts";
 import type { Db } from "./core/db.ts";
@@ -31,13 +31,14 @@ export function createServer({
   const matches = new Matches(db);
   const hub = new Hub(db, matches, bus);
   const commentator = new Commentator(db, bus, llm);
+  const summaryFailed = (err: Error) => console.error("summary failed:", err.message);
   hub.hooks = {
     onBall: (ball) => commentator.onBall(ball),
-    onWatch: (id) => commentator.onWatch(id),
-    onInnings: (m, fixture, innings) =>
-      void summarise(db, matches, bus, llm, m, fixture, innings).catch((err) =>
-        console.error("summary failed:", err.message),
-      ),
+    onWatch: (id) => {
+      commentator.onWatch(id);
+      void summariseMissed(db, matches, bus, llm, id).catch(summaryFailed);
+    },
+    onInnings: (m, fixture, innings) => void summarise(db, matches, bus, llm, m, fixture, innings).catch(summaryFailed),
   };
 
   const app = createApp({

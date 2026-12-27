@@ -4,7 +4,7 @@ import { answer, REFUSAL } from "../../server/ai/ask.ts";
 import { acceptable, Commentator, factsFor } from "../../server/ai/commentary.ts";
 import type { AskOptions, Llm } from "../../server/ai/llm.ts";
 import { LOOKUPS, type MatchData } from "../../server/ai/lookups.ts";
-import { summarise } from "../../server/ai/summary.ts";
+import { summarise, summariseMissed } from "../../server/ai/summary.ts";
 import type { Db } from "../../server/core/db.ts";
 import { Matches } from "../../server/fan/matches.ts";
 import { tally } from "../../shared/cricket.ts";
@@ -263,5 +263,22 @@ describe("innings summary", () => {
     expect(s.source).toBe("auto");
     expect(s.highlights).toHaveLength(3);
     expect(s.headline).toContain(String(i!.runs));
+  });
+
+  it("is there for a fan who arrives after the innings ended, and the AI's words follow", async () => {
+    const [m] = await db.query("select fixture from krikbuzz.matches where id = 'demo'");
+    while (!(await matches.scorecard("demo", m!.fixture)).some((c) => c.done)) await bowl(db, 10);
+    await db.query("update krikbuzz.summaries set headline = null, highlights = null, claimed_at = null");
+    const first = async () => (await matches.scorecard("demo", m!.fixture))[0]!.summary!;
+    expect(await first()).toMatchObject({ source: "auto", highlights: { length: 3 } });
+
+    const bus = new LiteBus(lite, db);
+    const writer: Llm = async ({ user }) => {
+      const { highlights } = JSON.parse(user);
+      return { headline: "A total worth chasing", highlights };
+    };
+    expect(await summariseMissed(db, matches, bus, writer, "demo")).toBeGreaterThan(0);
+    expect(await first()).toMatchObject({ source: "ai", headline: "A total worth chasing", highlights: { length: 3 } });
+    expect(await summariseMissed(db, matches, bus, writer, "demo")).toBe(0);
   });
 });

@@ -27,6 +27,10 @@ export const RELEASES: Release[] = [
       ["Improved", "A browser that can't draw in 3D gets a picture of the ground instead of an empty space."],
       [
         "Fixed",
+        "An innings that ended while nobody was watching had no summary. Now every finished innings has one, and the AI rewrites it when the next fan arrives.",
+      ],
+      [
+        "Fixed",
         "The shared test admin could read what people wrote to support. Now it sees only what anybody could find.",
       ],
       ["Fixed", "The site needed iOS 16.4. It opens on iOS 15.4 and newer again."],
