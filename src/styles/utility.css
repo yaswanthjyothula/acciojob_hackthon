@@ -1,9 +1,6 @@
 /* Short jobs: logging in, a new password, choosing emails, getting help. */
 
-.first-steps {
-  display: grid;
-  gap: 10px;
-}
+.first-steps { display: grid; gap: 10px; }
 .first-steps a {
   display: grid;
   grid-template-columns: 44px 1fr;
@@ -15,10 +12,7 @@
   line-height: 1.45;
   transition: background 0.15s;
 }
-.first-steps a:is(:hover, :focus-visible) {
-  background: var(--kit);
-  color: var(--kit-ink);
-}
+.first-steps a:is(:hover, :focus-visible) { background: var(--kit); color: var(--kit-ink); }
 .first-steps svg {
   grid-row: span 2;
   width: 44px;
@@ -28,39 +22,17 @@
   background: #fff;
   color: var(--ink);
 }
-.first-steps strong {
-  font: 750 1.16rem/1.2 var(--display);
-}
-.first-steps span {
-  color: var(--ink-2);
-}
-.first-steps a:is(:hover, :focus-visible) span {
-  color: inherit;
-}
+.first-steps strong { font: 750 1.16rem/1.2 var(--display); }
+.first-steps span { color: var(--ink-2); }
+.first-steps a:is(:hover, :focus-visible) span { color: inherit; }
 
-.email-kind {
-  padding: 14px 16px;
-  border-radius: 14px;
-  background: var(--wash);
-}
-.stop-any {
-  padding-top: 20px;
-  border-top: 1px solid var(--line);
-}
-.stop-any h2 {
-  font: 650 1rem/1.4 var(--body);
-  letter-spacing: 0;
-}
-.card-page .with-go {
-  font-weight: 400;
-}
+.email-kind { padding: 14px 16px; border-radius: 14px; background: var(--wash); }
+.stop-any { padding-top: 20px; border-top: 1px solid var(--line); }
+.stop-any h2 { font: 650 1rem/1.4 var(--body); letter-spacing: 0; }
+.card-page .with-go { font-weight: 400; }
 
 /* Logging in: your own account on the left, the two demo logins on the right. Stacked on a phone. */
-.card-one {
-  display: grid;
-  justify-items: center;
-  width: 100%;
-}
+.card-one { display: grid; justify-items: center; width: 100%; }
 .card-pair {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -70,12 +42,7 @@
   background: #fff;
   box-shadow: 0 18px 60px #1b1a4b26;
 }
-.card-pair .card {
-  width: 100%;
-  align-content: start;
-  border-radius: 0;
-  box-shadow: none;
-}
+.card-pair .card { width: 100%; align-content: start; border-radius: 0; box-shadow: none; }
 .demo-logins {
   display: grid;
   gap: 20px;
@@ -87,14 +54,8 @@
   scroll-margin-top: 64px;
   transition: background 0.9s;
 }
-.demo-logins h2 {
-  font-size: clamp(1.7rem, 6vw, 2.1rem);
-  margin-bottom: 6px;
-}
-.demo-logins ul {
-  display: grid;
-  gap: 14px;
-}
+.demo-logins h2 { font-size: clamp(1.7rem, 6vw, 2.1rem); margin-bottom: 6px; }
+.demo-logins ul { display: grid; gap: 14px; }
 .demo-logins li {
   position: relative;
   display: grid;
@@ -108,10 +69,7 @@
     transform 0.18s var(--ease),
     box-shadow 0.18s;
 }
-.demo-logins li:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 10px 26px #1b1a4b38;
-}
+.demo-logins li:hover { transform: translateY(-2px); box-shadow: 0 10px 26px #1b1a4b38; }
 .demo-logins li > div {
   display: flex;
   flex-wrap: wrap;
@@ -119,38 +77,14 @@
   justify-content: space-between;
   gap: 10px;
 }
-.demo-logins h3 {
-  font-size: 1.4rem;
-}
-.demo-logins h3 small {
-  margin-left: 4px;
-  font: 500 0.95rem/1.2 var(--body);
-  letter-spacing: 0;
-  color: var(--ink-2);
-}
+.demo-logins h3 { font-size: 1.4rem; }
+.demo-logins h3 small { margin-left: 4px; font: 500 0.95rem/1.2 var(--body); letter-spacing: 0; color: var(--ink-2); }
 /* The whole card is the button. A button that shrinks when pressed would pull its hit area in from under the finger. */
-.demo-logins li .btn::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 18px;
-}
-.demo-logins li .btn:active {
-  transform: none;
-}
-.demo-logins li:active {
-  transform: scale(0.985);
-}
-.demo-peek {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  font-size: 0.94rem;
-}
-.demo-peek b {
-  font: 800 1.36rem/1 var(--display);
-}
+.demo-logins li .btn::after { content: ""; position: absolute; inset: 0; border-radius: 18px; }
+.demo-logins li .btn:active { transform: none; }
+.demo-logins li:active { transform: scale(0.985); }
+.demo-peek { display: flex; align-items: center; gap: 8px; min-height: 34px; font-size: 0.94rem; }
+.demo-peek b { font: 800 1.36rem/1 var(--display); }
 .demo-peek kbd {
   display: grid;
   place-items: center;
@@ -160,16 +94,9 @@
   background: var(--wash);
   font: 750 0.98rem/1 var(--display);
 }
-.demo-peek.is-keys {
-  gap: 4px;
-}
-.demo-peek kbd.is-big {
-  background: var(--kit);
-  color: var(--kit-ink);
-}
-.demo-peek kbd.is-out {
-  background: var(--pink);
-}
+.demo-peek.is-keys { gap: 4px; }
+.demo-peek kbd.is-big { background: var(--kit); color: var(--kit-ink); }
+.demo-peek kbd.is-out { background: var(--pink); }
 /* Above the button's edge-to-edge hit area, so it can be selected and copied. */
 .demo-type {
   position: relative;
@@ -181,50 +108,25 @@
   font-size: 0.92rem;
   color: var(--ink-2);
 }
-.demo-type span:not(.sr) {
-  user-select: all;
-}
-.demo-note {
-  font-size: 0.92rem;
-  line-height: 1.45;
-}
+.demo-type span:not(.sr) { user-select: all; }
+.demo-note { font-size: 0.92rem; line-height: 1.45; }
 @media (min-width: 900px) {
-  .card-pair {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
-    width: min(100%, 1080px);
-  }
-  .card-pair :is(.card, .demo-logins) {
-    padding: 42px 44px;
-  }
-  .demo-jump {
-    display: none;
-  }
+  .card-pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); width: min(100%, 1080px); }
+  .card-pair :is(.card, .demo-logins) { padding: 42px 44px; }
+  .demo-jump { display: none; }
 }
 
 /* Support */
-.help > .band {
-  display: grid;
-  gap: clamp(32px, 5vw, 60px);
-  padding-top: clamp(36px, 6vw, 84px);
-}
+.help > .band { display: grid; gap: clamp(32px, 5vw, 60px); padding-top: clamp(36px, 6vw, 84px); }
 .help-both {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 48px clamp(40px, 6vw, 88px);
   align-items: start;
 }
-.help-lists {
-  display: grid;
-  gap: 36px;
-}
-.help-lists h2,
-.help-form h2 {
-  font-size: clamp(1.5rem, 3vw, 1.9rem);
-  margin-bottom: 6px;
-}
-.help .fold {
-  border-bottom: 1px solid var(--line);
-}
+.help-lists { display: grid; gap: 36px; }
+.help-lists h2, .help-form h2 { font-size: clamp(1.5rem, 3vw, 1.9rem); margin-bottom: 6px; }
+.help .fold { border-bottom: 1px solid var(--line); }
 .help .fold summary {
   justify-content: space-between;
   min-height: 58px;
@@ -232,16 +134,8 @@
   font-size: 1.05rem;
   line-height: 1.35;
 }
-.help .fold p {
-  padding-bottom: 18px;
-  max-width: 62ch;
-  color: var(--ink-2);
-}
-.help .fold a {
-  color: var(--kit-deep);
-  font-weight: 600;
-  text-underline-offset: 3px;
-}
+.help .fold p { padding-bottom: 18px; max-width: 62ch; color: var(--ink-2); }
+.help .fold a { color: var(--kit-deep); font-weight: 600; text-underline-offset: 3px; }
 .help-form {
   display: grid;
   gap: 14px;
@@ -251,11 +145,6 @@
   scroll-margin-top: 84px;
 }
 @media (min-width: 960px) {
-  .help-both {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-  }
-  .help-form {
-    position: sticky;
-    top: 96px;
-  }
+  .help-both { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .help-form { position: sticky; top: 96px; }
 }

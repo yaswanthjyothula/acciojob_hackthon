@@ -4,3 +4,5 @@ coverage
 package-lock.json
 index.html
 *.md
+# A short style rule stays on one line here. Prettier would put every setting on a line of its own.
+*.css
