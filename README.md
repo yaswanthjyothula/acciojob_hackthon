@@ -41,7 +41,7 @@ npm install
 npm run dev        # http://localhost:5173
 ```
 
-This starts a real Postgres inside the Node process, runs the same migrations as production, makes the test logins, and starts bowling.
+This starts a real Postgres inside the Node process, sets up the same tables and rules as production, makes the test logins, and starts bowling.
 
 | Command | What it does |
 |---|---|
