@@ -52,6 +52,19 @@ sequenceDiagram
   Hub->>Fan: better commentary for ball 512
 ```
 
+### When the AI is slow, busy or used up
+
+The app has to work on a free AI key, so it expects trouble.
+
+- **Balls share a call.** They wait up to six seconds for company. A wicket or a six goes at once.
+- **Two models are better than one.** If the first hasn't answered after a few seconds, the next is asked as well, and the first good answer wins.
+- **A model that fails gets a rest:** 15 seconds when it's overloaded, or as long as the provider asks when its quota is used up.
+- **Nothing is lost.** A ball whose call failed, or whose line didn't pass the check, goes into the next call.
+- **The day's quota lasts the day.** The more of `AI_DAILY_CALLS` is used, the longer balls wait for each other.
+- **Nobody watching, nothing written.** When the first fan arrives, the last 120 balls are caught up, newest first.
+
+Fans can tell the lines apart: the AI's carry a small "AI" tag, and Studio's Health page counts them.
+
 ## How does a reconnecting fan get missed balls?
 
 1. The browser remembers the last `seq` it showed, and reconnects with `?since=<seq>`.
@@ -81,7 +94,7 @@ A model never sees a question and a pile of data together with the job of workin
 | Feature | The model may | Code does | If the check fails |
 |---|---|---|---|
 | Ask the match | Pick from 36 fixed lookups, and join their sentences | Runs the lookups and writes every number | The plain sentences are shown |
-| Commentary | Word one ball's facts | Rejects any number, player or event that isn't in that ball | The built-in line stays |
+| Commentary | Word one ball's facts | Rejects any number, player, event or place on the field that isn't in that ball | The built-in line stays, and the ball is tried again |
 | Innings summary | Word a headline and three highlights | Picks the highlights and checks the wording | The built-in summary is used |
 | Moderation | Block what the word list misses | Blocks known abuse at once | The word list decides |
 

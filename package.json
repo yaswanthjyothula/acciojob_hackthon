@@ -1,6 +1,6 @@
 {
   "name": "krikbuzz-live",
-  "version": "1.0.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "A real-time cricket match centre with grounded AI",

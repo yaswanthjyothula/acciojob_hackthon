@@ -10,14 +10,34 @@ export interface Release {
 /** Newest first. Times are when the work was finished in the public repository, in India. */
 export const RELEASES: Release[] = [
   {
+    version: "2.3.0",
+    at: "2026-12-27T10:30:00+05:30",
+    title: "Commentary you can hear",
+    about: "The words caught up with the pictures, and both sides of the product are one tap away.",
+    changes: [
+      [
+        "New",
+        "The commentary runs over the 3D ground like captions on TV, and reads itself out if you'd rather listen.",
+      ],
+      ["New", "A tag shows which lines the AI wrote. Until its line is ready, you see a built-in one."],
+      ["New", "Two demo logins beside the login form, one for the fan side and one for Studio."],
+      ["Improved", "On a phone, the score, the commentary and the ground fit on the first screen."],
+      [
+        "Improved",
+        "When an AI model is slow, a second one is asked, and a ball whose line failed the check is written again.",
+      ],
+      ["Fixed", 'Good lines were thrown away when they spelled a number out, like "seventy five".'],
+    ],
+  },
+  {
     version: "2.2.0",
-    at: "2026-12-27T04:30:00+05:30",
+    at: "2026-12-27T03:03:00+05:30",
     title: "Documentation you can run",
     about: "Everything around the match got a proper home, and the answers got sharper.",
     changes: [
       ["New", "Documentation with a Run button on every call that's safe to try, against the match that is on now."],
       ["New", "A status page fed by a check every five minutes, and a list of integrations with a guide for each."],
-      ["New", "Book a demo with a calendar, ask for help, or choose which emails you get."],
+      ["New", "Ask for help from the support page, and choose which emails you get."],
       [
         "Improved",
         "Ask the match knows eleven more things: dot balls, economy, strike rates, fifties, catches, head to heads and more.",
