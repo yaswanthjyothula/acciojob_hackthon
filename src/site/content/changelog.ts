@@ -24,6 +24,7 @@ export const RELEASES: Release[] = [
         "New",
         "Every finished match keeps its page, with both scorecards and the charts. Before, it was gone as soon as the next match began.",
       ],
+      ["New", "Delete a team you don't need, or an archived match with everything in it."],
       ["Improved", "A browser that can't draw in 3D gets a picture of the ground instead of an empty space."],
       [
         "Fixed",
@@ -32,6 +33,10 @@ export const RELEASES: Release[] = [
       [
         "Fixed",
         "The shared test admin could read what people wrote to support. Now it sees only what anybody could find.",
+      ],
+      [
+        "Fixed",
+        "Deleting your account left your teams behind, where everybody could see them. Now they go with it, and so do your private matches.",
       ],
       ["Fixed", "The site needed iOS 16.4. It opens on iOS 15.4 and newer again."],
       ["Fixed", "The status page counted the hours before its first check as time offline."],

@@ -152,9 +152,9 @@ All of it is in one Postgres schema, `krikbuzz`, on Supabase in Mumbai. Studio's
 
 | Data | Tables | Kept |
 |---|---|---|
-| Every delivery and correction | `balls`, `ball_undo` | Demo: 36 hours. Matches scored by people: for good. Undo works for 3 days |
-| Match state and scorecards | `matches`, `innings`, `batting`, `bowling`, `lineups`, `summaries` | For good. The demo's player cards: 7 days |
-| Teams | `teams`, `players` | For good. A player is retired, never deleted |
+| Every delivery and correction | `balls`, `ball_undo` | Demo: 36 hours. Matches scored by people: until the match is deleted. Undo works for 3 days |
+| Match state and scorecards | `matches`, `innings`, `batting`, `bowling`, `lineups`, `summaries` | Until the match is deleted. The demo's player cards: 7 days |
+| Teams | `teams`, `players` | Until deleted. A team or player that a scorecard still names is only hidden |
 | Accounts | `users`, `match_scorers`, `api_keys` | Until deleted. Passwords are scrypt hashes, keys are SHA-256 hashes |
 | Predictions and points | `predictions` | Until the account is deleted |
 | Chat | `chat`, `chat_blocked` | 7 days |

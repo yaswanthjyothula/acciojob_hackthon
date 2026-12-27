@@ -74,4 +74,4 @@ The desk tells you how long the last ball took to reach fans, usually well under
 
 ## After the match
 
-The scorecard stays for good. **Download as a spreadsheet**, in the menu, saves every ball. An admin can **Archive** the match, which takes it off the fans' page without deleting anything.
+The scorecard stays for good. **Download as a spreadsheet**, in the menu, saves every ball. Whoever created the match can **Archive** it, which stops the link without deleting anything. In Studio's Matches, under Archived, it can be restored, or deleted for good.
