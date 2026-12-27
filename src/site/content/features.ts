@@ -1,4 +1,4 @@
-/** What the product does, grouped by what somebody is trying to get done. Each id has a working preview in Features.tsx. */
+/** What the product does, grouped by what somebody wants to get done. Each id has a working preview in Features.tsx. */
 export interface Feature {
   id:
     | "tape"

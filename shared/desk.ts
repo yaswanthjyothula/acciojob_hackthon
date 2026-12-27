@@ -101,7 +101,7 @@ export interface Desk {
   squads: Record<string, SquadPlayer[]>;
   batters: DeskBatter[];
   bowlers: DeskBowler[];
-  /** The latest balls of this innings, oldest first, without undone ones. A reply to a press carries only the last 12. */
+  /** The latest balls of this innings, oldest first, without undone ones. A reply to a press carries the last 12. */
   balls: DeskBall[];
 }
 

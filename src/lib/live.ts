@@ -144,7 +144,7 @@ export class LiveMatch {
   };
 
   private saveKey = () => `krikbuzz.saved.${this.id}`;
-  /** Keeps the scorecard on this device for later without a network: after each over, and when the feed or page goes away. */
+  /** Keeps the scorecard on this device for when it is offline: after each over, and when the feed or page goes. */
   private save = () => {
     const { status, match, innings, balls, squads } = this.state;
     if (!match || status !== "live") return;

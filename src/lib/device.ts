@@ -117,7 +117,7 @@ export function speak(text: string, done?: () => void) {
 }
 
 let next = "";
-/** Reads a match out, line after line. A wicket or a six cuts in. Of anything else, only the newest line waits its turn. */
+/** Reads a match out, line by line. A wicket or a six cuts in. Of anything else, only the newest line waits. */
 export function commentate(line: string, cutIn: boolean) {
   if (canSpeak && speechSynthesis.speaking && !cutIn) return void (next = line);
   next = "";

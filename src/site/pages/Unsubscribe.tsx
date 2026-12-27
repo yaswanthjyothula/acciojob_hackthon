@@ -13,7 +13,7 @@ const KINDS = [
   ["changelog", "Changelog", "What's new, improved and fixed, with each version."],
 ] as const;
 
-/** Which emails someone gets. Opened when logged in, from the link at the end of an email, or by anyone who wants none. */
+/** Which emails someone gets. Opened when logged in, from a link in an email, or by anyone who wants none. */
 export default function Unsubscribe() {
   const session = useSession();
   const [token] = useState(() => location.hash.slice(1));
