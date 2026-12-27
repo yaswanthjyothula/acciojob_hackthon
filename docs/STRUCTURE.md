@@ -14,8 +14,8 @@ krikbuzz-live/
 │   ├── realtime/              Every ball to every fan, in order. Works over Postgres or Redis
 │   ├── ai/                    Commentary, "Ask the match", moderation, summaries, and the checks on all four
 │   ├── fan/                   Routes for fans: matches, balls, predictions, chat, ask, alerts, their account
-│   ├── studio/                Routes for scorers and the owner: matches, teams, people, data, health
-│   └── site/                  Routes for the public pages: status, requests, email choices, API keys, webhooks
+│   ├── studio/                Routes for organisers, scorers and the owner: matches, teams, people, data, health
+│   └── site/                  Routes for the public pages: the league, status, requests, email choices, API keys, webhooks
 │
 ├── shared/                    Rules that must be identical in the browser and on the server
 │   ├── types.ts               The shape of a ball, a match, a scorecard and every live message
@@ -38,7 +38,7 @@ krikbuzz-live/
 │   │   ├── content/           The words, kept apart from the layout: solutions, integrations, docs, legal, changelog
 │   │   └── pages/             One file per page. home/ is a folder because it has the 3D stage and the nets game
 │   ├── fan/                   FOR FANS: the match centre, its parts, and their own account page
-│   ├── studio/                FOR SCORERS AND THE OWNER: the scoring desk (desk/) and the control-room pages
+│   ├── studio/                FOR ORGANISERS, SCORERS AND THE OWNER: the scoring desk (desk/) and the control-room pages
 │   └── styles/                tokens (colours, type), base, then one file per area
 │
 ├── vite/                      The build: an HTML file for each page, and the offline file list
@@ -53,6 +53,7 @@ krikbuzz-live/
 | Address | File | Who sees it |
 |---|---|---|
 | `/` | `src/site/pages/home/Home.tsx` | Everyone |
+| `/matches` | `src/site/pages/Matches.tsx` + `src/site/parts/MatchCard.tsx` | Everyone. Every public match, the league table and the latest results |
 | `/features` | `src/site/pages/Features.tsx` | Everyone |
 | `/solutions/agencies`, `/solutions/developers`, `/solutions/clubs` | `src/site/pages/Solution.tsx` + `content/solutions.ts` | Everyone |
 | `/integrations`, `/integrations/:tool` | `src/site/pages/Integrations.tsx`, `Integration.tsx` + `content/integrations.ts` | Everyone |
@@ -68,7 +69,8 @@ krikbuzz-live/
 | `/unsubscribe` | `src/site/pages/Unsubscribe.tsx` | Everyone |
 | `/not-found`, and any wrong address | `src/site/pages/NotFound.tsx` | Everyone |
 | `/match/:id` | `src/fan/match/Match.tsx` | Everyone. The demo is `/match/demo`, and `/demo` leads to it |
+| `/match/:id/:fixture` | `src/fan/match/Result.tsx` | Everyone. The scorecard of one finished match of the demo |
 | `/overlay/:id` | `src/fan/overlay/Overlay.tsx` | Anyone with the link. It goes on top of a video stream |
 | `/me` | `src/fan/account/Me.tsx` | Signed-in fans |
-| `/studio` and everything under it | `src/studio/Studio.tsx` | Scorers, admins, the owner |
+| `/studio` and everything under it | `src/studio/Studio.tsx` | Anyone signed in, for their own teams and matches. Admins and the owner see more |
 | `/studio/match/:id` | `src/studio/desk/Desk.tsx` | That match's scorers |

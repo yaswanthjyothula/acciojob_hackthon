@@ -129,7 +129,7 @@ export const JOBS: Job[] = [
           "Works from the keyboard too: 0 to 6, W, and U to undo",
           "After each ball it tells you how fast it reached the fans",
         ],
-        link: { href: "/signup", label: "Score a practice match" },
+        link: { href: "/signup", label: "Score your own match" },
       },
       {
         id: "signal",
@@ -226,9 +226,9 @@ export const JOBS: Job[] = [
 /** Who may do what. The server enforces the same list in server/studio/access.ts. */
 export const ROLES: { what: string; who: [fan: boolean, scorer: boolean, admin: boolean, owner: boolean] }[] = [
   { what: "Watch, chat, ask and call overs", who: [true, true, true, true] },
-  { what: "Score a practice match", who: [true, true, true, true] },
-  { what: "Score a match they were given", who: [false, true, true, true] },
-  { what: "Create matches and teams", who: [false, false, true, true] },
+  { what: "Create teams and matches, and score them", who: [true, true, true, true] },
+  { what: "Score somebody else's match", who: [false, true, false, true] },
+  { what: "Choose what the Matches page lists", who: [false, false, true, true] },
   { what: "Moderate chat, see the audience", who: [false, false, true, true] },
   { what: "Give people roles", who: [false, false, false, true] },
 ];

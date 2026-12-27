@@ -1,6 +1,6 @@
 # Krikbuzz Live
 
-Live cricket, from both sides of the score. Fans watch every ball land on a 3D ground, call the next over, chat, and ask the match anything. Scorers get **Studio**, a scoring desk that knows the laws of cricket and keeps working with no signal.
+Live cricket, from both sides of the score. Fans watch every ball land on a 3D ground, call the next over, chat, and ask the match anything. Anyone can bring two teams and run a match of their own in **Studio**, a scoring desk that knows the laws of cricket and keeps working with no signal.
 
 **Live link: https://krikbuzz-in.vercel.app**
 
@@ -20,16 +20,17 @@ Go straight to [the live match](https://krikbuzz-in.vercel.app/match/demo), or t
 1. Open [the live match](https://krikbuzz-in.vercel.app/match/demo). A ball is bowled every 2.5 seconds, day and night, with nobody at the controls.
 2. Turn your network off for ten seconds, then on. The balls you missed arrive first, in order, then the live ones.
 3. Log in as the fan. Call the next over, send a message, and ask "Who has hit the most sixes?" Then ask who will win the toss next week, and it will refuse.
-4. Open [Studio](https://krikbuzz-in.vercel.app/studio) as the admin and start a practice match. Score a ball, then watch the desk tell you how fast fans saw it.
+4. Open [Studio](https://krikbuzz-in.vercel.app/studio) and start a practice match. Score a ball, then watch the desk tell you how fast fans saw it. As the admin you also see the audience, the chat and every match.
+5. Look at [the league table](https://krikbuzz-in.vercel.app/matches), and open any finished match to see its scorecard and charts.
 
 ## Test logins
 
 | Role | Email | Password | May do |
 |---|---|---|---|
-| Fan | `fan@krikbuzz.test` | `fan-pass-2026` | Predict, chat, ask, score practice matches |
-| Admin | `admin@krikbuzz.test` | `admin-pass-2026` | Also create matches and teams, moderate chat, add balls to the demo |
+| Fan | `fan@krikbuzz.test` | `fan-pass-2026` | Predict, chat, ask, create teams and matches, and score them |
+| Admin | `admin@krikbuzz.test` | `admin-pass-2026` | Also moderate chat, see the audience, choose what the Matches page lists, add balls to the demo |
 
-Many people share these two, so their names and passwords can't be changed, and admins see email addresses masked.
+Many people share these two, so their names and passwords can't be changed. The test admin sees only what anybody could find: no matches that are just for people with the link, no email addresses, and no messages sent to support.
 
 ## Run it
 
@@ -86,6 +87,8 @@ The site logs in to the database as `krikbuzz_app`, which can reach the cricket 
 
 ### Beyond the brief
 
+- **Your own matches:** any account can create teams and matches and share them with one link or a QR code. An admin decides which of them the public list shows.
+- **A league that never stops:** the demo's matches form seasons of twelve, with a points table and net run rate, and every finished match keeps its scorecard page.
 - **Studio:** a one-tap scoring desk with undo, rain, retired hurt and free hits, team sheets read from pasted text, scorers for each match, chat moderation, an activity log, exports, and a page that shows where every piece of data is kept.
 - **For other software:** API keys, signed webhooks with retries, Slack, Discord and Zapier, a calendar feed, and a see-through score strip for video streams.
 - **Around it:** docs you can run, a status page fed by real checks, two-step login, and Google and GitHub login once their keys are set.

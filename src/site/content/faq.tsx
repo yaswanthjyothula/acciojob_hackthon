@@ -49,9 +49,16 @@ export const FAQ: { who: string; items: [string, ReactNode][] }[] = [
       [
         "How do I score a match?",
         <>
-          <Link href="/signup">Create an account</Link>, open <Link href="/studio">Studio</Link> and start a practice
-          match. It's yours straight away, and nobody else sees it unless you send them the link. For matches that show
-          up on the public list, <Link href="/support#ask">write to us</Link>.
+          <Link href="/signup">Create an account</Link>, open <Link href="/studio">Studio</Link> and press Create a
+          match. Paste your two team lists, pick the overs, and score from your phone. To learn the desk first, start a
+          practice match: the teams are ready, and it clears itself away after two days.
+        </>,
+      ],
+      [
+        "Who can see my match?",
+        <>
+          Anyone you send the link to. They don't need an account. Nobody else can find it, unless you ask for a place
+          on the <Link href="/matches">Matches page</Link> and one of our admins says yes.
         </>,
       ],
       [

@@ -8,11 +8,12 @@ Log in, open **Studio** and press **Start a practice match**. It's Hyderabad aga
 
 ## Before a real match
 
-An admin does the first two steps. After that, anyone they add as a scorer can take over.
+Any account can do this, and it's free. Later you can hand the scoring to anyone you add.
 
 1. **Teams.** Studio, Teams. Paste a team sheet, one player on each line, and Studio reads the names and who bats, bowls or keeps wicket. A team has a short name of 2 to 4 letters and a kit colour, which colours every page about it.
-2. **Match.** Studio, Matches, create. Pick the sides, the overs and the start time. It appears on the fans' page and in the calendar feed straight away.
-3. **Scorers.** Open the match, then the menu at the top right, **Scorers**, and add people by email. They can score this match and no other.
+2. **Match.** Studio, Matches, **New match**. Pick the two teams, the overs and the start time. The match has its own page straight away, for anyone who has the link: open **Share the match** for a QR code, WhatsApp, or a score strip for a video stream.
+3. **Scorers.** Open the match, then the menu at the top right, **Scorers**, and add people by email. They can score this match and change nothing else.
+4. **The public list**, if you like. Tick **Ask for a place on the Matches page** when you create the match, or do it later under **Share the match**. An admin has a look first. Without it, only people with the link can find the match.
 
 On the day the desk asks three things in order: who is playing (2 to 11 a side, in batting order, with the captain and the keeper marked), who won the toss, and who opens. After each over it asks who bowls next. Anyone who may not is greyed out, with the reason.
 

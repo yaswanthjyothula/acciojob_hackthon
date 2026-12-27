@@ -10,6 +10,31 @@ export interface Release {
 /** Newest first. Times are when the work was finished in the public repository, in India. */
 export const RELEASES: Release[] = [
   {
+    version: "2.4.0",
+    at: "2026-12-27T13:59:00+05:30",
+    title: "Run your own match",
+    about: "Studio is open to everyone. Bring two teams, and your match has a page of its own a minute later.",
+    changes: [
+      [
+        "New",
+        "Anyone with an account can create teams and real matches, not only practice ones. Your link works for whoever has it, and you can ask for a place on the public list.",
+      ],
+      ["New", "A Matches page: what's on now, what's coming up, the league table and the latest results."],
+      [
+        "New",
+        "Every finished match keeps its page, with both scorecards and the charts. Before, it was gone as soon as the next match began.",
+      ],
+      ["Improved", "A browser that can't draw in 3D gets a picture of the ground instead of an empty space."],
+      [
+        "Fixed",
+        "The shared test admin could read what people wrote to support. Now it sees only what anybody could find.",
+      ],
+      ["Fixed", "The site needed iOS 16.4. It opens on iOS 15.4 and newer again."],
+      ["Fixed", "The status page counted the hours before its first check as time offline."],
+      ["Fixed", "Odd characters in a request gave a server error. Now you're told what's wrong with it."],
+    ],
+  },
+  {
     version: "2.3.0",
     at: "2026-12-27T10:30:00+05:30",
     title: "Commentary you can hear",

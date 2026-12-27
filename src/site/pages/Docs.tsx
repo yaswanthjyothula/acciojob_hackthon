@@ -85,9 +85,9 @@ curl "{site}/api/me" -H "Authorization: Bearer eyJhbGciOi..."`)}
             <Table
               head={["Role", "May do"]}
               rows={[
-                ["Fan", "Watch, call overs, chat, ask, and score practice matches"],
-                ["Scorer", "Score the matches they were given, and nothing else in Studio"],
-                ["Admin", "Create matches and teams, moderate chat, see the audience"],
+                ["Fan", "Watch, call overs, chat, ask. Create teams and matches, and score them"],
+                ["Scorer", "A fan who was added to somebody else's match. They can score that one too"],
+                ["Admin", "Also decide what the Matches page lists, moderate chat, see the audience"],
                 ["Owner", "Everything, including giving people roles"],
               ]}
             />

@@ -4,7 +4,7 @@ import { Link } from "../../ui/bits.tsx";
 /** The last thing on a product page: what to do next. */
 export function TryBand({
   title = "Score your next match on it",
-  text = "Start with a practice match. It takes two minutes, nobody else sees it, and it clears itself away after two days.",
+  text = "Paste your two team lists, pick the overs and send everyone the link. Want to learn the desk first? Start a practice match.",
 }: {
   title?: string;
   text?: string;

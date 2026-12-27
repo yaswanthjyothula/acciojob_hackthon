@@ -16,6 +16,7 @@ In Supabase, open **SQL Editor** and run the files in `db/migrations` in number 
 | `007_site`, `008_supabase_site` | Status checks, webhooks, the Inbox, and their timers |
 | `009_no_bookings`, `010_fresh_lines` | Two later changes |
 | `011_supabase_app_login` | A login for the website that can reach the `krikbuzz` tables and nothing else. It has no password yet |
+| `012_own_matches` | Whether a match is on the public list, or only for people with its link |
 
 Check that the match is running. Run this twice, a few seconds apart. The number goes up:
 

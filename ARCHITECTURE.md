@@ -87,6 +87,26 @@ The simulator and the scorer's desk both end in one function, `record_ball`, so 
 3. Each tap has its own id, so sending it twice counts once. It also carries the last `seq` the scorer had seen, so two scorers can't both score the same ball: the second gets 409 and is asked what to do.
 4. **Undo never deletes.** It puts back the state saved before the ball and adds a row of kind `undo` with the next `seq`. A fan who was offline hears about the correction the same way as a ball.
 
+### Who may do what
+
+The server checks every call against one list, [access.ts](server/studio/access.ts), and reads the role from the database each time. The browser only hides what wouldn't work.
+
+| | Fan | Admin | Owner |
+|---|---|---|---|
+| Create teams and matches, and score them | Their own | Their own | All |
+| Score somebody else's match | Where they were added as a scorer | Where they were added as a scorer | All |
+| See every match and its audience, moderate chat | No | Yes, except the test admin | Yes |
+| Decide what the public list shows | Asks for a place | Yes | Yes |
+| Give people roles | No | No | Yes |
+
+A match is `link` (only for people with its address), `asked` or `public`. The list, the calendar and the counts on the home page read public matches only. So anyone can run a match, and it takes an admin to put one in front of everybody.
+
+The test admin's password is in the README, so that login is treated as a stranger. It gets the demo, the public list and whatever the test logins made. Link-only matches, the names of people who haven't taken part, and messages to support stay closed to it, on every page and in every table of Studio. One test logs in as it, reads all of them, and looks for seven things it shouldn't find.
+
+## A match after it ends
+
+The demo starts a new match seconds after the last one, so its results need a place of their own. Each one is a `fixture` with its own page, `/match/demo/<fixture>`, built from the stored scorecard. Twelve fixtures make a season, in which each side meets every other side twice. [league.ts](server/site/league.ts) works out the table from the innings totals when somebody asks for it: two points a win, one for a tie, then net run rate, where a side that was bowled out counts as having used all its overs. Nothing about the league is stored, so it can't disagree with the scorecards.
+
 ## How is the AI stopped from inventing stats?
 
 A model never sees a question and a pile of data together with the job of working out an answer.
@@ -118,6 +138,7 @@ erDiagram
   matches { text id PK "demo" }
   matches { bigint last_seq "the counter" }
   matches { int fixture "goes up when a new match starts" }
+  matches { text listing "link, asked or public" }
   balls { text match_id PK }
   balls { bigint seq PK }
   balls { int score_runs "the score after this ball" }

@@ -117,7 +117,7 @@ export default function About() {
       </section>
       <TryBand
         title="Got a match coming up?"
-        text="Score a practice match today and see how it feels. If you run a league or a college fest, write to us and we'll set up your teams together."
+        text="Paste your two team lists, pick the overs and send everyone the link. If you run a league or a college fest and want a hand, write to us."
       />
     </main>
   );

@@ -100,13 +100,15 @@ None of these need a login.
 | Call | Gives |
 |---|---|
 | `GET /api/health` | `{ "status": "ok" }` |
-| `GET /api/matches` | `{ matches, results }`. The first match is always the demo |
+| `GET /api/matches` | `{ matches, results }`, everything on the public list. The first match is always the demo |
 | `GET /api/matches/:id` | `{ match, innings, balls, squads }`, everything about one match |
 | `GET /api/matches/:id/balls?since=<seq>` | `{ balls }`, every ball after `seq` |
 | `GET /api/matches/:id/leaderboard` | `{ leaderboard }`. Add `?scope=match` for this match alone |
 | `GET /api/matches/:id/chat` | `{ messages }`, the last 50 |
 | `GET /api/matches/:id/scorecard.csv` | Both scorecards as a spreadsheet |
 | `GET /api/matches/calendar.ics` | Upcoming matches, for a calendar app |
+| `GET /api/site/league` | The demo's league: `{ season, played, of, table, champion, results }`. A season is 12 matches, about two hours |
+| `GET /api/matches/:id/results/:fixture` | A finished match of the demo, in the same shape as `GET /api/matches/:id`. Its balls stay for 36 hours, its scorecard for 7 days, its result for good |
 | `GET /api/site/status` | What the status page shows |
 
 ## Joining in
@@ -147,7 +149,8 @@ A token lasts 7 days. Your role is read from the database on every call, so losi
 | Call | Who | Does |
 |---|---|---|
 | `POST /api/studio/practice` | Any account | Starts a practice match. `{ "home": "hyd", "away": "mum", "overs": 5 }` |
-| `POST /api/studio/matches` | Admin | Creates a real match |
+| `POST /api/studio/matches` | Any account | Creates a real match between two of your teams. `"listed": true` asks for a place on the Matches page |
+| `POST /api/studio/matches/:id/listing` | Its creator, or an admin | `{ "listed": true }` asks for that place. From an admin it is granted at once. `false` takes the match off |
 | `GET /api/studio/matches/:id` | Its scorers | The desk: who bats, who may bowl, this over, the log |
 | `POST /api/studio/matches/:id/score` | Its scorers | Plays 1 to 60 actions in order |
 | `PATCH /api/studio/matches/:id/balls/:seq` | Its scorers | Adds direction, speed, length or your own commentary to a ball |
