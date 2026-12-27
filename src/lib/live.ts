@@ -60,8 +60,8 @@ const EMPTY: LiveState = {
 };
 const HIDDEN_LIMIT = 120_000;
 /** After this much silence, ask the server if it is still there. Give up if it doesn't answer. */
-const QUIET = 8000;
-const ANSWER = 5000;
+const QUIET = 4000;
+const ANSWER = 3000;
 
 /**
  * One live match in the browser. It remembers the last seq it has seen. Whenever the socket
