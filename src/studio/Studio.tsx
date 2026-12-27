@@ -5,6 +5,7 @@ import { useSession, useTitle } from "../lib/hooks.ts";
 import { Link } from "../lib/nav.tsx";
 import type { Role } from "../../shared/types.ts";
 import { Account, AuthForm } from "../ui/Auth.tsx";
+import { DemoLine } from "../ui/DemoLogins.tsx";
 import { Ball3, Bones } from "../ui/bits.tsx";
 import { Icon, type IconName } from "../ui/icons.tsx";
 import { Sheet } from "../ui/Sheet.tsx";
@@ -154,6 +155,7 @@ function Door() {
       </div>
       <div className="door-card">
         <h2>{mode === "login" ? "Log in" : "Create your account"}</h2>
+        <DemoLine side="admin" />
         <AuthForm mode={mode} next="/studio" onMode={setMode} onDone={() => {}} />
       </div>
     </main>
@@ -194,8 +196,8 @@ function NoDesk({ name }: { name: string }) {
         </div>
         <p className="hint">
           To run real matches for a club or league,{" "}
-          <Link className="link" href="/demo">
-            book a demo
+          <Link className="link" href="/support#ask">
+            write to us
           </Link>{" "}
           and the owner will open that up for you.
         </p>
