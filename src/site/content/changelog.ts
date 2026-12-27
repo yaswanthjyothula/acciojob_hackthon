@@ -31,6 +31,10 @@ export const RELEASES: Release[] = [
       ["Improved", "A browser that can't draw in 3D gets a picture of the ground instead of an empty space."],
       [
         "Fixed",
+        "When many people arrived at the same moment, some of them could miss chat messages. Now every server catches up on whatever it didn't hear.",
+      ],
+      [
+        "Fixed",
         "An innings that ended while nobody was watching had no summary. Now every finished innings has one, and the AI rewrites it when the next fan arrives.",
       ],
       [

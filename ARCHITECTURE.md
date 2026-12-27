@@ -76,7 +76,9 @@ Balls bowled during the replay therefore arrive once, in order, after the missed
 
 This depends on sequence numbers having no gaps. A Postgres `SEQUENCE` skips numbers after a rollback and can commit out of order, so the counter is a column on the match row, raised under its lock.
 
-Notifications can be lost. Every instance also compares its last ball with the database once a second, and fetches whatever it lacks.
+Notifications can be lost, and Supabase's free plan lets only 15 instances listen at a time. So every instance also compares its last ball with the database once a second, and fetches whatever it lacks. Everything else, such as chat, results and AI lines, is written down for five minutes in `announcements`, each with a number. An instance that can't listen reads that table twice a second. One that can listen checks it every five seconds, and asks for a new line if the old one has gone quiet. Whatever was both heard and read is passed on once.
+
+An instance with no fans left hangs up after five seconds, before Vercel puts it to sleep. Otherwise its open line would count towards the 15.
 
 ## Scoring by hand
 
@@ -162,7 +164,7 @@ All of it is in one Postgres schema, `krikbuzz`, on Supabase in Mumbai. Studio's
 | Studio's log and taps | `audit`, `desk_actions` | 90 days, 3 days |
 | Alerts and webhooks | `push_subscriptions`, `hooks`, `deliveries` | Until the match ends, until removed, 14 days |
 | Public pages | `requests`, `email_choices`, `checks` | 180 days, until changed, 90 days |
-| Housekeeping | `config`, `rate_events`, `presence` | For good, 1 hour, 1 hour |
+| Housekeeping | `config`, `rate_events`, `presence`, `announcements` | For good, 1 hour, 1 hour, 5 minutes |
 
 - `demo` is one endless match id. Each game inside it is a `fixture`, so `seq` keeps rising across games.
 - Each ball stores the score after it, so any moment can be shown without adding up.
@@ -175,7 +177,7 @@ All of it is in one Postgres schema, `krikbuzz`, on Supabase in Mumbai. Studio's
 |---|---|---|
 | Game rules in Postgres | Atomic, and runs with no server | PL/pgSQL is harder to read and test than TypeScript. Tests run it in a real Postgres |
 | WebSockets on Vercel functions | One deploy, no extra service | Vercel closes a socket after 5 minutes on the free plan. Clients reconnect with `since`, so nobody notices |
-| Postgres `NOTIFY` by default | No extra service | One listening connection per instance. Redis takes over with `REDIS_URL`: one instance relays, the rest only use Redis |
+| Postgres `NOTIFY` by default | No extra service | One listening connection per instance, and at most 15 of them. The other instances read the announcements, up to half a second later. Redis takes over with `REDIS_URL`: one instance relays, the rest only use Redis |
 | AI lines arrive after the ball | The feed never waits | Commentary can change a few seconds later |
 | Tokens last 7 days, roles are read from the database each time | Removing an admin works at once | One small query per signed-in request |
 | Hidden tabs disconnect after 2 minutes | Saves compute | A returning tab takes a moment to catch up |
@@ -185,7 +187,7 @@ All of it is in one Postgres schema, `krikbuzz`, on Supabase in Mumbai. Studio's
 Measured on one laptop process: 3,000 fans got in within 0.7 seconds, and the slowest of them had each ball 54 ms after it was bowled. That is without a real network in between.
 
 1. **Sending, not bowling.** One ball becomes 100,000 messages every 2.5 seconds, 40,000 a second. A ball is about 800 bytes, so that is some 32 MB every second. Each ball is turned into text once and shared, but this still needs dozens of instances.
-2. **Listeners on Postgres.** Each instance holds one session connection to hear about balls, and Supabase's free plan [pools 15](https://supabase.com/docs/guides/platform/compute-and-disk). Redis pub/sub removes this limit, because then only one instance listens to Postgres.
+2. **Listeners on Postgres.** Each instance holds one session connection to hear about balls, and Supabase's free plan [pools 15](https://supabase.com/docs/guides/platform/compute-and-disk). The others read the announcements twice a second, which is fine for dozens of instances and too many queries for hundreds. Redis pub/sub removes this limit, because then only one instance listens to Postgres.
 3. **Everyone reconnecting at once.** If an instance dies, thousands of fans ask for missed balls together. They are placed and served from memory without a database query, and clients wait a random time before retrying.
 4. **Leaderboard and snapshots.** Every fan refetching after an over is a stampede. A copy cached for one second at the edge fixes it.
 5. **Chat.** 100,000 people in one room can't be read by anyone. It would need rooms, or sampling.
