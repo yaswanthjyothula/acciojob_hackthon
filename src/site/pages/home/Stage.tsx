@@ -139,15 +139,23 @@ export function Stage({ live }: { live: LiveState }) {
   const wide = useMedia("(min-width: 960px)");
   const session = useSession();
   const ground = useRef<GroundHandle>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const words = useRef<HTMLDivElement>(null);
   const [beat, setBeat] = useState(0);
   const seen = useRef(0);
   const b = live.latest;
   const place = () => {
     const s = ground.current?.get();
-    if (wide) s?.setShift(0.245, 0.035, 0.98);
-    else s?.setShift(0, 0.225, 1.06);
+    const box = words.current;
+    if (!s || !box) return;
+    if (wide) s.beside(box.offsetLeft + box.offsetWidth);
+    else s.below(box.offsetTop + box.offsetHeight + 14);
   };
-  useEffect(place, [wide]);
+  useEffect(() => {
+    const watch = new ResizeObserver(place);
+    watch.observe(stage.current!);
+    return () => watch.disconnect();
+  }, [wide]);
   useEffect(() => {
     if (!b) return;
     const first = !seen.current;
@@ -159,7 +167,7 @@ export function Stage({ live }: { live: LiveState }) {
 
   return (
     <section className="stage">
-      <div className="stage-top">
+      <div ref={stage} className="stage-top">
         <Ground
           ref={ground}
           view="model"
@@ -172,7 +180,7 @@ export function Stage({ live }: { live: LiveState }) {
               : "A 3D model of a cricket ground"
           }
         />
-        <div className="stage-words">
+        <div ref={words} className="stage-words">
           <Headline
             lines={["Every fan,", "every ball,", "in a second"]}
             beat={beat}

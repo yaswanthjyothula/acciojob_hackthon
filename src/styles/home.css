@@ -52,11 +52,11 @@
   gap: 6px;
 }
 .turners .icon-btn {
-  background: #ffffff38;
-  color: var(--kit-ink);
+  background: #ffffffe0;
+  color: var(--ink);
 }
 .turners .icon-btn:hover {
-  background: #ffffff66;
+  background: #fff;
 }
 
 .live-card {
@@ -574,5 +574,9 @@
   .turners {
     display: flex;
     bottom: 96px;
+  }
+  /* The picture ends behind the card. Where the screen is wider than the card, the ground fades out instead of being cut. */
+  .stage .ground canvas {
+    mask-image: linear-gradient(#000 calc(100% - 96px), transparent);
   }
 }

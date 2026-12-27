@@ -643,7 +643,25 @@ export class Stadium {
   /** Moves the ground off-centre, as a fraction of the canvas, to leave room for words. */
   setShift(x: number, y: number, zoom = 1) {
     this.shift = { x, y, zoom };
-    this.resize();
+    this.wake();
+  }
+  private room() {
+    const { clientWidth: w, clientHeight: h } = this.canvas.parentElement ?? this.canvas;
+    return { w, h, whole: Math.min(w, h / VIEWS.model.tall!) }; // how wide the ground is drawn at zoom 1
+  }
+  /** Puts the ground beside words that end `from` pixels in: as large as it can be with a sixth of it off the far edge. */
+  beside(from: number) {
+    const { w, whole } = this.room();
+    const left = from + w * 0.02;
+    const wide = Math.min((w - left) / 0.84, whole);
+    this.setShift((left + wide / 2) / w - 0.5, 0.035, wide / whole);
+  }
+  /** Puts the ground below words that end `from` pixels down, with its big screen clear of them. */
+  below(from: number) {
+    const { h, whole } = this.room();
+    const zoom = Math.min(1.06, (h - from) / (whole * 0.76));
+    const spare = h - from - whole * 0.76 * zoom;
+    this.setShift(0, (from + spare * 0.35 + whole * 0.4 * zoom) / h - 0.5, zoom);
   }
 
   /** Draws scoring shots on the grass, as a wagon wheel. Only the ones whose direction was recorded. */
