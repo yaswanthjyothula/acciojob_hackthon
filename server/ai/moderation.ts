@@ -13,13 +13,14 @@ Reply as JSON: {"abusive":boolean}`;
  */
 export async function caughtBy(text: string, llm: Llm): Promise<"rules" | "ai" | null> {
   if (brokenRules(text)) return "rules";
+  // Five messages have to fit in the ten seconds that the chat limit counts, however slow the model is.
   const verdict = await llm({
     feature: "moderation",
     lane: "now",
     system: SYSTEM,
     user: JSON.stringify({ message: text }),
     maxTokens: 200,
-    timeoutMs: 2000,
+    timeoutMs: 1500,
   });
   return verdict?.abusive === true ? "ai" : null;
 }
