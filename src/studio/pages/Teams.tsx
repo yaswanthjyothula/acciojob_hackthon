@@ -227,7 +227,7 @@ export default function Teams({ id }: { id?: string }) {
 }
 
 function Team({ team, reload }: { team: StudioTeam; reload(): void }) {
-  const [open, setOpen] = useState<"edit" | "add" | StudioPlayer | null>(null);
+  const [open, setOpen] = useState<"edit" | "add" | "delete" | StudioPlayer | null>(null);
   const [text, setText] = useState("");
   const list = useMemo(() => parseRoster(text), [text]);
   const run = async (what: () => Promise<unknown>, said: string) => {
@@ -246,6 +246,15 @@ function Team({ team, reload }: { team: StudioTeam; reload(): void }) {
     const j = i + by;
     [ids[i], ids[j]] = [ids[j]!, ids[i]!];
     void run(() => api("PUT", `/studio/teams/${team.id}/order`, { players: ids }), "Batting order saved.");
+  };
+  const remove = async () => {
+    try {
+      await api("DELETE", `/studio/teams/${team.id}`);
+      toast(`${team.name} is deleted.`, "good");
+      await go("/studio/teams");
+    } catch (e) {
+      say(e);
+    }
   };
   const player = open && typeof open === "object" ? open : null;
   return (
@@ -273,6 +282,12 @@ function Team({ team, reload }: { team: StudioTeam; reload(): void }) {
               <Icon name="plus" />
               Add players
             </button>
+            {!team.builtIn && (
+              <button type="button" className="btn danger" onClick={() => setOpen("delete")}>
+                <Icon name="trash" />
+                Delete
+              </button>
+            )}
           </div>
         )}
       </header>
@@ -331,6 +346,25 @@ function Team({ team, reload }: { team: StudioTeam; reload(): void }) {
               reload();
             }}
           />
+        </Sheet>
+      )}
+      {open === "delete" && (
+        <Sheet title={`Delete ${team.name}?`} onClose={() => setOpen(null)}>
+          <p>
+            {team.players.length
+              ? `The team and its ${plural(team.players.length, "player")} leave`
+              : "The team leaves"}{" "}
+            your list, and this can't be undone.
+            {team.matches > 0 && " Scorecards of matches it has played keep its name."}
+          </p>
+          <div className="sheet-foot">
+            <button type="button" className="btn quiet" onClick={() => setOpen(null)}>
+              Keep it
+            </button>
+            <button type="button" className="btn danger" onClick={() => void remove()}>
+              Delete the team
+            </button>
+          </div>
         </Sheet>
       )}
       {open === "add" && (

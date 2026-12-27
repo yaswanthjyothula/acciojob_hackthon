@@ -97,12 +97,14 @@ export function MatchRow({ m, actions, foot }: { m: StudioMatch; actions?: React
             Watch
           </Link>
         ) : (
-          <Link
-            className={`btn small ${m.can.score && m.phase !== "finished" ? "primary" : "quiet"}`}
-            href={m.can.score ? `/studio/match/${m.id}` : `/match/${m.id}`}
-          >
-            {next}
-          </Link>
+          !m.archived && (
+            <Link
+              className={`btn small ${m.can.score && m.phase !== "finished" ? "primary" : "quiet"}`}
+              href={m.can.score ? `/studio/match/${m.id}` : `/match/${m.id}`}
+            >
+              {next}
+            </Link>
+          )
         )}
         {actions}
       </span>
@@ -203,6 +205,7 @@ const ICON: Record<string, IconName> = {
   edit: "pencil",
   archive: "archive",
   restore: "archive",
+  delete: "trash",
   lineup: "users",
   scorer: "user",
   team: "shirt",

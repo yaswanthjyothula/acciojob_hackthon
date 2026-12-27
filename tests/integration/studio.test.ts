@@ -474,7 +474,7 @@ describe("studio", () => {
     const all = (await call("GET", "/api/studio/data", undefined, admin)).body;
     expect(all.tables.find((t: any) => t.name === "balls")).toMatchObject({
       rows: expect.any(Number),
-      keep: expect.stringContaining("for good"),
+      keep: expect.stringContaining("until deleted"),
     });
     for (const t of all.tables) {
       const { status, body } = await call("GET", `/api/studio/data/${t.name}`, undefined, admin);
@@ -518,6 +518,108 @@ describe("studio", () => {
         [p.email],
       ),
     ).toEqual([]);
+  });
+
+  describe("deleting for good", () => {
+    const side = async (token: string, name: string, short: string) =>
+      (
+        await call(
+          "POST",
+          "/api/studio/teams",
+          { name, short, colour: "#3ddc97", players: ["One", "Two", "Three"].map((x) => ({ name: `${x} ${short}` })) },
+          token,
+        )
+      ).body.id as string;
+    /** A match between two new teams, with a ball bowled in it. */
+    const played = async (token: string, name: string) => {
+      const [home, away] = [await side(token, `${name} A`, "AAA"), await side(token, `${name} B`, "BBB")];
+      const id = await make(token, { title: `${name} final`, home, away, overs: 2 });
+      const { squads } = await desk(id, token);
+      await press(id, { kind: "toss", winner: home, choice: "bat" }, token);
+      const [bat, field] = [squads[home]!, squads[away]!];
+      await press(id, { kind: "start", striker: bat[0]!.id, nonStriker: bat[1]!.id, bowler: field[2]!.id }, token);
+      expect((await press(id, { kind: "ball", ball: { bat: 4 } }, token)).status).toBe(200);
+      return { id, home, away };
+    };
+    const teams = async (token: string) =>
+      (await call("GET", "/api/studio/teams", undefined, token)).body.teams as any[];
+    const left = async (id: string) =>
+      (
+        await db.query(
+          `select (select count(*) from krikbuzz.matches where id = $1)::int as matches, (select count(*) from krikbuzz.balls where match_id = $1)::int as balls,
+            (select count(*) from krikbuzz.innings where match_id = $1)::int as innings, (select count(*) from krikbuzz.audit where match_id = $1)::int as audit`,
+          [id],
+        )
+      )[0];
+
+    it("takes a team off the list, and keeps its name where a scorecard needs it", async () => {
+      const [me, other] = [await person(), await person()];
+      const spare = await side(me.token, "Made by mistake", "OOP");
+      expect((await call("DELETE", `/api/studio/teams/${spare}`, undefined, other.token)).status).toBe(403);
+      expect((await call("DELETE", `/api/studio/teams/${spare}`, undefined, me.token)).body).toEqual({ deleted: true });
+      expect(await db.query("select 1 from krikbuzz.players where team_id = $1", [spare])).toEqual([]);
+      expect((await call("DELETE", `/api/studio/teams/${spare}`, undefined, me.token)).status).toBe(404);
+      expect((await call("DELETE", "/api/studio/teams/hyd", undefined, owner)).status).toBe(409);
+
+      const m = await played(me.token, "Lane");
+      const busy = await call("DELETE", `/api/studio/teams/${m.home}`, undefined, me.token);
+      expect([busy.status, busy.body.error]).toEqual([
+        409,
+        "Lane A is in Lane final, which isn't over. Archive that match first.",
+      ]);
+      await press(m.id, { kind: "abandon", reason: "Rain" }, me.token);
+      expect((await call("DELETE", `/api/studio/teams/${m.home}`, undefined, me.token)).status).toBe(200);
+      expect((await teams(me.token)).map((t) => t.name)).not.toContain("Lane A");
+      expect((await call("GET", `/api/matches/${m.id}`)).body.match.home.name).toBe("Lane A");
+      const again = { title: "Again", home: m.home, away: m.away, overs: 2 };
+      expect((await call("POST", "/api/studio/matches", again, me.token)).status).toBe(400);
+    });
+
+    it("deletes a match with everything in it, once it is archived", async () => {
+      const [me, other] = [await person(), await person()];
+      const m = await played(me.token, "Park");
+      const gone = (token: string) => call("DELETE", `/api/studio/matches/${m.id}`, undefined, token);
+      expect((await gone(me.token)).status).toBe(404); // not archived yet
+      await press(m.id, { kind: "abandon", reason: "Rain" }, me.token);
+      await call("PATCH", `/api/studio/matches/${m.id}`, { archived: true }, me.token);
+      expect((await gone(other.token)).status).toBe(404);
+      await call("DELETE", `/api/studio/teams/${m.home}`, undefined, me.token);
+      expect((await db.query("select retired from krikbuzz.teams where id = $1", [m.home]))[0]).toEqual({
+        retired: true,
+      });
+
+      expect((await gone(me.token)).body).toEqual({ deleted: true });
+      expect(await left(m.id)).toEqual({ matches: 0, balls: 0, innings: 0, audit: 0 });
+      // The team that was only kept for this scorecard has gone with it. The other one is still in use.
+      expect(
+        (await db.query("select id from krikbuzz.teams where id = any ($1)", [[m.home, m.away]])).map((t) => t.id),
+      ).toEqual([m.away]);
+      const { activity } = (await call("GET", "/api/studio/activity", undefined, me.token)).body;
+      expect(activity[0]).toMatchObject({ action: "delete", detail: "Deleted Park final for good" });
+      expect((await call("DELETE", "/api/studio/matches/demo", undefined, owner)).status).toBe(404);
+    });
+
+    it("takes private matches and teams along with an account, and never makes a team part of the demo", async () => {
+      const me = await person();
+      const [mine, open] = [await played(me.token, "Private"), await played(me.token, "Public")];
+      await call("POST", `/api/studio/matches/${open.id}/listing`, { listed: true }, owner);
+      const watching = new Fan(`${s.ws}?matchId=${mine.id}`);
+      const closed = new Promise<number>((done) => watching.ws.on("close", done));
+      await expect.poll(() => watching.events.some((e) => e.type === "live")).toBe(true);
+      expect((await call("DELETE", "/api/me", { password: PASS }, me.token)).status).toBe(200);
+      expect(await closed).toBe(4404); // whoever was watching is told, not left with a frozen score
+
+      expect(await left(mine.id)).toMatchObject({ matches: 0, balls: 0 });
+      expect((await call("GET", `/api/matches/${mine.id}`)).status).toBe(404);
+      const { match } = (await call("GET", `/api/matches/${open.id}`)).body;
+      expect([match.home.name, match.away.name]).toEqual(["Public A", "Public B"]);
+
+      const stranger = await person();
+      const demo = ["Chennai Cyclones", "Hyderabad Meteors", "Kolkata Comets", "Mumbai Monsoon"];
+      expect((await teams(stranger.token)).map((t) => t.name).sort()).toEqual(demo);
+      const { table } = (await call("GET", "/api/site/league")).body;
+      expect(table.map((r: any) => r.team.name).sort()).toEqual(demo);
+    });
   });
 
   it("writes down who did what", async () => {

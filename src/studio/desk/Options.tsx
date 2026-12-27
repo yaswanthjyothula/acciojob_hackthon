@@ -391,8 +391,8 @@ export function Options({
       {show === "archive" && (
         <Sheet title="Archive this match?" onClose={close}>
           <p>
-            It disappears from every list and its link stops working. Nothing is deleted, and you can restore it from
-            Matches.
+            It disappears from every list and its link stops working. Nothing is deleted. Under Matches, in Archived,
+            you can restore it or delete it for good.
           </p>
           <div className="sheet-foot">
             <button type="button" className="btn quiet" onClick={close}>

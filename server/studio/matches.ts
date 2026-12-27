@@ -178,6 +178,18 @@ export class StudioMatches {
     return { ok: true };
   }
 
+  /** Everything in it goes, for good. It has to be archived first, so one wrong press can't do this. */
+  async erase(user: User, id: string) {
+    const [m] = await this.db.query(
+      `select m.title from krikbuzz.matches m where m.id = $3 and m.archived and ${mayManage}`,
+      [user.role, user.id, id],
+    );
+    if (!m) throw new HttpError(404, "There is no archived match with that id.");
+    await this.db.query("select krikbuzz.erase_matches(array[$1])", [id]);
+    await audit(this.db, user, "delete", null, `Deleted ${m.title} for good`);
+    return { deleted: true };
+  }
+
   /** Who plays, in batting order. Fixed once the first innings starts. */
   async lineup(user: User, id: string, body: any) {
     const m = await matchAccess(this.db, user, id, "score");

@@ -7,12 +7,14 @@ import { share } from "../../lib/share.ts";
 import { Bones, Crest, inKit, plural } from "../../ui/bits.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { Menu } from "../../ui/Menu.tsx";
+import { Sheet } from "../../ui/Sheet.tsx";
 import { startPractice } from "../practice.ts";
 import { MatchRow, PageHead, Trouble } from "./Overview.tsx";
 
 export function Matches({ making }: { making: boolean }) {
   const s = useSession()!;
   const [archived, setArchived] = useState(false);
+  const [erasing, setErasing] = useState<StudioMatch | null>(null);
   const { data, error, reload } = useLoad<{ matches: StudioMatch[] }>(
     `/studio/matches${archived ? "?archived=1" : ""}`,
     8000,
@@ -97,24 +99,42 @@ export function Matches({ making }: { making: boolean }) {
                         )
                       }
                       actions={
-                        m.mode === "manual" && (
-                          <Menu label={`More for ${m.title}`} className="icon-btn" button={<Icon name="more" />}>
-                            {!archived && (
-                              <Link href={`/match/${m.id}`}>
-                                <Icon name="eye" />
-                                See the fan page
-                              </Link>
-                            )}
-                            {!archived && (
+                        m.mode !== "manual" ? null : archived ? (
+                          m.can.manage && (
+                            <>
                               <button
                                 type="button"
-                                onClick={() => void share(m.title, `${location.origin}/match/${m.id}`)}
+                                className="btn quiet small"
+                                onClick={() =>
+                                  void act(() => api("POST", `/studio/matches/${m.id}/restore`), `${m.title} is back.`)
+                                }
                               >
-                                <Icon name="share" />
-                                Share
+                                Restore
                               </button>
-                            )}
-                            {admin && !archived && !m.practice && !waiting(m) && (
+                              <button
+                                type="button"
+                                className="icon-btn"
+                                aria-label={`Delete ${m.title} for good`}
+                                onClick={() => setErasing(m)}
+                              >
+                                <Icon name="trash" />
+                              </button>
+                            </>
+                          )
+                        ) : (
+                          <Menu label={`More for ${m.title}`} className="icon-btn" button={<Icon name="more" />}>
+                            <Link href={`/match/${m.id}`}>
+                              <Icon name="eye" />
+                              See the fan page
+                            </Link>
+                            <button
+                              type="button"
+                              onClick={() => void share(m.title, `${location.origin}/match/${m.id}`)}
+                            >
+                              <Icon name="share" />
+                              Share
+                            </button>
+                            {admin && !m.practice && !waiting(m) && (
                               <button
                                 type="button"
                                 onClick={() =>
@@ -127,36 +147,20 @@ export function Matches({ making }: { making: boolean }) {
                                 {m.listing === "public" ? "Take it off the Matches page" : "Put it on the Matches page"}
                               </button>
                             )}
-                            {m.can.manage &&
-                              (archived ? (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void act(
-                                      () => api("POST", `/studio/matches/${m.id}/restore`),
-                                      `${m.title} is back.`,
-                                    )
-                                  }
-                                >
-                                  <Icon name="archive" />
-                                  Restore
-                                </button>
-                              ) : (
-                                m.phase !== "live" && (
-                                  <button
-                                    type="button"
-                                    onClick={() =>
-                                      void act(
-                                        () => api("PATCH", `/studio/matches/${m.id}`, { archived: true }),
-                                        `${m.title} is archived.`,
-                                      )
-                                    }
-                                  >
-                                    <Icon name="archive" />
-                                    Archive
-                                  </button>
-                                )
-                              ))}
+                            {m.can.manage && m.phase !== "live" && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  void act(
+                                    () => api("PATCH", `/studio/matches/${m.id}`, { archived: true }),
+                                    `${m.title} is archived.`,
+                                  )
+                                }
+                              >
+                                <Icon name="archive" />
+                                Archive
+                              </button>
+                            )}
                           </Menu>
                         )
                       }
@@ -166,6 +170,29 @@ export function Matches({ making }: { making: boolean }) {
               </section>
             ),
         )
+      )}
+      {erasing && (
+        <Sheet title={`Delete ${erasing.title}?`} onClose={() => setErasing(null)}>
+          <p>
+            The scorecard, every ball, the messages and the calls all go, for good. If you may want the scores later,
+            restore the match and save them as a spreadsheet first.
+          </p>
+          <div className="sheet-foot">
+            <button type="button" className="btn quiet" onClick={() => setErasing(null)}>
+              Keep it
+            </button>
+            <button
+              type="button"
+              className="btn danger"
+              onClick={() => {
+                setErasing(null);
+                void act(() => api("DELETE", `/studio/matches/${erasing.id}`), `${erasing.title} is deleted.`);
+              }}
+            >
+              Delete for good
+            </button>
+          </div>
+        </Sheet>
       )}
     </>
   );

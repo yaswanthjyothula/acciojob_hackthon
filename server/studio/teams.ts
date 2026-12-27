@@ -21,25 +21,28 @@ export class Teams {
 
   async list(user: User): Promise<StudioTeam[]> {
     return (await this.db.query(
-      `select t.id, t.name, t.short, t.colour, t.created_by is null as "builtIn", ($1 = 'owner' or t.created_by = $2) as editable,
+      `select t.id, t.name, t.short, t.colour, t.built_in as "builtIn", ($1 = 'owner' or t.created_by = $2) as editable,
         (select count(*)::int from krikbuzz.matches m where m.mode = 'manual' and not m.practice and t.id in (m.home_team, m.away_team)) as matches,
         (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'role', p.role, 'style', p.bowl_style, 'captain', false, 'keeper', p.role = 'wk',
           'matches', (select count(*) from krikbuzz.lineups l where l.player_id = p.id)) order by p.bat_order, p.id), '[]')
           from krikbuzz.players p where p.team_id = t.id and p.active) as players
-      from krikbuzz.teams t where ${mayUse} order by t.created_by is null, t.created_at desc, t.name`,
+      from krikbuzz.teams t where ${mayUse} order by t.built_in, t.created_at desc, t.name`,
       [user.role, user.id],
     )) as unknown as StudioTeam[];
   }
 
   private async own(user: User, id: string) {
-    const [t] = await this.db.query("select id, name, created_by from krikbuzz.teams where id = $1", [id]);
+    const [t] = await this.db.query(
+      "select id, name, created_by, built_in from krikbuzz.teams where id = $1 and not retired",
+      [id],
+    );
     if (!t) throw new HttpError(404, "There is no such team.");
     if (user.role !== "owner" && t.created_by !== user.id)
       throw new HttpError(
         403,
-        t.created_by
-          ? "Only the person who made this team can change it."
-          : "This team also plays in the always-live demo, so only the owner can change it.",
+        t.built_in
+          ? "This team also plays in the always-live demo, so only the owner can change it."
+          : "Only the person who made this team can change it.",
       );
     return t;
   }
@@ -74,6 +77,19 @@ export class Teams {
     await this.db.query("update krikbuzz.teams set name = $2, short = $3, colour = $4 where id = $1", [id, ...fields]);
     await audit(this.db, user, "team", null, `Changed ${fields[0]}`);
     return { ok: true };
+  }
+  /** Off the list for good. Scorecards of matches it has played keep its name, so it only goes completely if there are none. */
+  async remove(user: User, id: string) {
+    const team = await this.own(user, id);
+    if (team.built_in) throw new HttpError(409, "The demo needs this team. You can rename it.");
+    const [busy] = await this.db.query(
+      "select title from krikbuzz.matches where $1 in (home_team, away_team) and phase <> 'finished' and not archived order by created_at limit 1",
+      [id],
+    );
+    if (busy) throw new HttpError(409, `${team.name} is in ${busy.title}, which isn't over. Archive that match first.`);
+    await this.db.query("select krikbuzz.drop_teams(array[$1])", [id]);
+    await audit(this.db, user, "delete", null, `Deleted ${team.name}`);
+    return { deleted: true };
   }
 
   async addPlayers(user: User, id: string, body: any) {
@@ -144,7 +160,7 @@ export class Teams {
   /** Players are retired, never deleted, so old scorecards keep their names. */
   async retirePlayer(user: User, id: string) {
     const { p, team } = await this.player(user, id);
-    if (!team.created_by) throw new HttpError(409, "The demo needs all eleven of these players. You can rename them.");
+    if (team.built_in) throw new HttpError(409, "The demo needs all eleven of these players. You can rename them.");
     const [busy] = await this.db.query(
       "select m.title from krikbuzz.lineups l join krikbuzz.matches m on m.id = l.match_id where l.player_id = $1 and m.phase in ('live', 'innings_over') and not m.archived limit 1",
       [id],

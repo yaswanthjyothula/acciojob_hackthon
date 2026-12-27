@@ -1157,6 +1157,9 @@
   .studio-account {
     display: none;
   }
+  .team-head {
+    margin-top: 0;
+  }
   .studio-top {
     position: sticky;
     z-index: 30;

@@ -75,6 +75,10 @@ export function studioRoutes({ db, auth, bus, limit }: Deps) {
     "/matches/:id/restore",
     anyone((u, req) => matches.restore(u, param(req))),
   );
+  r.delete(
+    "/matches/:id",
+    anyone((u, req) => matches.erase(u, param(req))),
+  );
   r.put(
     "/matches/:id/lineup",
     anyone((u, req) => matches.lineup(u, param(req), body(req))),
@@ -119,6 +123,10 @@ export function studioRoutes({ db, auth, bus, limit }: Deps) {
   r.patch(
     "/teams/:id",
     anyone((u, req) => teams.edit(u, param(req), body(req))),
+  );
+  r.delete(
+    "/teams/:id",
+    anyone((u, req) => teams.remove(u, param(req))),
   );
   r.put(
     "/teams/:id/order",
