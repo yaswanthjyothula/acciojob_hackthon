@@ -1,12 +1,13 @@
 import type { ReactNode } from "react";
 import "../../styles/company.css";
+import { useLoad } from "../../lib/hooks.ts";
 import { Link } from "../../ui/bits.tsx";
 import { Icon, type IconName } from "../../ui/icons.tsx";
 import { COMPANY } from "../content/company.ts";
 import { ContactForm } from "../parts/ContactForm.tsx";
 import { Table } from "../parts/Table.tsx";
 
-type State = "In place" | "Planned";
+type State = "In place" | "Not switched on yet" | "Planned";
 const Badge = ({ state }: { state: State }) => (
   <span className={`badge ${state === "In place" ? "good" : ""}`}>{state}</span>
 );
@@ -45,10 +46,11 @@ const ENCRYPTION: [IconName, string, string, ReactNode][] = [
     </>,
   ],
 ];
+const OTHER = "Google and GitHub login";
 const LOGIN: [string, string, State][] = [
   ["Two-step login", "Codes from any authenticator app, with eight recovery codes. No code works twice.", "In place"],
   [
-    "Google and GitHub login",
+    OTHER,
     "So you don't need another password. It's refused if your account uses two-step login, because it would skip that step.",
     "In place",
   ],
@@ -99,6 +101,7 @@ const COMPLIANCE: [string, ReactNode, string][] = [
 ];
 
 export default function Security() {
+  const { data: ready } = useLoad<Record<"google" | "github", boolean>>("/auth/providers");
   return (
     <main id="content" className="trust" tabIndex={-1}>
       <header className="band">
@@ -128,7 +131,9 @@ export default function Security() {
                 <strong>{name}</strong>
                 <small>{text}</small>
               </span>
-              <Badge state={state} />
+              <Badge
+                state={name === OTHER && ready && !ready.google && !ready.github ? "Not switched on yet" : state}
+              />
             </li>
           ))}
         </ul>

@@ -26,10 +26,11 @@ function show(to: string, how: "pushState" | "replaceState") {
     change();
     return land();
   }
-  document.startViewTransition(() => {
+  const turn = document.startViewTransition(() => {
     change();
     land();
   });
+  turn.ready.catch(() => {}); // on a slow phone the browser gives up on the animation. The page is there all the same
 }
 export async function go(to: string, { replace = false } = {}) {
   await Promise.race([

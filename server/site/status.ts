@@ -67,7 +67,9 @@ export class Status {
   }
 
   async read(): Promise<SiteStatus> {
-    const done = `(at < clock_timestamp() - ${WAIT} or db_ms is not null)`;
+    // The timer starts with the database. Until the site is up for the first time there is nobody to answer it.
+    const from = "(select min(at) from krikbuzz.checks where db_ms is not null)";
+    const done = `(at >= ${from} and (at < clock_timestamp() - ${WAIT} or db_ms is not null))`;
     const [days, [now], bad, [first]] = await Promise.all([
       this.db
         .query(`select to_char(at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as day, count(*)::int as checks, ${PARTS.map((p) => `count(*) filter (where ${GOOD[p.id]})::int as "${p.id}"${MS[p.id] ? `, avg(${MS[p.id]})::int as "${p.id}Ms"` : ""}`).join(", ")}
@@ -86,7 +88,7 @@ export class Status {
         where not ok group by run having count(*) >= 2`,
         ).join(" union all ") + " order by at desc limit 20",
       ),
-      this.db.query("select min(at) as at from krikbuzz.checks"),
+      this.db.query(`select ${from} as at`),
     ]);
     const fresh = now && Date.now() - new Date(now.at).getTime() < 15 * 60_000;
     const light = (id: StatusPart["id"]): Light =>
@@ -113,10 +115,10 @@ export class Status {
     const [[n], teams] = await Promise.all([
       this.db
         .query(`select (select coalesce(sum(last_seq), 0)::int from krikbuzz.matches) as balls, (select count(*)::int from krikbuzz.predictions) as predictions,
-        (select count(*)::int from krikbuzz.chat where not hidden) as messages, (select coalesce(sum(case when mode = 'auto' then fixture else 1 end), 0)::int from krikbuzz.matches where not practice) as matches`),
+        (select count(*)::int from krikbuzz.chat where not hidden) as messages, (select coalesce(sum(case when mode = 'auto' then fixture else 1 end), 0)::int from krikbuzz.matches where not practice and listing = 'public') as matches`),
       // Teams that really are on here: the four in the demo, and any that has played a listed match.
       this.db.query(
-        `select t.name, t.short, t.colour from krikbuzz.teams t where t.created_by is null or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and not m.practice and not m.archived and m.last_seq > 0) order by t.created_at limit 12`,
+        `select t.name, t.short, t.colour from krikbuzz.teams t where t.created_by is null or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and m.listing = 'public' and not m.practice and not m.archived and m.last_seq > 0) order by t.created_at limit 12`,
       ),
     ]);
     return { ...n, teams, ai: providersReady() } as SiteFacts;

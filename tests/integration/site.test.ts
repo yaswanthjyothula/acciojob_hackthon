@@ -68,7 +68,7 @@ describe("site", () => {
   }, 30_000);
   afterAll(() => s.close());
 
-  it("gives any fan a desk to practise on, and nothing more", async () => {
+  it("gives any fan a desk to practise on, and keeps the pages about the whole site shut", async () => {
     expect((await call("GET", "/api/me", undefined, fan)).body.user.studio).toBe(false);
     const { status, body } = await call("POST", "/api/studio/practice", {}, fan);
     expect(status).toBe(201);
@@ -78,10 +78,6 @@ describe("site", () => {
     expect((await call("GET", "/api/matches")).body.matches.map((m: any) => m.id)).not.toContain(body.id); // but not listed
     for (const page of ["people", "chat", "data", "health", "inbox"])
       expect((await call("GET", `/api/studio/${page}`, undefined, fan)).status, page).toBe(403);
-    expect(
-      (await call("POST", "/api/studio/matches", { home: "hyd", away: "mum", overs: 5, title: "Real one" }, fan))
-        .status,
-    ).toBe(403);
   });
 
   it("puts what people write in the owner's inbox", async () => {
@@ -245,6 +241,10 @@ describe("site", () => {
     await db.query(
       "insert into krikbuzz.checks (at, feed, web_ms, api_ms, db_ms, hooks) select now() - i * interval '5 minutes', true, 40, 20, 3, true from generate_series(5, 9) i",
     );
+    // Two that nobody answered, from before the site was up for the first time.
+    await db.query(
+      "insert into krikbuzz.checks (at, feed) values (now() - interval '3 hours', true), (now() - interval '175 minutes', true)",
+    );
     for (const min of [20, 15])
       await db.query(
         "insert into krikbuzz.checks (at, feed) values (now() - make_interval(mins => $1), true) on conflict (at) do update set web_ms = null, api_ms = null, db_ms = null",
@@ -264,6 +264,50 @@ describe("site", () => {
     expect(body.parts[0].days.at(-1).checks).toBeGreaterThan(body.parts[0].days.at(-1).good);
     expect(body.incidents.find((i: any) => i.part === "API")).toMatchObject({ until: expect.anything(), minutes: 10 });
     expect(body.incidents.some((i: any) => i.part === "Live feed")).toBe(false);
+    expect(body.incidents.filter((i: any) => i.part === "API")).toHaveLength(1);
+    expect(Date.now() - Date.parse(body.since)).toBeLessThan(60 * 60_000);
+  });
+
+  it("keeps every finished demo match open, and turns them into a league", async () => {
+    const at = async () =>
+      (await db.query("select fixture, innings, phase from krikbuzz.matches where id = 'demo'"))[0]!;
+    const start = (await at()).fixture as number;
+    expect((await call("GET", `/api/matches/demo/results/${start}`)).status).toBe(404); // still being played
+    while ((await at()).fixture === start) await bowl(db, 20);
+
+    const { status, body } = await call("GET", `/api/matches/demo/results/${start}`);
+    expect(status).toBe(200);
+    expect(body.match).toMatchObject({ id: "demo", fixture: start, status: "finished", nextOver: null });
+    expect(body.innings.map((i: any) => i.done)).toEqual([true, true]);
+    const [first, second] = body.innings;
+    expect(body.match.score).toEqual(second.score);
+    expect(body.match.first).toEqual({ team: first.batting, score: first.score });
+    expect(body.balls.at(-1).score.runs).toBe(second.score.runs);
+    expect(body.balls.every((b: any) => b.fixture === start)).toBe(true);
+
+    const league = (await call("GET", "/api/site/league")).body;
+    expect(league).toMatchObject({ season: 1, played: 1, of: 12, champion: null });
+    expect(league.table).toHaveLength(4);
+    expect(league.results[0]).toMatchObject({ fixture: start, result: body.match.result, at: expect.anything() });
+    const won = second.score.runs > first.score.runs ? second.batting : first.batting;
+    if (second.score.runs !== first.score.runs)
+      expect(league.table[0]).toMatchObject({ team: { id: won.id }, played: 1, won: 1, points: 2 });
+
+    for (const odd of ["0", "-1", "1.5", "99999999999", "x"])
+      expect((await call("GET", `/api/matches/demo/results/${odd}`)).status, odd).toBe(404);
+    const page = await (await fetch(`${s.url}/match/demo/${start}`)).text();
+    expect(page).toContain(`${body.match.result}. See the full scorecard.`);
+    expect(page).toContain(`/match/demo/${start}"`);
+  });
+
+  it("says a request is wrong when it holds text no database can keep", async () => {
+    const odd = "a\u0000b";
+    expect((await call("GET", `/api/matches/${encodeURIComponent(odd)}`)).status).toBe(400);
+    expect((await call("POST", "/api/auth/login", { email: `${odd}@test.dev`, password: "x" })).status).toBeLessThan(
+      500,
+    );
+    const team = await call("POST", "/api/studio/teams", { name: odd, short: "ODD", colour: "#3ddc97" }, fan);
+    expect(team).toMatchObject({ status: 400, body: { error: "That request isn't valid." } });
   });
 
   it("gives a link preview the score, with team names made safe", async () => {
