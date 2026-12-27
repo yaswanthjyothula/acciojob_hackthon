@@ -92,11 +92,6 @@ export const PAGES: PageInfo[] = [
   },
   { path: "/reset-password", title: `Reset your password | ${NAME}`, about: "Choose a new password.", hidden: true },
   {
-    path: "/demo",
-    title: `Book a demo | ${NAME}`,
-    about: "See the scoring desk run a match with your own teams, in half an hour.",
-  },
-  {
     path: "/support",
     title: `Support | ${NAME}`,
     about: "Answers to common questions, and a form that reaches a person.",

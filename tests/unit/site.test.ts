@@ -1,36 +1,25 @@
 import { describe, expect, it } from "vitest";
-import { calendarFile } from "../../shared/ical.ts";
+import { calendarFile } from "../../server/site/ical.ts";
 import { parseRoster } from "../../shared/roster.ts";
-import { demoSlots, isDemoSlot } from "../../shared/site.ts";
 
-describe("booking a demo", () => {
-  const now = Date.parse("2026-12-25T06:10:00Z"); // a Friday, 11:40 in India
-
-  it("offers every half hour that the server would accept, and nothing else", () => {
-    const slots = demoSlots(now);
-    expect(slots[0]).toBe("2026-12-25T07:30:00.000Z"); // more than an hour away
-    expect(slots.every((at) => isDemoSlot(new Date(at), now))).toBe(true);
-    expect(slots.filter((at) => at.startsWith("2026-12-28"))).toHaveLength(16); // Monday, 10:00 to 17:30
-    expect(slots.some((at) => at.startsWith("2026-12-26") || at.startsWith("2026-12-27"))).toBe(false);
-  });
-
+describe("fixtures as a calendar", () => {
   it("writes a file that calendar apps can read", () => {
     const lines = calendarFile([
       {
-        id: "demo-1@krikbuzz",
-        title: "Demo, with your teams",
+        id: "match-1@krikbuzz",
+        title: "Final, at home",
         about: "Line one\nLine two",
         start: "2026-12-28T05:30:00.000Z",
         minutes: 30,
-        made: now,
+        made: 0,
       },
     ]).split("\r\n");
     expect(lines).toContain("DTSTART:20261228T053000Z");
     expect(lines).toContain("DTEND:20261228T060000Z");
-    expect(lines).toContain("SUMMARY:Demo\\, with your teams");
+    expect(lines).toContain("SUMMARY:Final\\, at home");
     expect(lines).toContain("DESCRIPTION:Line one\\nLine two");
     expect([lines[0], lines.at(-2)]).toEqual(["BEGIN:VCALENDAR", "END:VCALENDAR"]);
-    const long = calendarFile([{ id: "2", title: "क्रिकेट ".repeat(20), about: "", start: now, minutes: 30, made: now }]);
+    const long = calendarFile([{ id: "2", title: "क्रिकेट ".repeat(20), about: "", start: 0, minutes: 30, made: 0 }]);
     expect(long.split("\r\n").every((line) => Buffer.byteLength(line) <= 75)).toBe(true);
     expect(long.replace(/\r\n /g, "")).toContain("क्रिकेट ".repeat(20));
   });

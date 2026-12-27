@@ -1,12 +1,5 @@
 import { SignJWT, jwtVerify } from "jose";
-import {
-  DEMO_SIZES,
-  DEMO_USES,
-  isDemoSlot,
-  type EmailChoices,
-  type InboxItem,
-  type RequestKind,
-} from "../../shared/site.ts";
+import type { EmailChoices, InboxItem, RequestKind } from "../../shared/site.ts";
 import type { User } from "../../shared/types.ts";
 import type { Auth } from "../core/auth.ts";
 import type { Db } from "../core/db.ts";
@@ -27,8 +20,6 @@ const address = (v: unknown) => {
   const s = text(v, 200, "your email address").toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : bad("Enter a valid email address.");
 };
-const oneOf = (list: readonly string[], v: unknown, what: string) =>
-  list.includes(v as string) ? (v as string) : bad(`Choose ${what}.`);
 
 /** What people send from the public pages. There is no email service: Studio's Inbox is where it all arrives. */
 export class Requests {
@@ -37,36 +28,20 @@ export class Requests {
     private auth: Auth,
   ) {}
 
-  async send(kind: RequestKind, b: any): Promise<{ id: number }> {
+  async send(kind: RequestKind, b: any) {
     const email = address(b.email);
-    const name = text(b.name, 80, "your name", kind === "reset" || kind === "report");
-    let slot: string | null = null;
-    const detail: Record<string, string> = {};
-    if (kind === "demo") {
-      const at = new Date(String(b.slot ?? ""));
-      if (Number.isNaN(at.getTime()) || !isDemoSlot(at)) bad("Pick one of the free times.");
-      slot = at.toISOString();
-      Object.assign(detail, {
-        Time: slot,
-        Size: oneOf(DEMO_SIZES, b.size, "how many of you there are"),
-        "Wants it for": oneOf(DEMO_USES, b.use, "what you want to do"),
-      });
-    }
-    if (kind !== "reset") {
-      const message = text(b.message, 2000, "a message", kind === "demo");
-      if (message) detail[kind === "report" ? "What they found" : "Message"] = message;
-    }
-    const [row] = await this.db.query(
-      "insert into krikbuzz.requests (kind, name, email, detail, slot) values ($1, $2, $3, $4, $5) on conflict do nothing returning id",
-      [kind, name, email, JSON.stringify(detail), slot],
-    );
-    if (!row) throw new HttpError(409, "Somebody has just taken that time. Pick another one.");
-    return { id: row.id };
+    const name = text(b.name, 80, "your name", kind !== "support");
+    const detail =
+      kind === "reset"
+        ? {}
+        : { [kind === "report" ? "What they found" : "Message"]: text(b.message, 2000, "a message") };
+    await this.db.query("insert into krikbuzz.requests (kind, name, email, detail) values ($1, $2, $3, $4)", [
+      kind,
+      name,
+      email,
+      JSON.stringify(detail),
+    ]);
   }
-  taken = async () =>
-    (await this.db.query("select slot from krikbuzz.requests where kind = 'demo' and not done and slot > now()")).map(
-      (r) => new Date(r.slot).toISOString(),
-    );
 
   async list(user: User, done: boolean): Promise<InboxItem[]> {
     const rows = await this.db.query(
@@ -77,15 +52,10 @@ export class Requests {
     return rows.map((r) => (user.role === "owner" ? r : { ...r, email: mask(r.email) })) as InboxItem[];
   }
   async close(user: User, id: number, done: boolean) {
-    // Reopening a booking can clash with a newer one for the same time, and then it stays closed.
-    const [r] = await this.db
-      .query("update krikbuzz.requests set done = $2 where id = $1 returning kind", [
-        whole(id, 1, Number.MAX_SAFE_INTEGER, "id"),
-        done,
-      ])
-      .catch(() => {
-        throw new HttpError(409, "Someone else has booked that time since.");
-      });
+    const [r] = await this.db.query("update krikbuzz.requests set done = $2 where id = $1 returning kind", [
+      whole(id, 1, Number.MAX_SAFE_INTEGER, "id"),
+      done,
+    ]);
     if (!r) throw new HttpError(404, "There is no such request.");
     await audit(
       this.db,

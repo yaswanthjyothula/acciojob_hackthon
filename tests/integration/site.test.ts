@@ -3,7 +3,6 @@ import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Db } from "../../server/core/db.ts";
 import { isInside, type Answer } from "../../server/site/hooks.ts";
-import { demoSlots, isDemoSlot } from "../../shared/site.ts";
 import { bowl, freshDb, http, startServer } from "../helpers.ts";
 
 /** The public pages' requests, practice matches, API keys, webhooks, the status page and the files other apps read. */
@@ -51,13 +50,6 @@ describe("site", () => {
         body: JSON.stringify(body),
       })
     ).json() as any;
-  /** The next weekday at eleven in the morning in India. */
-  const slot = () => {
-    let t = Math.ceil(Date.now() / 86_400_000) * 86_400_000 + 5.5 * 3_600_000;
-    while (!isDemoSlot(new Date(t))) t += 86_400_000;
-    return new Date(t).toISOString();
-  };
-
   beforeAll(async () => {
     ({ lite, db } = await freshDb(0.3));
     await db.query("update krikbuzz.matches set next_ball_at = now() + interval '1 day'");
@@ -92,49 +84,20 @@ describe("site", () => {
     ).toBe(403);
   });
 
-  it("books a demo once, in office hours, and puts it in the inbox", async () => {
-    const at = slot();
-    const ask = { name: "Ravi", email: "ravi@club.test", size: "2 to 10", use: "Club or college matches", slot: at };
-    expect((await call("POST", "/api/site/demo", ask)).status).toBe(201);
-    expect((await call("GET", "/api/site/demo-times")).body.taken).toEqual([at]);
-    expect((await call("POST", "/api/site/demo", { ...ask, email: "late@club.test" })).status).toBe(409);
-    for (const wrong of [
-      { slot: "2020-01-01T05:30:00Z" },
-      { slot: "soon" },
-      { size: "a million" },
-      { email: "nope" },
-      { name: "" },
-    ])
-      expect((await call("POST", "/api/site/demo", { ...ask, ...wrong })).status, JSON.stringify(wrong)).toBe(400);
-    await call("POST", "/api/site/support", {
-      name: "Asha",
-      email: "asha@club.test",
-      message: "How do I add a scorer?",
-    });
-    const [question, booking] = (await call("GET", "/api/studio/inbox", undefined, owner)).body.items;
+  it("puts what people write in the owner's inbox", async () => {
+    const ask = { name: "Asha", email: "asha@club.test", message: "How do I add a scorer?" };
+    expect((await call("POST", "/api/site/support", ask)).status).toBe(201);
+    for (const wrong of [{ email: "nope" }, { name: "" }, { message: "" }])
+      expect((await call("POST", "/api/site/support", { ...ask, ...wrong })).status, JSON.stringify(wrong)).toBe(400);
+    const [question] = (await call("GET", "/api/studio/inbox", undefined, owner)).body.items;
     expect(question).toMatchObject({
       kind: "support",
+      name: "Asha",
       email: "asha@club.test",
       detail: { Message: "How do I add a scorer?" },
     });
-    expect(booking).toMatchObject({ kind: "demo", name: "Ravi", detail: { Size: "2 to 10" } });
     expect((await call("GET", "/api/studio/inbox", undefined, admin)).body.items[0].email).not.toContain("asha"); // the public test admin sees no addresses
-    expect((await call("POST", `/api/studio/inbox/${booking.id}`, { done: true }, owner)).status).toBe(200);
-    expect((await call("GET", "/api/site/demo-times")).body.taken).toEqual([]);
-  });
-
-  it("keeps demo times to weekdays, ten to half past five in India", () => {
-    const now = Date.parse("2026-12-28T00:00:00Z"); // a Monday
-    for (const [at, ok] of [
-      ["2026-12-28T04:30:00Z", true],
-      ["2026-12-28T12:00:00Z", true],
-      ["2026-12-28T12:30:00Z", false],
-      ["2026-12-28T04:00:00Z", false],
-      ["2026-12-28T04:45:00Z", false],
-      ["2027-01-02T05:00:00Z", false],
-      ["2027-02-01T05:00:00Z", false],
-    ] as const)
-      expect(isDemoSlot(new Date(at), now), at).toBe(ok);
+    expect((await call("POST", `/api/studio/inbox/${question.id}`, { done: true }, owner)).status).toBe(200);
   });
 
   it("lets people choose their emails, and anyone stop them", async () => {

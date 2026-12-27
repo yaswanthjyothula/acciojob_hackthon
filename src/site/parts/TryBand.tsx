@@ -25,8 +25,8 @@ export function TryBand({
               Sign up free
             </Link>
           )}
-          <Link className="btn quiet big" href="/demo">
-            Book a demo
+          <Link className="btn quiet big" href="/match/demo">
+            Watch the demo
           </Link>
         </div>
       </div>

@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useEffect, type ComponentType, type ReactNode } from "react";
 import { refreshSession } from "../lib/api.ts";
-import { onPreload, usePath } from "../lib/nav.tsx";
+import { go, onPreload, usePath } from "../lib/nav.tsx";
 import { AuthDialog } from "../ui/Auth.tsx";
 import { Bones, Toasts } from "../ui/bits.tsx";
 import { SiteLayout } from "../site/layout/SiteLayout.tsx";
@@ -56,7 +56,7 @@ const ROUTES: Route[] = [
   ),
   route(/^\/(signup|login)$/, () => import("../site/pages/SignIn.tsx"), true, one("mode")),
   route(/^\/reset-password$/, () => import("../site/pages/ResetPassword.tsx")),
-  route(/^\/demo$/, () => import("../site/pages/BookDemo.tsx")),
+  route(/^\/demo$/, async () => ({ default: () => <Moved to="/match/demo" /> })),
   route(/^\/unsubscribe$/, () => import("../site/pages/Unsubscribe.tsx")),
 ];
 const LOST = route(/^/, () => import("../site/pages/NotFound.tsx"));
@@ -65,6 +65,12 @@ const find = (path: string) => {
   return { clean, to: ROUTES.find((r) => r.at.test(clean)) ?? LOST };
 };
 onPreload((path) => find(path).to.load());
+
+/** An address that now opens another page. */
+function Moved({ to }: { to: string }) {
+  useEffect(() => void go(to, { replace: true }), []);
+  return null;
+}
 
 /** Keeps one broken page from taking the whole app down with it. */
 class Safe extends Component<{ children: ReactNode }, { broken: boolean }> {

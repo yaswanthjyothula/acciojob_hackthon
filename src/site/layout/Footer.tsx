@@ -29,7 +29,6 @@ const GROUPS: [string, [string, string][]][] = [
     "Company",
     [
       ["/about", "About"],
-      ["/demo", "Book a demo"],
       ["/support", "Support"],
       ["/security", "Security"],
     ],

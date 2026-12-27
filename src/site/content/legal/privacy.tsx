@@ -75,7 +75,7 @@ export const privacy = {
                 "Until you remove them. Practice matches leave the lists after 2 days",
               ],
               ["What was done in Studio, by whom and when", "So a score can be explained later", "90 days"],
-              ["Demo bookings, questions to us and reports, with your email", "To answer you", "180 days"],
+              ["Questions to us and reports, with your email", "To answer you", "180 days"],
               ["Which emails you want", "To respect it", "Until you change it"],
               [
                 "Your network address (IP)",
