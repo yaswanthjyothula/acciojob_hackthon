@@ -350,6 +350,12 @@
   color: var(--pink);
   animation-delay: 1.05s;
 }
+/* From here up the ground is one of two columns, and the word has to fit in it. */
+@media (min-width: 760px) {
+  .shout {
+    font-size: clamp(5rem, 12vw, 11rem);
+  }
+}
 @keyframes shout {
   0% {
     opacity: 0;
