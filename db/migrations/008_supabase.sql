@@ -56,8 +56,10 @@ create trigger delivery_queued after insert on krikbuzz.deliveries
 
 select cron.schedule('krikbuzz-simulator', '* * * * *', 'call krikbuzz.run_simulator(61)');
 select cron.schedule('krikbuzz-deliver', '* * * * *',
-  $$select krikbuzz.call_site('deliver', '{}') where exists (select 1 from krikbuzz.deliveries where state = 'waiting' and next_try <= now())$$);
-select cron.schedule('krikbuzz-check', '*/5 * * * *', $$select krikbuzz.call_site('check', jsonb_build_object('at', krikbuzz.start_check()))$$);
+  $$select krikbuzz.call_site('deliver', '{}')
+    where exists (select 1 from krikbuzz.deliveries where state = 'waiting' and next_try <= now())$$);
+select cron.schedule('krikbuzz-check', '*/5 * * * *',
+  $$select krikbuzz.call_site('check', jsonb_build_object('at', krikbuzz.start_check()))$$);
 select cron.schedule('krikbuzz-prune', '17 * * * *', 'select krikbuzz.prune()');
 select cron.schedule('krikbuzz-prune-site', '37 * * * *', 'select krikbuzz.prune_site()');
 select cron.schedule('krikbuzz-cron-log', '23 3 * * *',

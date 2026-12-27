@@ -66,10 +66,12 @@ begin
       when roll < 0.58 then 'caught' when roll < 0.78 then 'bowled' when roll < 0.90 then 'lbw'
       when roll < 0.95 or bwl.bowl_style = 'pace' then 'run out' else 'stumped' end;
     if kind = 'stumped' then
-      select p.id into fielder from krikbuzz.side(m.id, inn.bowling_team) s join krikbuzz.players p on p.id = s.player_id where p.role = 'wk' limit 1;
+      select p.id into fielder from krikbuzz.side(m.id, inn.bowling_team) s
+      join krikbuzz.players p on p.id = s.player_id where p.role = 'wk' limit 1;
     end if;
     if kind in ('caught', 'run out') or (kind = 'stumped' and fielder is null) then
-      select player_id into fielder from krikbuzz.side(m.id, inn.bowling_team) where player_id <> m.bowler order by random() limit 1;
+      select player_id into fielder from krikbuzz.side(m.id, inn.bowling_team)
+      where player_id <> m.bowler order by random() limit 1;
     end if;
     o := case when kind is null then '{}' else jsonb_build_object('wicket', kind, 'fielder', fielder) end;
   elsif o->>'extra' = 'noball' then

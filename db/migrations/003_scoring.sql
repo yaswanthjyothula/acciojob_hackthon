@@ -97,8 +97,8 @@ begin
     perform krikbuzz.refuse('That bowler isn''t in the fielding side.');
   end if;
   if p = m.last_bowler then perform krikbuzz.refuse('Nobody can bowl two overs in a row.', 'conflict'); end if;
-  if exists (select 1 from krikbuzz.bowling b where (b.match_id, b.fixture, b.innings, b.player_id) = (m.id, m.fixture, m.innings, p)
-    and b.legal_balls >= krikbuzz.bowler_balls(m)) then
+  if exists (select 1 from krikbuzz.bowling b
+    where (b.match_id, b.fixture, b.innings, b.player_id) = (m.id, m.fixture, m.innings, p) and b.legal_balls >= krikbuzz.bowler_balls(m)) then
     perform krikbuzz.refuse('That bowler has bowled every over allowed.', 'conflict');
   end if;
 end $$;
@@ -107,8 +107,8 @@ end $$;
 create function krikbuzz.can_come_in(m krikbuzz.matches, team text, p text) returns boolean
 language sql stable set search_path = '' as $$
   select exists (select 1 from krikbuzz.side(m.id, team) where player_id = p)
-    and not exists (select 1 from krikbuzz.batting b where (b.match_id, b.fixture, b.innings, b.player_id) = (m.id, m.fixture, m.innings, p)
-      and b.out_kind is distinct from 'retired hurt')
+    and not exists (select 1 from krikbuzz.batting b
+      where (b.match_id, b.fixture, b.innings, b.player_id) = (m.id, m.fixture, m.innings, p) and b.out_kind is distinct from 'retired hurt')
 $$;
 
 -- The batter asked for, if they may come in. With nobody asked for, the next in the order, or null when all are out.
@@ -180,7 +180,8 @@ begin
   insert into krikbuzz.summaries (match_id, fixture, innings) values (m_id, m.fixture, m.innings) on conflict do nothing;
   update krikbuzz.innings set done = true, result = txt where (match_id, fixture, innings) = (m_id, m.fixture, m.innings);
   update krikbuzz.matches set phase = next_phase, result = txt, over_open = false where id = m_id;
-  perform krikbuzz.announce(jsonb_build_object('k', 'innings', 'm', m_id, 'fixture', m.fixture, 'innings', m.innings, 'result', txt)::text);
+  perform krikbuzz.announce(jsonb_build_object('k', 'innings', 'm', m_id, 'fixture', m.fixture, 'innings', m.innings,
+    'result', txt)::text);
 end $$;
 
 -- Starts the next over, and closes it to predictions. It stays closed even if its first ball is undone.
@@ -211,7 +212,8 @@ begin
     update krikbuzz.bowling w set maidens = w.maidens + 1
     where (w.match_id, w.fixture, w.innings, w.player_id) = (m.id, m.fixture, m.innings, m.bowler);
   end if;
-  update krikbuzz.predictions p set status = 'scored', actual_runs = m.over_runs, points = krikbuzz.points_for(p.bucket, m.over_runs)
+  update krikbuzz.predictions p set
+    status = 'scored', actual_runs = m.over_runs, points = krikbuzz.points_for(p.bucket, m.over_runs)
   where (p.match_id, p.fixture, p.innings, p.over_no) = (m.id, m.fixture, m.innings, m.over_no) and p.status = 'open';
   perform krikbuzz.announce(jsonb_build_object('k', 'over', 'm', m.id, 'fixture', m.fixture, 'innings', m.innings,
     'over', m.over_no, 'runs', m.over_runs, 'bucket', krikbuzz.bucket_of(m.over_runs))::text);

@@ -124,7 +124,8 @@ begin
   update krikbuzz.predictions set status = 'void' where match_id = m_id and status = 'open';
   update krikbuzz.matches set phase = 'finished', over_open = false, result = txt,
     resume = jsonb_build_object('phase', m.phase, 'over_open', m.over_open) where id = m_id;
-  perform krikbuzz.announce(jsonb_build_object('k', 'innings', 'm', m_id, 'fixture', m.fixture, 'innings', m.innings, 'result', txt)::text);
+  perform krikbuzz.announce(jsonb_build_object('k', 'innings', 'm', m_id, 'fixture', m.fixture, 'innings', m.innings,
+    'result', txt)::text);
 end $$;
 
 -- Takes back an innings ended by hand, or an abandoned match. A ball that ended one is undone instead.
@@ -142,7 +143,8 @@ begin
   end if;
   update krikbuzz.predictions set status = 'open' where match_id = m_id and status = 'void'
     and (fixture > m.fixture or (fixture = m.fixture and innings >= m.innings));
-  update krikbuzz.matches set phase = m.resume->>'phase', over_open = (m.resume->>'over_open')::boolean, result = null, resume = null
+  update krikbuzz.matches set
+    phase = m.resume->>'phase', over_open = (m.resume->>'over_open')::boolean, result = null, resume = null
   where id = m_id;
 end $$;
 
@@ -296,7 +298,8 @@ begin
     else perform krikbuzz.refuse('That isn''t something the desk can do.');
   end case;
   if note is not null then
-    insert into krikbuzz.audit (user_id, user_name, action, match_id, detail) values (by_user, coalesce(who, 'System'), kind, m_id, note);
+    insert into krikbuzz.audit (user_id, user_name, action, match_id, detail)
+    values (by_user, coalesce(who, 'System'), kind, m_id, note);
   end if;
   if kind not in ('ball', 'undo') then perform krikbuzz.changed(m_id); end if;
   return true;
@@ -307,7 +310,8 @@ end $$;
 create function krikbuzz.desk_json(m_id text, recent int default 12) returns jsonb
 language sql stable set search_path = '' as $$
   select jsonb_build_object(
-    'id', m.id, 'title', m.title, 'venue', m.venue, 'mode', m.mode, 'practice', m.practice, 'startsAt', m.starts_at, 'archived', m.archived,
+    'id', m.id, 'title', m.title, 'venue', m.venue, 'mode', m.mode, 'practice', m.practice,
+    'startsAt', m.starts_at, 'archived', m.archived,
     'overs', m.overs, 'bowlerLimit', krikbuzz.bowler_balls(m) / 6, 'revised', m.revised_target is not null,
     'phase', m.phase, 'seq', m.last_seq, 'result', m.result, 'canReopen', m.resume is not null,
     'home', coalesce(m.home_team, i.batting_team), 'away', coalesce(m.away_team, i.bowling_team),
@@ -315,22 +319,25 @@ language sql stable set search_path = '' as $$
     'innings', m.innings, 'batting', i.batting_team, 'bowling', i.bowling_team,
     'striker', m.striker, 'nonStriker', m.non_striker, 'bowler', m.bowler, 'lastBowler', m.last_bowler, 'freeHit', m.free_hit,
     'over', jsonb_build_object('no', m.over_no, 'legal', m.over_legal, 'runs', m.over_runs, 'open', m.over_open),
-    'score', jsonb_build_object('runs', coalesce(i.runs, 0), 'wickets', coalesce(i.wickets, 0), 'legalBalls', coalesce(i.legal_balls, 0),
-      'extras', coalesce(i.extras, 0), 'target', i.target))
+    'score', jsonb_build_object('runs', coalesce(i.runs, 0), 'wickets', coalesce(i.wickets, 0),
+      'legalBalls', coalesce(i.legal_balls, 0), 'extras', coalesce(i.extras, 0), 'target', i.target))
   || jsonb_build_object(
     'first', (select jsonb_build_object('team', f.batting_team, 'runs', f.runs, 'wickets', f.wickets, 'legalBalls', f.legal_balls)
       from krikbuzz.innings f where (f.match_id, f.fixture, f.innings) = (m.id, m.fixture, 1) and f.done),
     'teams', (select jsonb_object_agg(t.id, jsonb_build_object('id', t.id, 'name', t.name, 'short', t.short, 'colour', t.colour))
       from krikbuzz.teams t where t.id in (m.home_team, m.away_team, i.batting_team, i.bowling_team)),
-    'squads', (select jsonb_object_agg(t.id, (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'role', p.role, 'style', p.bowl_style,
+    'squads', (select jsonb_object_agg(t.id, (select coalesce(jsonb_agg(jsonb_build_object('id', p.id,
+          'name', p.name, 'role', p.role, 'style', p.bowl_style,
           'captain', coalesce(l.captain, false), 'keeper', coalesce(l.keeper, p.role = 'wk')) order by s.spot), '[]')
         from krikbuzz.side(m.id, t.id) s join krikbuzz.players p on p.id = s.player_id
         left join krikbuzz.lineups l on l.match_id = m.id and l.player_id = p.id))
       from krikbuzz.teams t where t.id in (m.home_team, m.away_team, i.batting_team, i.bowling_team)),
-    'batters', (select coalesce(jsonb_agg(jsonb_build_object('id', b.player_id, 'runs', b.runs, 'balls', b.balls, 'fours', b.fours, 'sixes', b.sixes,
+    'batters', (select coalesce(jsonb_agg(jsonb_build_object('id', b.player_id,
+        'runs', b.runs, 'balls', b.balls, 'fours', b.fours, 'sixes', b.sixes,
         'out', b.out_text, 'outKind', b.out_kind) order by b.position), '[]')
       from krikbuzz.batting b where (b.match_id, b.fixture, b.innings) = (m.id, m.fixture, m.innings)),
-    'bowlers', (select coalesce(jsonb_agg(jsonb_build_object('id', w.player_id, 'legalBalls', w.legal_balls, 'runs', w.runs, 'wickets', w.wickets,
+    'bowlers', (select coalesce(jsonb_agg(jsonb_build_object('id', w.player_id,
+        'legalBalls', w.legal_balls, 'runs', w.runs, 'wickets', w.wickets,
         'wides', w.wides, 'noBalls', w.no_balls, 'maidens', w.maidens) order by w.position), '[]')
       from krikbuzz.bowling w where (w.match_id, w.fixture, w.innings) = (m.id, m.fixture, m.innings)),
     'balls', (select coalesce(jsonb_agg(krikbuzz.ball_json(x) order by x.seq), '[]')

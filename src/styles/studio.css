@@ -451,10 +451,10 @@
   padding: 9px 0 9px 4px;
 }
 .log li + li { border-top: 1px solid var(--line); }
-.log p { line-height: 1.42; font-size: 0.94rem; }
-.log p strong { display: block; font-weight: 600; font-size: 0.88rem; color: var(--ink-2); }
+.log li p { line-height: 1.42; font-size: 0.94rem; }
+.log li p strong { display: block; font-weight: 600; font-size: 0.88rem; color: var(--ink-2); }
 .log .when { padding-top: 5px; color: var(--ink-2); font-size: 0.9rem; }
-.log .icon-btn { width: 40px; height: 36px; }
+.log li .icon-btn { width: 40px; height: 36px; }
 .log .unsent { opacity: 0.72; }
 .log em { color: var(--warn); font-style: normal; font-weight: 600; }
 .log .menu-list { top: auto; }

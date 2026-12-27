@@ -1,5 +1,6 @@
 /* The scoring pad and the score above it. Used at the desk, and on the home page for anyone to try. */
 .score-strip {
+  container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 14px;
@@ -21,6 +22,10 @@
 .score-strip dl { display: flex; gap: 18px; text-align: right; }
 .score-strip dt { font-size: 0.82rem; line-height: 1.2; }
 .score-strip dd { font: 800 1.12rem/1.25 var(--display); white-space: nowrap; }
+/* On a phone, or in one column of a small laptop, the overs go under the score. */
+@container (max-width: 680px) {
+  .total { display: grid; gap: 1px; }
+}
 .this-over {
   display: flex;
   align-items: center;
@@ -130,7 +135,6 @@
 @media (max-width: 640px) {
   .score-strip { padding: 9px 13px; gap: 10px; border-radius: 14px; }
   .score-strip .crest { display: none; }
-  .total { display: grid; gap: 1px; }
   .total b { font-size: 2.3rem; }
   .total small { font-size: 0.88rem; }
   .score-strip dl { gap: 13px; }

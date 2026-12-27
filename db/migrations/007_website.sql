@@ -96,7 +96,8 @@ language sql set search_path = '' as $$
     where b.match_id = u.match_id and b.seq = u.seq and b.bowled_at < now() - interval '3 days';
   delete from krikbuzz.presence where at < now() - interval '1 hour';
   -- Practice matches, and matches made with a public test login, are tidied away after two days.
-  update krikbuzz.matches m set archived = true where m.mode = 'manual' and not m.archived and m.created_at < now() - interval '2 days'
+  update krikbuzz.matches m set archived = true
+    where m.mode = 'manual' and not m.archived and m.created_at < now() - interval '2 days'
     and (m.practice or exists (select 1 from krikbuzz.users u where u.id = m.created_by and u.shared));
   delete from krikbuzz.batting b using krikbuzz.innings i, krikbuzz.matches m
     where m.id = i.match_id and m.mode = 'auto' and (b.match_id, b.fixture, b.innings) = (i.match_id, i.fixture, i.innings)
@@ -113,8 +114,10 @@ language sql set search_path = '' as $$
   delete from krikbuzz.checks where at < now() - interval '90 days';
   delete from krikbuzz.requests where at < now() - interval '180 days';
   -- Anyone can use the public test logins, so what they connect is cleared after two days.
-  delete from krikbuzz.hooks h using krikbuzz.users u where u.id = h.user_id and u.shared and h.created_at < now() - interval '2 days';
-  delete from krikbuzz.api_keys k using krikbuzz.users u where u.id = k.user_id and u.shared and k.created_at < now() - interval '2 days';
+  delete from krikbuzz.hooks h using krikbuzz.users u
+    where u.id = h.user_id and u.shared and h.created_at < now() - interval '2 days';
+  delete from krikbuzz.api_keys k using krikbuzz.users u
+    where u.id = k.user_id and u.shared and k.created_at < now() - interval '2 days';
 $$;
 
 revoke execute on all routines in schema krikbuzz from public;
