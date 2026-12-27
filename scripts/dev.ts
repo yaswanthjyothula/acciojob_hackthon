@@ -7,7 +7,7 @@ import { existsSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import { createServer as createVite } from "vite";
 import { hashPassword } from "../server/core/auth.ts";
-import { getDb, poolUrl, type Db } from "../server/core/db.ts";
+import { openDb, poolUrl, type Db } from "../server/core/db.ts";
 import { createServer } from "../server/index.ts";
 import { openLocalDb } from "../server/core/local-db.ts";
 import { CHANNEL, type Bus } from "../server/realtime/bus.ts";
@@ -21,7 +21,7 @@ const WEB = Number(process.env.PORT) || 5173;
 
 let db: Db, bus: Bus, lite: PGlite | undefined;
 if (poolUrl()) {
-  db = getDb();
+  db = openDb();
   bus = chooseBus(db);
 } else {
   const local = await openLocalDb();
