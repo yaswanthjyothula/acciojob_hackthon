@@ -1,0 +1,42 @@
+# Checks the published site from GitHub's computers, the way a stranger would see it.
+# Runs every morning, so the owner gets an email if the live link ever breaks.
+name: Live site
+on:
+  schedule:
+    - cron: "30 3 * * *" # 9:00 in India
+  workflow_dispatch:
+  push:
+    paths: [.github/workflows/live.yml]
+
+permissions:
+  contents: read
+
+env:
+  SITE: https://krikbuzz-in.vercel.app
+
+jobs:
+  brief:
+    name: Every line of the brief
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run verify -- $SITE
+
+  fans:
+    name: 50 fans for two minutes
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run load -- $SITE 50 120

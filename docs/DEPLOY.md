@@ -75,6 +75,8 @@ npm run verify -- https://your-app.vercel.app        # the brief, line by line
 npm run load -- https://your-app.vercel.app 50 60    # 50 fans for a minute, 10 of whom drop off and come back
 ```
 
+[live.yml](../.github/workflows/live.yml) runs both from GitHub every morning and emails you if the site breaks. Put your own address in its `SITE` line.
+
 Then by hand, in a private window: open the demo, log in as the fan, turn on wicket alerts, install the app, switch the network off and reload.
 
 ## Later
