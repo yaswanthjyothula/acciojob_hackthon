@@ -81,7 +81,7 @@ export function Log({
       })}
       {open && (
         <Sheet title={`Ball ${open.overText}`} onClose={() => setEditing(null)}>
-          <BallDetail ball={open} save={(d) => save(open.seq, d)} first />
+          <BallDetail key={open.seq} ball={open} save={(d) => save(open.seq, d)} first />
         </Sheet>
       )}
       {back && (

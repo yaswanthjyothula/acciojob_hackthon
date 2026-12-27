@@ -136,11 +136,10 @@ function Middle({ desk, press, canScore }: { desk: Desk; press(p: Press): Promis
         <tbody>
           <tr>
             <th>{desk.bowler ? name(desk, desk.bowler) : <span className="muted">Choose who bowls next</span>}</th>
-            {["legalBalls", "maidens", "runs", "wickets"].map((k) => (
-              <td key={k} className={`n ${k === "wickets" ? "strong" : ""}`}>
-                {k === "legalBalls" ? oversText(bowler?.legalBalls ?? 0) : ((bowler as any)?.[k] ?? 0)}
-              </td>
-            ))}
+            <td className="n">{oversText(bowler?.legalBalls ?? 0)}</td>
+            <td className="n">{bowler?.maidens ?? 0}</td>
+            <td className="n">{bowler?.runs ?? 0}</td>
+            <td className="n strong">{bowler?.wickets ?? 0}</td>
             <td className="n">
               {canScore && desk.bowler && !desk.over.open && (
                 <button type="button" className="btn plain small" onClick={() => setBowling(true)}>

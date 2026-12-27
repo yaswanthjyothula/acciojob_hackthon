@@ -143,7 +143,7 @@ export default function Security() {
         <Table
           head={["What", "How often", "Kept", "State"]}
           labels={[2]}
-          rows={BACKUPS.map(([what, often, kept, state]) => [what, often, kept, <Badge state={state} />])}
+          rows={BACKUPS.map(([what, often, kept, state]) => [what, often, kept, <Badge key={what} state={state} />])}
         />
         <p className="hint">
           The daily copy comes with our database's paid plan. Until then, export the matches you can't afford to lose.

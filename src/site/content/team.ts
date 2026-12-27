@@ -2,7 +2,7 @@ import type { IconName } from "../../ui/icons.tsx";
 import { COMPANY } from "./company.ts";
 
 /** The cards on /about. Add your name in place of the handle, and a picture in public/ with `photo: "/you.jpg"`. */
-export interface Member {
+interface Member {
   name: string;
   role: string;
   text: string;

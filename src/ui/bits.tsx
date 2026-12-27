@@ -2,7 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 import { ballMark, ballWords } from "../../shared/cricket.ts";
 import type { Ball, Team } from "../../shared/types.ts";
 import { toasts } from "../lib/hooks.ts";
-import { kitStyle } from "../lib/kit.ts";
+import { inkOn, kitStyle } from "../lib/kit.ts";
 import { Link } from "../lib/nav.tsx";
 import { useStore } from "../lib/store.ts";
 
@@ -34,7 +34,7 @@ export const Crest = ({ team, size = "" }: { team: Pick<Team, "short" | "colour"
     aria-hidden="true"
     style={{
       background: `linear-gradient(105deg, #fff0 49.5%, #1b1a4b1c 50%), ${team.colour}`,
-      color: (kitStyle(team.colour) as any)["--kit-ink"],
+      color: inkOn(team.colour),
     }}
   >
     {team.short}

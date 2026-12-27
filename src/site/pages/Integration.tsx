@@ -2,7 +2,6 @@ import "../../styles/pages.css";
 import { useLive } from "../../lib/live.ts";
 import { useSession } from "../../lib/hooks.ts";
 import { Link } from "../../ui/bits.tsx";
-import { Icon } from "../../ui/icons.tsx";
 import { integration, INTEGRATIONS } from "../content/integrations.ts";
 import { withSite } from "../content/samples.ts";
 import { CodeBlock } from "../parts/CodeBlock.tsx";

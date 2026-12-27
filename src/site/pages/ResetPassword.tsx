@@ -49,7 +49,6 @@ function Choose({ token, again }: { token: string; again(): void }) {
               minLength={6}
               maxLength={200}
               autoComplete="new-password"
-              autoFocus
             />
             <button
               type="button"

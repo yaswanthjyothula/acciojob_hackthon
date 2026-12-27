@@ -7,7 +7,7 @@ import { OverChart, Worm } from "./Charts.tsx";
 import { Wheel } from "./Wheel.tsx";
 
 /** The part of a match a scorecard is drawn from. A finished one brings the same four, without the live feed. */
-export type CardOf = Pick<LiveState, "match" | "innings" | "balls" | "latest">;
+type CardOf = Pick<LiveState, "match" | "innings" | "balls" | "latest">;
 
 const Tag = ({ b }: { b: BatterRow }) => (
   <>

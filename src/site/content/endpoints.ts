@@ -9,7 +9,7 @@ export interface Endpoint {
   notes?: string[];
   run?: { path: string; body?: object };
 }
-export interface EndpointGroup {
+interface EndpointGroup {
   id: string;
   title: string;
   about: string;

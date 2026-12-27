@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api } from "../../lib/api.ts";
+import { api, type ApiError } from "../../lib/api.ts";
 import { canListen, canSpeak, hush, listen, speak } from "../../lib/device.ts";
 import { Icon } from "../../ui/icons.tsx";
 
@@ -45,11 +45,11 @@ export function Ask({ matchId, compact }: { matchId: string; compact?: boolean }
     setTurns((t) => [...t, { id, q }].slice(compact ? -1 : -20));
     const finish = (patch: Partial<Turn>) => setTurns((t) => t.map((x) => (x.id === id ? { ...x, ...patch } : x)));
     try {
-      const r = await api("POST", `/matches/${matchId}/ask`, { question: q });
+      const r = await api<{ answer: string; refused: boolean }>("POST", `/matches/${matchId}/ask`, { question: q });
       finish({ a: r.answer, refused: r.refused });
       if (aloud) speak(r.answer);
-    } catch (err: any) {
-      finish({ error: err.message });
+    } catch (err) {
+      finish({ error: (err as ApiError).message });
     }
   }
   function mic() {

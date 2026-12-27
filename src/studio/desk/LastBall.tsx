@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
 import type { DeskBall } from "../../../shared/desk.ts";
 import { ballWords } from "../../../shared/cricket.ts";
 import { toast } from "../../lib/hooks.ts";
@@ -8,7 +8,7 @@ import type { Detail } from "./store.ts";
 /** Where the striker stands on the map, in metres from the middle of the ground. The bowler runs in from the top. */
 const STRIKER = 10;
 const ROPE = 68;
-export const AREAS: [string, number][] = [
+const AREAS: [string, number][] = [
   ["Straight", 0],
   ["Mid-off", 45],
   ["Covers", 92],
@@ -91,7 +91,7 @@ export function Field({
 
 const LENGTHS = ["yorker", "full", "good length", "short"];
 
-/** Extra detail about a ball that has already gone live. Everything here is optional. */
+/** Extra detail about a ball that has already gone live. Everything here is optional. Its key is the ball's seq. */
 export function BallDetail({
   ball,
   save,
@@ -104,11 +104,6 @@ export function BallDetail({
   const [words, setWords] = useState(ball.commentaryBy === "scorer" ? (ball.aiCommentary ?? "") : "");
   const [speed, setSpeed] = useState(ball.speed ? String(ball.speed) : "");
   const dirty = useRef(false);
-  useEffect(() => {
-    dirty.current = false;
-    setWords(ball.commentaryBy === "scorer" ? (ball.aiCommentary ?? "") : "");
-    setSpeed(ball.speed ? String(ball.speed) : "");
-  }, [ball.seq]);
   const send = async (d: Detail) => {
     const no = await save(d);
     if (no) toast(no, "bad");

@@ -3,7 +3,7 @@ import { oversText, runRate } from "../../../shared/cricket.ts";
 import { plural } from "../../ui/bits.tsx";
 
 /** Whoever bowled the over before last usually carries on, so they come first. */
-export function suggested(d: Desk): string | null {
+function suggested(d: Desk): string | null {
   const before = d.balls.findLast((b) => b.over === d.over.no - 1)?.bowler.id;
   return before && !cannotBowl(d, before) ? before : null;
 }

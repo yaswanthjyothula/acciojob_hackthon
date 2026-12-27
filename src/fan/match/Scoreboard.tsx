@@ -25,7 +25,7 @@ const VIEWS: [View, string][] = [
 const LIFT = -0.17;
 
 /** The 3D ground with the last ball in it, the views of it, and the cheer button. */
-export function Replay({ live, id }: { live: LiveState; id: string }) {
+function Replay({ live, id }: { live: LiveState; id: string }) {
   const ground = useRef<GroundHandle>(null);
   const [view, setView] = useState<View>("broadcast");
   const [flat, setFlat] = useState(false);

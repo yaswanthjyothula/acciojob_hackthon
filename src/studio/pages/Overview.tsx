@@ -44,7 +44,7 @@ export const State = ({ m }: { m: StudioMatch }) => {
     </span>
   );
 };
-export const scoreOf = (m: StudioMatch) => (m.phase === "scheduled" ? null : `${m.runs}/${m.wickets}`);
+const scoreOf = (m: StudioMatch) => (m.phase === "scheduled" ? null : `${m.runs}/${m.wickets}`);
 
 /** One match as a row: who, where it stands, and the one thing to do next. */
 export function MatchRow({ m, actions, foot }: { m: StudioMatch; actions?: React.ReactNode; foot?: React.ReactNode }) {

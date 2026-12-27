@@ -5,7 +5,7 @@ import { api, setSession, type Session } from "../../lib/api.ts";
 import { formValues, toast, useLoad, useSend, useSession } from "../../lib/hooks.ts";
 import { go } from "../../lib/nav.tsx";
 import { signIn } from "../../ui/Auth.tsx";
-import { agoText, Bones, Link, plural } from "../../ui/bits.tsx";
+import { agoText, Bones, Link } from "../../ui/bits.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import { TwoStep } from "./TwoStep.tsx";
 

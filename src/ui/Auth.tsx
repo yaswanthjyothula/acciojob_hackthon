@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { api, ApiError, setSession, type Session } from "../lib/api.ts";
 import { toast, useLoad, useSession } from "../lib/hooks.ts";
 import { go, Link, usePath } from "../lib/nav.tsx";
@@ -177,7 +177,8 @@ export function AuthDialog() {
     dialog.set(null);
   };
   const path = usePath();
-  useEffect(() => finish(false), [path]); // a link in the dialog was followed
+  const dismiss = useEffectEvent(() => finish(false));
+  useEffect(() => dismiss(), [path]); // a link in the dialog was followed
   return (
     <Sheet open={!!ask} title={mode === "signup" ? "Create your account" : "Log in"} onClose={() => finish(false)}>
       <p className="muted">{ask?.reason}</p>

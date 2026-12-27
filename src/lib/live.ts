@@ -10,7 +10,6 @@ import type {
   ServerEvent,
   Snapshot,
   SquadPlayer,
-  Summary,
 } from "../../shared/types.ts";
 import { api, ApiError } from "./api.ts";
 import { moveBoard } from "./board.ts";
@@ -406,17 +405,14 @@ export class LiveMatch {
     this.refreshing = true;
     try {
       const snap = await api<Snapshot>("GET", `/matches/${this.id}`);
-      let cards = snap.innings;
-      let last = snap.match;
       const { balls } = this.state;
-      for (const b of balls)
-        if (b.seq > snap.match.seq) {
-          cards = applyBall(cards, b, balls) ?? cards;
-          last = { ...last, seq: b.seq, score: b.score, nextOver: nextOver(last, b) };
-        }
-      this.cardSeq = last.seq;
+      const newer = balls.filter((b) => b.seq > snap.match.seq);
+      const innings = newer.reduce((cards, b) => applyBall(cards, b, balls) ?? cards, snap.innings);
+      const b = newer.at(-1);
+      const match = b ? { ...snap.match, seq: b.seq, score: b.score, nextOver: nextOver(snap.match, b) } : snap.match;
+      this.cardSeq = match.seq;
       // A snapshot can be newer than the socket. Only the socket moves state.seq on, or a ball would be skipped.
-      this.set({ match: last, innings: cards, squads: snap.squads });
+      this.set({ match, innings, squads: snap.squads });
       this.save();
     } catch (err) {
       if (err instanceof ApiError && err.status === 404) this.gone();

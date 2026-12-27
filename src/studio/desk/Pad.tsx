@@ -4,7 +4,7 @@ import { Icon } from "../../ui/icons.tsx";
 import type { Press } from "./store.ts";
 
 export type Extra = NonNullable<Outcome["extra"]>;
-export const EXTRAS: [Extra, string, string][] = [
+const EXTRAS: [Extra, string, string][] = [
   ["wide", "Wide", "D"],
   ["noball", "No-ball", "N"],
   ["bye", "Bye", "B"],
@@ -54,8 +54,12 @@ export function Pad({
     onBall({ kind: "ball", ball: outcome(n, extra, offBat) });
     setExtra(null);
   };
-  const arm = (e: Extra) =>
-    extra === e ? score(e === "bye" || e === "legbye" ? 1 : 0) : (setExtra(e), setOffBat(true));
+  /** The first press on an extra waits for the runs. A second press means "just the one". */
+  const arm = (e: Extra) => {
+    if (extra === e) return score(e === "bye" || e === "legbye" ? 1 : 0);
+    setExtra(e);
+    setOffBat(true);
+  };
 
   useEffect(() => {
     if (paused) return;
@@ -71,7 +75,7 @@ export function Pad({
         return;
       const k = e.key.toLowerCase();
       const run = "0123456".indexOf(k);
-      const hit = EXTRAS.find(([, , key]) => key.toLowerCase() === k);
+      const hit = EXTRAS.find(([, , letter]) => letter.toLowerCase() === k);
       if (run >= 0) score(run);
       else if (hit) arm(hit[0]);
       else if (k === "w") onWicket(extra);

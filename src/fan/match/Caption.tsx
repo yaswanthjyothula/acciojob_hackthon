@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import { canSpeak, commentate, hush } from "../../lib/device.ts";
 import type { LiveState } from "../../lib/live.ts";
 import { Icon } from "../../ui/icons.tsx";
@@ -13,9 +13,10 @@ export function Caption({ live, beside }: { live: LiveState; beside: boolean }) 
   const recent = live.balls.slice(-10);
   // The newest ball has had no time to get its AI line yet, so this is usually the one or two before it.
   const b = recent.findLast((x) => x.commentarySource !== "auto") ?? recent.at(-1);
-  useEffect(() => {
+  const speak = useEffectEvent(() => {
     if (aloud && b) commentate(b.commentary, b.isWicket || b.runsBat === 6);
-  }, [aloud, b?.seq]);
+  });
+  useEffect(() => speak(), [aloud, b?.seq]);
   useEffect(() => hush, []);
   if (!b) return null;
   return (

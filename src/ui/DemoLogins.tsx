@@ -7,7 +7,7 @@ import { toast, useSession } from "../lib/hooks.ts";
 import { go } from "../lib/nav.tsx";
 import { Crest } from "./bits.tsx";
 
-export type Side = keyof typeof TEST_LOGINS;
+type Side = keyof typeof TEST_LOGINS;
 const SIDES = {
   fan: {
     name: "Fan",

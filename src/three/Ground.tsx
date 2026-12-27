@@ -1,8 +1,8 @@
-import { useEffect, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
+import { useEffect, useEffectEvent, useImperativeHandle, useRef, useState, type ReactNode, type Ref } from "react";
 import "../styles/ground.css";
 import { chase, oversWords } from "../../shared/cricket.ts";
 import type { Ball, MatchInfo } from "../../shared/types.ts";
-import { kitStyle } from "../lib/kit.ts";
+import { inkOn } from "../lib/kit.ts";
 import type { Board, Stadium, View } from "./stadium.ts";
 
 export type GroundHandle = { get(): Stadium | null };
@@ -20,7 +20,7 @@ interface Props {
 }
 
 /** What the big screen in the ground says. */
-export function boardOf(m: MatchInfo): Board {
+function boardOf(m: MatchInfo): Board {
   const c = chase(m.score, m.overs);
   const need = c && !m.result && m.status !== "finished";
   return {
@@ -28,7 +28,7 @@ export function boardOf(m: MatchInfo): Board {
     score: `${m.score.runs}/${m.score.wickets}`,
     line: m.result ?? (need ? `Need ${c.need} off ${c.ballsLeft}` : oversWords(m.score.legalBalls)),
     colour: m.batting.colour,
-    ink: (kitStyle(m.batting.colour) as any)["--kit-ink"],
+    ink: inkOn(m.batting.colour),
   };
 }
 
@@ -39,27 +39,32 @@ export function Ground({ view, match, latest, shots, label, ref, onReady, onFlat
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
   useImperativeHandle(ref, () => ({ get: () => stadium.current }), []);
 
+  const ready = useEffectEvent((s: Stadium) => {
+    setState("ready");
+    onReady?.(s);
+  });
+  const fail = useEffectEvent(() => {
+    setState("failed");
+    onFlat?.();
+  });
   useEffect(() => {
     let gone = false;
     import("./stadium.ts")
       .then(({ Stadium }) => {
         if (gone || !canvas.current) return;
         const s = (stadium.current = new Stadium(canvas.current, view));
-        if (import.meta.env.DEV) (window as any)[view === "bat" ? "nets" : "stadium"] = s;
-        setState("ready");
-        onReady?.(s);
+        if (import.meta.env.DEV) Object.assign(window, { [view === "bat" ? "nets" : "stadium"]: s });
+        ready(s);
       })
       .catch(() => {
-        if (gone) return;
-        setState("failed");
-        onFlat?.();
+        if (!gone) fail();
       });
     return () => {
       gone = true;
       stadium.current?.dispose();
       stadium.current = null;
     };
-  }, []);
+  }, [view]);
 
   const batting = match?.batting.colour;
   const bowling = match?.bowling.colour;
@@ -73,9 +78,10 @@ export function Ground({ view, match, latest, shots, label, ref, onReady, onFlat
   useEffect(() => {
     if (shots) stadium.current?.setShots(shots);
   }, [shots, state]);
-  useEffect(() => {
+  const bowl = useEffectEvent(() => {
     if (latest) stadium.current?.bowl(latest);
-  }, [seq, state]);
+  });
+  useEffect(() => bowl(), [seq, state]);
 
   return (
     <div className="ground" data-state={state}>

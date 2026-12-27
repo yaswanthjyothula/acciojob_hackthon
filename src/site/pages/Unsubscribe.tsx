@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useEffectEvent, useState, type FormEvent } from "react";
 import "../../styles/utility.css";
 import type { EmailChoices } from "../../../shared/site.ts";
 import { api } from "../../lib/api.ts";
@@ -21,14 +21,12 @@ export default function Unsubscribe() {
   const [mine, setMine] = useState<Mine | null>(null);
   const [stopped, setStopped] = useState("");
   const { busy, error, send } = useSend();
-  const read = async () =>
-    setMine(
-      await api<Mine>("GET", "/site/email-choices", undefined, token ? { headers: { "x-email-token": token } } : {}),
-    );
-  useEffect(() => {
+  const read = useEffectEvent(() => {
     setMine(null);
-    if (known) void send(read);
-  }, [session?.user.id, token]);
+    const signed = token ? { headers: { "x-email-token": token } } : {};
+    if (known) void send(async () => setMine(await api<Mine>("GET", "/site/email-choices", undefined, signed)));
+  });
+  useEffect(() => read(), [session?.user.id, token]);
 
   const save = (to: EmailChoices) => api<Mine>("PUT", "/site/email-choices", { ...to, token });
   async function submit(e: FormEvent<HTMLFormElement>) {

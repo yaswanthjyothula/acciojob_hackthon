@@ -89,7 +89,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 const clamp = (t: number) => Math.min(1, Math.max(0, t));
 const part = (t: number, from: number, to: number) => clamp((t - from) / (to - from));
 
-function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
+function drawing(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void) {
   const c = document.createElement("canvas");
   c.width = w;
   c.height = h;
@@ -100,7 +100,7 @@ function canvas(w: number, h: number, draw: (g: CanvasRenderingContext2D) => voi
   return t;
 }
 const grass = () =>
-  canvas(1024, 1024, (g) => {
+  drawing(1024, 1024, (g) => {
     const m = 1024 / 156;
     const mid = 512;
     g.fillStyle = "#2fa765";
@@ -134,7 +134,7 @@ const grass = () =>
     }
   });
 const arches = () => {
-  const t = canvas(128, 256, (g) => {
+  const t = drawing(128, 256, (g) => {
     g.fillStyle = "#eef0ff";
     g.fillRect(0, 0, 128, 256);
     g.fillStyle = "#cfd3f3";
@@ -157,7 +157,7 @@ const arches = () => {
   return t;
 };
 const shade = () =>
-  canvas(256, 256, (g) => {
+  drawing(256, 256, (g) => {
     const r = g.createRadialGradient(128, 128, 70, 128, 128, 128);
     r.addColorStop(0, "rgba(255,255,255,.62)");
     r.addColorStop(0.45, "rgba(255,255,255,.2)");
@@ -198,7 +198,6 @@ export class Stadium {
   private trail: THREE.InstancedMesh;
   private trailAt: THREE.Vector3[] = [];
   private ring: THREE.Mesh;
-  private rope: THREE.Mesh;
   private confetti: THREE.InstancedMesh;
   private bits: { p: THREE.Vector3; v: THREE.Vector3; r: number }[] = [];
   private seats!: THREE.InstancedMesh;
@@ -206,7 +205,7 @@ export class Stadium {
   private seed: number[] = [];
   private lamps = new THREE.MeshBasicMaterial({ color: 0xffffff });
   private screen = new THREE.Group();
-  private screenMap = canvas(1024, 448, () => {});
+  private screenMap = drawing(1024, 448, () => {});
   private board?: Board;
   private wheel?: THREE.Mesh;
   private wheelMat = new THREE.MeshBasicMaterial({
@@ -266,7 +265,7 @@ export class Stadium {
     };
     flat(new THREE.PlaneGeometry(430, 430), this.soft, -1.2);
     flat(new THREE.CircleGeometry(78, 96), new THREE.MeshLambertMaterial({ map: grass() }), 0);
-    this.rope = flat(new THREE.TorusGeometry(ROPE, 0.55, 6, 128), new THREE.MeshBasicMaterial({ color: CHALK }), 0.4);
+    flat(new THREE.TorusGeometry(ROPE, 0.55, 6, 128), new THREE.MeshBasicMaterial({ color: CHALK }), 0.4);
     this.stands();
     this.people();
     this.wickets();
@@ -1054,9 +1053,9 @@ export class Stadium {
     this.scene.traverse((o) => {
       const m = o as THREE.Mesh;
       m.geometry?.dispose();
-      for (const x of [m.material].flat() as any[]) {
-        x?.map?.dispose?.();
-        x?.dispose?.();
+      for (const x of [m.material ?? []].flat()) {
+        if ("map" in x && x.map instanceof THREE.Texture) x.map.dispose();
+        x.dispose();
       }
     });
     this.renderer.dispose();

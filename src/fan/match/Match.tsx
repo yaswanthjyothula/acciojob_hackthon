@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import "../../styles/fan.css";
 import "../../styles/match.css";
 import type { Ball } from "../../../shared/types.ts";
@@ -29,13 +29,13 @@ type Tab = (typeof TABS)[number][0];
 /** Speaks the moments that matter. Reading out every ball, every few seconds, would drown a screen reader. */
 function Announcer({ latest }: { latest: Ball | null }) {
   const [text, setText] = useState("");
-  useEffect(() => {
+  const announce = useEffectEvent(() => {
     if (!latest) return;
-    if (latest.isWicket || latest.runsBat >= 4)
-      setText(`${latest.commentary} ${latest.batting} ${latest.score.runs} for ${latest.score.wickets}.`);
-    else if (latest.overDone)
-      setText(`End of over ${latest.over}. ${latest.batting} ${latest.score.runs} for ${latest.score.wickets}.`);
-  }, [latest?.seq]);
+    const score = `${latest.batting} ${latest.score.runs} for ${latest.score.wickets}.`;
+    if (latest.isWicket || latest.runsBat >= 4) setText(`${latest.commentary} ${score}`);
+    else if (latest.overDone) setText(`End of over ${latest.over}. ${score}`);
+  });
+  useEffect(() => announce(), [latest?.seq]);
   return (
     <p className="sr" role="status">
       {text}

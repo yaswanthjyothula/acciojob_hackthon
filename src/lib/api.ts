@@ -1,18 +1,18 @@
 import type { User } from "../../shared/types.ts";
 
-export class ApiError extends Error {
+export class ApiError<Answer = unknown> extends Error {
   /** `data` is the whole answer: a refused press at the scoring desk still brings the desk back. */
   constructor(
     public status: number,
     message: string,
-    public data: any = {},
+    public data: { error?: string; code?: string; retryAfterMs?: number } & Partial<Answer> = {} as Partial<Answer>,
   ) {
     super(message);
   }
-  get code(): string | undefined {
+  get code() {
     return this.data.code;
   }
-  get retryAfterMs(): number | undefined {
+  get retryAfterMs() {
     return this.data.retryAfterMs;
   }
 }
@@ -26,9 +26,9 @@ const read = (): Session | null => {
   try {
     return JSON.parse(localStorage.getItem(KEY) ?? "null");
   } catch {
-    return null;
+    return null; // private mode, or a damaged entry
   }
-}; // private mode, or a damaged entry
+};
 let session = read();
 
 const watchers = new Set<() => void>();
@@ -75,7 +75,8 @@ interface Extra {
   token?: string;
   headers?: Record<string, string>;
 }
-export async function api<T = any>(
+/** Calls our own API. Every failure, even no network at all, ends up as an ApiError with words for the person. */
+export async function api<T = unknown>(
   method: string,
   path: string,
   body?: unknown,
@@ -95,7 +96,7 @@ export async function api<T = any>(
   } catch {
     throw new ApiError(0, "You seem to be offline. Check your connection and try again.");
   }
-  const data: any = await res.json().catch(() => ({}));
+  const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     if (res.status === 401 && token && session?.token === token && !path.startsWith("/auth/")) setSession(null);
     throw new ApiError(res.status, data.error ?? "The server didn't answer properly. Try again.", data);
@@ -104,7 +105,7 @@ export async function api<T = any>(
 }
 
 /** Puts a file in the person's downloads. */
-export function saveFile(name: string, content: Blob) {
+function saveFile(name: string, content: Blob) {
   const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(content), download: name });
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { BUCKETS, type Bucket, type MatchInfo, type Prediction } from "../../../shared/types.ts";
 import { api, ApiError, getSession } from "../../lib/api.ts";
 import { toast, useSession } from "../../lib/hooks.ts";
@@ -20,30 +20,27 @@ export function usePredictions(live: LiveState) {
     const { predictions } = await api<{ predictions: Prediction[] }>("GET", `/matches/${id}/predictions`);
     setMine(predictions);
     return predictions;
-  }, [id, token]);
+  }, [id]);
+  useEffect(() => {
+    load().catch(() => {}); // the next over tries again
+  }, [load, token, live.match?.fixture]);
+
+  /** An over has ended. If this fan had called it, tell them how they did. */
+  const settle = useEffectEvent(async (done: NonNullable<LiveState["overs"]>) => {
+    const thisOver = (p: Prediction) =>
+      p.fixture === done.fixture && p.innings === done.innings && p.over === done.over;
+    if (!mine.some((p) => p.status === "open" && thisOver(p))) return;
+    const p = (await load())?.find(thisOver);
+    if (!p) return;
+    const points = `${p.points} ${p.points === 1 ? "point" : "points"}`;
+    toast(
+      `Over ${p.over} went for ${p.actualRuns}. You picked ${p.bucket} and scored ${points}.`,
+      p.points ? "good" : "info",
+    );
+  });
   const { overs } = live;
   useEffect(() => {
-    load().catch(() => {});
-  }, [load, live.match?.fixture]);
-  useEffect(() => {
-    if (
-      !overs ||
-      !mine.some(
-        (p) =>
-          p.status === "open" && p.fixture === overs.fixture && p.innings === overs.innings && p.over === overs.over,
-      )
-    )
-      return;
-    load()
-      .then((now) => {
-        const p = now?.find((x) => x.fixture === overs.fixture && x.innings === overs.innings && x.over === overs.over);
-        if (p)
-          toast(
-            `Over ${p.over} went for ${p.actualRuns}. You picked ${p.bucket} and scored ${p.points} ${p.points === 1 ? "point" : "points"}.`,
-            p.points ? "good" : "info",
-          );
-      })
-      .catch(() => {});
+    if (overs) settle(overs).catch(() => {});
   }, [overs]);
   return { mine, load };
 }

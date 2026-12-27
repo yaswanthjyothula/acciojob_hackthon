@@ -3,10 +3,11 @@ import { createStore } from "./store.ts";
 
 /** Browser features that may or may not exist: installing, notifications and speech. */
 
-export const installPrompt = createStore<any>(null);
+/** Chrome's offer to install the app. Other browsers never send one. */
+export const installPrompt = createStore<{ prompt(): Promise<unknown> } | null>(null);
 addEventListener("beforeinstallprompt", (e) => {
   e.preventDefault();
-  installPrompt.set(e);
+  installPrompt.set(e as Event & { prompt(): Promise<unknown> });
 });
 addEventListener("appinstalled", () => installPrompt.set(null));
 
@@ -46,7 +47,20 @@ export async function turnOffAlerts(matchId: string) {
   await sub.unsubscribe();
 }
 
-const Recognition: any = (window as any).SpeechRecognition ?? (window as any).webkitSpeechRecognition;
+/** The part of the browser's speech recognition that is used here. Safari and Chrome still give it a name of their own. */
+interface Recognizer {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onresult(e: { results: Iterable<{ transcript: string }[]> }): void;
+  onerror(e: { error: string }): void;
+  onend(): void;
+  start(): void;
+  stop(): void;
+}
+type Recognizers = Partial<Record<"SpeechRecognition" | "webkitSpeechRecognition", new () => Recognizer>>;
+const { SpeechRecognition, webkitSpeechRecognition } = window as Recognizers;
+const Recognition = SpeechRecognition ?? webkitSpeechRecognition;
 export const canListen = !!Recognition;
 
 const HEARING: Record<string, string> = {
@@ -57,24 +71,26 @@ const HEARING: Record<string, string> = {
 
 /** Listens for one question. Returns a function that stops listening. */
 export function listen(on: { words(text: string): void; done(text: string): void; error(message: string): void }) {
-  const r = new Recognition();
+  const r = new Recognition!();
   r.lang = "en-IN";
   r.interimResults = true;
   r.maxAlternatives = 1;
   let text = "";
   let failed = false;
-  r.onresult = (e: any) => {
-    text = [...e.results].map((x: any) => x[0].transcript).join("");
+  r.onresult = (e) => {
+    text = [...e.results].map(([best]) => best!.transcript).join("");
     on.words(text);
   };
-  r.onerror = (e: any) => {
+  r.onerror = (e) => {
     failed = true;
     on.error(
       e.error === "aborted" ? "" : (HEARING[e.error] ?? "I couldn't hear that. Try again, or type your question."),
     );
   };
   r.onend = () => {
-    if (!failed) text.trim() ? on.done(text.trim()) : on.error(HEARING["no-speech"]!);
+    if (failed) return;
+    if (text.trim()) on.done(text.trim());
+    else on.error(HEARING["no-speech"]!);
   };
   r.start();
   return () => r.stop();

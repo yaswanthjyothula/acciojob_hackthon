@@ -10,20 +10,9 @@ import { Sheet } from "../../ui/Sheet.tsx";
 import { ROLE } from "../desk/Setup.tsx";
 import { PageHead, Trouble } from "./Overview.tsx";
 
-const COLOURS = [
-  "#ff8a3d",
-  "#4aa8ff",
-  "#ffd23f",
-  "#b98cff",
-  "#3ddc97",
-  "#ff6b6b",
-  "#22c3d6",
-  "#f28ac2",
-  "#9be15d",
-  "#2f5bea",
-  "#8b1e3f",
-  "#0f7a5a",
-];
+const COLOURS = "#ff8a3d #4aa8ff #ffd23f #b98cff #3ddc97 #ff6b6b #22c3d6 #f28ac2 #9be15d #2f5bea #8b1e3f #0f7a5a".split(
+  " ",
+);
 const say = (e: unknown) => toast((e as ApiError).message, "bad");
 
 /** Turns a pasted team sheet into players while you type. */
@@ -63,10 +52,10 @@ function Roster({ text, onText, list }: { text: string; onText(t: string): void;
 }
 
 /** A colour none of these teams wears, so two new sides never start out in the same kit. */
-const freeColour = (taken: string[]) =>
+const freeColour = (taken: string[] = []) =>
   [...COLOURS.slice(4), ...COLOURS].find((c) => !taken.includes(c)) ?? COLOURS[4]!;
 
-function TeamForm({ team, taken = [], onDone }: { team?: StudioTeam; taken?: string[]; onDone(id: string): void }) {
+function TeamForm({ team, taken, onDone }: { team?: StudioTeam; taken?: string[]; onDone(id: string): void }) {
   const [name, setName] = useState(team?.name ?? "");
   const [short, setShort] = useState(team?.short ?? "");
   const [picked, setColour] = useState(team?.colour);

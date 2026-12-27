@@ -49,7 +49,7 @@ export function replay(base: Desk, queue: Action[]): Desk {
   }, base);
 }
 /** Gives presses new ids and places, so they can follow whatever is in the book now. */
-export function rebase(base: Desk, lost: Action[], id: () => string): Action[] {
+function rebase(base: Desk, lost: Action[], id: () => string): Action[] {
   const out: Action[] = [];
   let d = base;
   for (const a of lost) {
@@ -256,10 +256,10 @@ export class DeskStore {
       );
       return null;
     } catch (err) {
-      const x = err as ApiError;
-      if (x.data.desk) this.accept(x.data);
-      this.set({ link: x.status === 0 ? "offline" : "saved" });
-      return x.message;
+      const { status, message, data } = err as ApiError<ScoreReply>;
+      if (data.desk) this.accept({ done: [], ...data, desk: data.desk });
+      this.set({ link: status === 0 ? "offline" : "saved" });
+      return message;
     }
   }
 
@@ -286,18 +286,17 @@ export class DeskStore {
       try {
         this.accept(await api<ScoreReply>("POST", `/studio/matches/${this.id}/score`, { actions: batch }));
       } catch (err) {
-        const x = err as ApiError;
-        if (x.status === 0 || x.status === 429 || x.status >= 500) {
+        const { status, message, code, data } = err as ApiError<ScoreReply>;
+        if (status === 0 || status === 429 || status >= 500) {
           // the balls are fine, the road isn't
           this.set({ link: "offline" });
           this.retry = setTimeout(() => void this.flush(), Math.min(15_000, 1000 * 2 ** this.tries++));
           return;
         }
-        const done: string[] = x.data.done ?? [];
-        const lost = this.queue.filter((a) => !done.includes(a.id));
-        if (x.data.desk) this.base = withHistory(this.base!, x.data.desk);
+        const lost = this.queue.filter((a) => !data.done?.includes(a.id));
+        if (data.desk) this.base = withHistory(this.base!, data.desk);
         this.queue = [];
-        this.set({ link: "saved", refused: { reason: x.message, stale: x.code === "stale", lost } });
+        this.set({ link: "saved", refused: { reason: message, stale: code === "stale", lost } });
         this.save();
         return;
       } finally {

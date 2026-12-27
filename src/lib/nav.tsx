@@ -41,7 +41,7 @@ export async function go(to: string, { replace = false } = {}) {
 }
 
 /** A normal link, except that pages of this site open in place. */
-export function Link({ href, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
+export function Link({ href, onClick, children, ...rest }: AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) {
   const here = usePath();
   const warm = () => void load(href.split(/[?#]/)[0]!).catch(() => {});
   return (
@@ -58,6 +58,8 @@ export function Link({ href, onClick, ...rest }: AnchorHTMLAttributes<HTMLAnchor
         e.preventDefault();
         void go(href);
       }}
-    />
+    >
+      {children}
+    </a>
   );
 }

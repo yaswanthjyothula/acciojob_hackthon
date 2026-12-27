@@ -6,11 +6,14 @@ import { Bones, Toasts } from "../ui/bits.tsx";
 import { SiteLayout } from "../site/layout/SiteLayout.tsx";
 import { pageInfo } from "./pages.ts";
 
-type Load = () => Promise<{ default: ComponentType<any> }>;
+// Each page takes the parts of its own address, and no two take the same ones.
+// oxlint-disable-next-line typescript/no-explicit-any
+type Page = ComponentType<any>;
+type Load = () => Promise<{ default: Page }>;
 interface Route {
   at: RegExp;
   load: Load;
-  View: ComponentType<any>;
+  View: Page;
   /** Whether the page sits between the shared Navbar and Footer. */
   site: boolean;
   props(m: RegExpMatchArray, path: string): object;
@@ -75,7 +78,7 @@ onPreload((path) => find(path).to.load());
 
 /** An address that now opens another page. */
 function Moved({ to }: { to: string }) {
-  useEffect(() => void go(to, { replace: true }), []);
+  useEffect(() => void go(to, { replace: true }), [to]);
   return null;
 }
 

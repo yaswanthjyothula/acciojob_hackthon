@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import "../../styles/utility.css";
 import type { User } from "../../../shared/types.ts";
 import { api, setSession, type Session } from "../../lib/api.ts";
@@ -55,21 +55,21 @@ export default function SignIn({ mode }: { mode: AuthMode }) {
     setStep("leaving");
     void go(next || home(user), { replace: true });
   };
+  const enter = useEffectEvent(async (given: string) => {
+    try {
+      const { user } = await api<{ user: User }>("GET", "/me", undefined, { token: given });
+      setSession({ token: given, user });
+      toast(`Welcome, ${user.name}.`, "good");
+      leave(user);
+    } catch {
+      setStep("form");
+      setFailed("That login didn't go through. Try again, or use your email.");
+    }
+  });
   useEffect(() => {
     if (location.hash) history.replaceState(null, "", location.pathname + location.search); // a login must not stay in the address bar
-    if (!token) return;
-    api<{ user: User }>("GET", "/me", undefined, { token }).then(
-      ({ user }) => {
-        setSession({ token, user });
-        toast(`Welcome, ${user.name}.`, "good");
-        leave(user);
-      },
-      () => {
-        setStep("form");
-        setFailed("That login didn't go through. Try again, or use your email.");
-      },
-    );
-  }, []);
+    if (token) void enter(token);
+  }, [token]);
   const done = ({ user }: Session) => {
     if (mode !== "signup" || next) return leave(user);
     setStep("first");

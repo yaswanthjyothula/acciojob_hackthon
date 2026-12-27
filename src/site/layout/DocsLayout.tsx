@@ -3,7 +3,7 @@ import "../../styles/docs.css";
 import { Icon } from "../../ui/icons.tsx";
 import { OnThisPage } from "./OnThisPage.tsx";
 
-export interface DocSection {
+interface DocSection {
   id: string;
   title: string;
   words: string;
@@ -20,7 +20,10 @@ export function DocsLayout({ groups, intro }: { groups: DocGroup[]; intro: React
   const [search, setSearch] = useState("");
   const all = groups.flatMap((g) => g.sections);
   const term = search.trim().toLowerCase();
-  const parts = useMemo(() => all.flatMap((s) => [{ id: s.id, title: s.title }, ...s.parts]), [groups]);
+  const parts = useMemo(
+    () => groups.flatMap((g) => g.sections.flatMap((s) => [{ id: s.id, title: s.title }, ...s.parts])),
+    [groups],
+  );
   const tree = (
     <>
       {groups.map((g) => {

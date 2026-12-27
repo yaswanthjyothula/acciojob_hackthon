@@ -52,7 +52,7 @@ export function Commentary({ live }: { live: LiveState }) {
     filter === "all" ? null : live.balls.filter((b) => (filter === "out" ? b.isWicket : b.runsBat >= 4)).reverse();
   const byAi = live.balls.some((b) => b.commentarySource === "ai");
   const newest = live.balls.at(-1)?.seq ?? 0;
-  const summary = live.innings.filter((c) => c.done && c.summary).at(-1)?.summary;
+  const summary = live.innings.findLast((c) => c.done && c.summary)?.summary;
   return (
     <>
       {summary && <SummaryBox summary={summary} />}

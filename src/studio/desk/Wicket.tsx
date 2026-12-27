@@ -21,7 +21,7 @@ const LABEL: Record<WicketKind, string> = {
   "hit wicket": "Hit wicket",
 };
 /** Why a batter can't be out this way off this ball, in the scorer's words. */
-export function cannotBeOut(kind: WicketKind, extra: Extra | null, freeHit: boolean): string | null {
+function cannotBeOut(kind: WicketKind, extra: Extra | null, freeHit: boolean): string | null {
   if (kind === "run out") return null;
   if (freeHit) return "Not on a free hit";
   if (extra === "noball") return "Not off a no-ball";

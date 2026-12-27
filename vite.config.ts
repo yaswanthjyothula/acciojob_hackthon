@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import { pages } from "./vite/pages.ts";
 import { serviceWorker } from "./vite/service-worker.ts";
 
@@ -23,4 +23,4 @@ export default defineConfig({
     proxy: { "/api": "http://localhost:8787", "/ws": { target: "ws://localhost:8787", ws: true } },
   },
   test: { testTimeout: 15_000, hookTimeout: 30_000, globalSetup: "tests/setup.ts", maxWorkers: 4 }, // each worker holds a whole Postgres in memory
-} as any);
+});

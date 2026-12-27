@@ -68,7 +68,6 @@
   --display: "Anybody", "Arial Narrow", system-ui, sans-serif;
   --body: "Onest", system-ui, -apple-system, "Segoe UI", sans-serif;
   --round: 14px;
-  --round-s: 9px;
   --gutter: clamp(18px, 4.5vw, 64px);
   --page: 1240px;
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 /** On a phone each row becomes a short block. `labels` says which columns then need their heading in front. */
-export function Table({ head, rows, labels = [] }: { head?: string[]; rows: ReactNode[][]; labels?: number[] }) {
+export function Table({ head, rows, labels }: { head?: string[]; rows: ReactNode[][]; labels?: number[] }) {
   return (
     <div className="scroll-x by-row">
       <table>
@@ -21,7 +21,7 @@ export function Table({ head, rows, labels = [] }: { head?: string[]; rows: Reac
             <tr key={r}>
               {cells.map((c, i) =>
                 i ? (
-                  <td key={i} data-label={labels.includes(i) ? head?.[i] : undefined}>
+                  <td key={i} data-label={labels?.includes(i) ? head?.[i] : undefined}>
                     {c}
                   </td>
                 ) : (

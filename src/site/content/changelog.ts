@@ -1,5 +1,5 @@
 export type ChangeKind = "New" | "Improved" | "Fixed";
-export interface Release {
+interface Release {
   version: string;
   at: string;
   title: string;

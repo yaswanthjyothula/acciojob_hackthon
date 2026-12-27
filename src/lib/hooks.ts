@@ -16,7 +16,7 @@ export function useMedia(query: string) {
 }
 export const useCalm = () => useMedia("(prefers-reduced-motion: reduce)");
 
-export interface Toast {
+interface Toast {
   id: number;
   text: string;
   tone: "info" | "good" | "bad";

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { chase, oversText } from "../../../../shared/cricket.ts";
 import { useMedia, useSession } from "../../../lib/hooks.ts";
 import { liveMatch, type LiveState } from "../../../lib/live.ts";
@@ -12,15 +12,13 @@ const CUT = 8000;
 
 /** Lets a visitor lose their connection on purpose, because "you never miss a ball" is easy to say. */
 function Plug({ live }: { live: LiveState }) {
-  const [cut, setCut] = useState(false);
+  const [pulled, setPulled] = useState(false);
   const off = live.status !== "live";
-  const back = live.caughtUp;
-  useEffect(() => {
-    if (cut && back) setCut(false);
-  }, [back]);
+  const back = live.caughtUp; // pulling the plug clears it, so it is the catch-up of this cut
+  const cut = pulled && !back;
   const pull = () => {
     liveMatch("demo").cut(CUT);
-    setCut(true);
+    setPulled(true);
   };
   return (
     <div className={`plug ${cut && off ? "is-off" : ""}`}>
@@ -145,26 +143,28 @@ export function Stage({ live }: { live: LiveState }) {
   const [flat, setFlat] = useState(false);
   const seen = useRef(0);
   const b = live.latest;
-  const place = () => {
+  const place = useCallback(() => {
     const s = ground.current?.get();
     const box = words.current;
     if (!s || !box) return;
     if (wide) s.beside(box.offsetLeft + box.offsetWidth);
     else s.below(box.offsetTop + box.offsetHeight + 14);
-  };
+  }, [wide]);
   useEffect(() => {
     const watch = new ResizeObserver(place);
     watch.observe(stage.current!);
     return () => watch.disconnect();
-  }, [wide]);
+  }, [place]);
+  const seq = b?.seq;
+  const big = !!b && (b.isWicket || b.runsBat >= 4);
   useEffect(() => {
-    if (!b) return;
+    if (!seq) return;
     const first = !seen.current;
-    seen.current = b.seq;
-    if (first || !(b.isWicket || b.runsBat >= 4)) return;
+    seen.current = seq;
+    if (first || !big) return;
     const t = setTimeout(() => setBeat((n) => n + 1), 1900); // when the ball lands, not when it is bowled
     return () => clearTimeout(t);
-  }, [b?.seq]);
+  }, [seq, big]);
 
   return (
     <section className="stage">
