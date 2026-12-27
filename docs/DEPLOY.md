@@ -96,7 +96,7 @@ Then by hand, in a private window: open the demo, log in as the fan, turn on wic
 |---|---|---|
 | Every `/api` call answers 500 | The database address is missing or wrong | `npx vercel logs`, then `npm run secrets` again and publish |
 | The page opens but no ball comes, ever | The timer has stopped | `select status, return_message from cron.job_run_details order by start_time desc limit 5;` |
-| Balls come, but a second late | The session connection is down, so the site is looking once a second instead | Check `DATABASE_URL_SESSION` |
+| Balls come, but up to a second late | The site can't listen to the database, so it looks for news twice a second instead | Check `DATABASE_URL_SESSION` |
 | No line of commentary has an AI tag | No key, or the day's quota is used up | Studio, Health shows the AI's calls and failures |
 | Wicket alerts don't arrive | The database doesn't know the address, or the call failed | `select value from krikbuzz.config where key = 'site_url';` and then `select status_code, content from net._http_response order by created desc limit 5;` |
 | A new page shows the old version | The offline copy is still in charge | Close every tab of the site and open it again |
