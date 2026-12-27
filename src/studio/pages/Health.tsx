@@ -66,8 +66,24 @@ export default function Health() {
           {ai.providers.length
             ? `Using ${ai.providers.join(", then ")}. `
             : "No AI key is set, so the built-in writer does this work. "}
-          A line is rejected when it holds a number or a name the ball data doesn't.
+          A line is rejected when it holds a number, a name or a place the ball data doesn't, and is written again.
         </p>
+        <dl className="answers">
+          <div>
+            <dt>Commentary</dt>
+            <dd>
+              {ai.written.ai} of the demo's last {ai.written.balls} balls have a line by the AI. It only writes while
+              somebody is watching.
+            </dd>
+          </div>
+          <div>
+            <dt>Today's calls</dt>
+            <dd>
+              {ai.today.toLocaleString("en-IN")} of about {ai.allowed.toLocaleString("en-IN")}. The more are used, the
+              more balls share one call.
+            </dd>
+          </div>
+        </dl>
         {ai.features.length ? (
           <div className="scroll-x" tabIndex={0} role="region" aria-label="AI calls by job">
             <table>
