@@ -138,7 +138,7 @@ function Remove({ user, password }: { user: User; password: boolean }) {
   return (
     <section className="setting">
       <h2>Delete your account</h2>
-      <p className="hint">Your calls, points and messages go with it. This can't be undone.</p>
+      <p className="hint">Your calls, points, messages, teams and matches go with it. This can't be undone.</p>
       <button
         type="button"
         className="btn danger"
@@ -151,8 +151,8 @@ function Remove({ user, password }: { user: User; password: boolean }) {
       <Sheet open={open} title="Delete your account?" onClose={() => setOpen(false)}>
         <form className="stack" onSubmit={submit}>
           <p>
-            This removes your account, your calls and points, and every message you've sent. Matches you scored stay,
-            without your name.
+            This removes your account, your calls and points, every message you've sent, and the teams and matches you
+            made. A match that has started and is on the public Matches page stays, without your name.
           </p>
           <label className="field">
             {password ? "Your password" : "Type your email address to confirm"}

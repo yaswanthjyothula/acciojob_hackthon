@@ -38,8 +38,8 @@ export const maySee = `(${mayScore} or ${trusted} or ($1::text = 'admin' and ${o
  * Which teams somebody may see and pick: the four that are always here and their own. An admin has all of them.
  * What the test logins made is out of the way after two days, like their matches.
  */
-export const mayUse = `(${trusted} or t.created_by is null or (t.created_by = $2
-  and (t.created_at > now() - interval '2 days' or not (select shared from krikbuzz.users where id = $2))))`;
+export const mayUse = `(not t.retired and (${trusted} or t.built_in or (t.created_by = $2
+  and (t.created_at > now() - interval '2 days' or not (select shared from krikbuzz.users where id = $2)))))`;
 
 /** Somebody's name if they have shown it already, by chatting or by calling an over. Otherwise one letter of it. */
 export const publicName = (u: string) =>

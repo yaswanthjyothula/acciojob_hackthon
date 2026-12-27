@@ -105,7 +105,8 @@ export const FAQ: { who: string; items: [string, ReactNode][] }[] = [
         "How do I delete my account?",
         <>
           Go to <Link href="/me">your account</Link> and choose Delete account, at the end of the page. Your messages,
-          calls and points go with it at once.
+          calls, points, teams and matches go with it at once. Only a match on the public Matches page stays, without
+          your name.
         </>,
       ],
       [

@@ -118,7 +118,7 @@ export class Status {
         (select count(*)::int from krikbuzz.chat where not hidden) as messages, (select coalesce(sum(case when mode = 'auto' then fixture else 1 end), 0)::int from krikbuzz.matches where not practice and listing = 'public') as matches`),
       // Teams that really are on here: the four in the demo, and any that has played a listed match.
       this.db.query(
-        `select t.name, t.short, t.colour from krikbuzz.teams t where t.created_by is null or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and m.listing = 'public' and not m.practice and not m.archived and m.last_seq > 0) order by t.created_at limit 12`,
+        `select t.name, t.short, t.colour from krikbuzz.teams t where t.built_in or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and m.listing = 'public' and not m.practice and not m.archived and m.last_seq > 0) order by t.created_at limit 12`,
       ),
     ]);
     return { ...n, teams, ai: providersReady() } as SiteFacts;

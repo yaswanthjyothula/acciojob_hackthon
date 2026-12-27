@@ -47,7 +47,7 @@ export function standings(teams: Team[], matches: Played[], overs: number): Leag
 export async function league(db: Db): Promise<League> {
   const [[demo], teams] = await Promise.all([
     db.query("select fixture, overs from krikbuzz.matches where id = 'demo'"),
-    db.query<{ team: Team }>(`select ${teamSql("t")} as team from krikbuzz.teams t where t.created_by is null`),
+    db.query<{ team: Team }>(`select ${teamSql("t")} as team from krikbuzz.teams t where t.built_in`),
   ]);
   const now = Math.max(1, Math.ceil(demo!.fixture / SEASON));
   const rows = await db.query(

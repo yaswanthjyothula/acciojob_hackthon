@@ -181,7 +181,7 @@ export const ENDPOINTS: EndpointGroup[] = [
         method: "DELETE",
         path: "/api/me",
         who: "Any account",
-        about: "Delete the account, its predictions and its messages. This can't be undone.",
+        about: "Delete the account with its predictions, messages, teams and private matches. This can't be undone.",
         send: `{ "password": "..." }`,
       },
     ],

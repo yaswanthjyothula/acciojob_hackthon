@@ -72,7 +72,12 @@ export const privacy = {
               [
                 "Matches, teams and players you add in Studio",
                 "They are the scorebook",
-                "Until you remove them. Practice matches leave the lists after 2 days",
+                "Until you delete them, or your account. If a match is on the public page, it stays when you leave, without your name",
+              ],
+              [
+                "Practice matches",
+                "To learn the desk on",
+                "They leave the lists after 2 days, and go when you delete them or your account",
               ],
               ["What was done in Studio, by whom and when", "So a score can be explained later", "90 days"],
               ["Questions to us and reports, with your email", "To answer you", "180 days"],

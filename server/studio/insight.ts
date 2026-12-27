@@ -18,8 +18,8 @@ interface Kept {
   at?: string;
   show: Record<string, string>;
 }
-const FOREVER = "Kept for good";
-const DEMO = "Demo: 36 hours. Your matches: kept for good";
+const FOREVER = "Until the match is deleted";
+const DEMO = "Demo: 36 hours. Other matches: until deleted";
 
 /** Only the columns named here can ever be shown. Password hashes, keys and push addresses are not among them. */
 const TABLES: Record<string, Kept> = {
@@ -78,7 +78,7 @@ const TABLES: Record<string, Kept> = {
   batting: {
     label: "Batting cards",
     about: "Each batter's innings, updated in the same transaction as the ball.",
-    keep: "Demo: 7 days. Your matches: kept for good",
+    keep: "Demo: 7 days. Other matches: until deleted",
     show: {
       Match: "match_id",
       Innings: "innings",
@@ -94,7 +94,7 @@ const TABLES: Record<string, Kept> = {
   bowling: {
     label: "Bowling figures",
     about: "Each bowler's figures, updated in the same transaction as the ball.",
-    keep: "Demo: 7 days. Your matches: kept for good",
+    keep: "Demo: 7 days. Other matches: until deleted",
     show: {
       Match: "match_id",
       Innings: "innings",
@@ -110,14 +110,14 @@ const TABLES: Record<string, Kept> = {
   teams: {
     label: "Teams",
     about: "Names and kit colours. The whole site is painted from these.",
-    keep: FOREVER,
+    keep: "Until the team is deleted",
     at: "created_at",
     show: { Id: "id", Name: "name", Short: "short", Colour: "colour", Created: "created_at" },
   },
   players: {
     label: "Players",
     about: "Squads. A player who leaves is retired, so old scorecards keep their name.",
-    keep: FOREVER,
+    keep: "Until the team is deleted",
     show: { Id: "id", Team: "team_id", Name: "name", Role: "role", Bowls: "bowl_style", Active: "active" },
   },
   lineups: {
@@ -143,7 +143,7 @@ const TABLES: Record<string, Kept> = {
   predictions: {
     label: "Predictions",
     about: "One per fan per over. The database itself refuses a second one.",
-    keep: FOREVER,
+    keep: "Until the account or the match is deleted",
     at: "created_at",
     show: {
       Match: "match_id",
@@ -258,7 +258,7 @@ const TABLES: Record<string, Kept> = {
 
 /** The rows of a table that the public test admin may read: matches anybody could find, and what was done with a test login. */
 function openRows(name: string): string {
-  const teams = `(select t.id from krikbuzz.teams t where t.created_by is null or t.created_by in ${TEST_LOGINS}
+  const teams = `(select t.id from krikbuzz.teams t where t.built_in or t.created_by in ${TEST_LOGINS}
     or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and m.id in ${OPEN_MATCHES}))`;
   if (name === "matches") return `id in ${OPEN_MATCHES}`;
   if (name === "teams") return `id in ${teams}`;

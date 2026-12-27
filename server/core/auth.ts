@@ -273,16 +273,12 @@ export class Auth {
     return this.issue(id);
   }
 
-  /** Predictions and messages go with the account. The activity log keeps what was done, without the name. */
+  /** What they made goes with the account: calls, messages, teams, and matches that aren't on the public page. */
   async remove(user: User, body: any) {
     await this.confirm(user, body?.password);
     if (user.role === "owner")
       throw new HttpError(409, "The owner's account can't be deleted. Make someone else the owner first.");
-    await this.db.query("update krikbuzz.audit set user_name = 'Deleted account' where user_id = $1", [user.id]);
-    // These two are kept by email, because people without an account use them as well.
-    await this.db.query("delete from krikbuzz.requests where email = $1", [user.email]);
-    await this.db.query("delete from krikbuzz.email_choices where email = $1", [user.email]);
-    await this.db.query("delete from krikbuzz.users where id = $1", [user.id]);
+    await this.db.query("select krikbuzz.forget($1)", [user.id]);
   }
 
   /** There is no email service, so the owner makes a link and passes it on. It works once, for an hour. */
