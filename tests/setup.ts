@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { mkdir, rename, writeFile } from "node:fs/promises";
+import { mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { openLocalDb } from "../server/core/local-db.ts";
 
 const DIR = "node_modules/.cache";
@@ -17,6 +17,9 @@ export default async function () {
   // Written under another name first, so two runs side by side never read half a file.
   const part = `${TEMPLATE}.${process.pid}`;
   await writeFile(part, Buffer.from(await (await lite.dumpDataDir("none")).arrayBuffer()));
-  await rename(part, TEMPLATE);
+  await rename(part, TEMPLATE).catch(async (err) => {
+    if (!existsSync(TEMPLATE)) throw err;
+    await rm(part); // another run finished first, and Windows won't replace a file that is open
+  });
   await lite.close();
 }
