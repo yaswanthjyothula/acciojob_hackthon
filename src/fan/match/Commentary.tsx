@@ -49,6 +49,8 @@ export function Commentary({ live }: { live: LiveState }) {
   const overs = useMemo(() => byOver(live.balls), [live.balls]);
   const picked =
     filter === "all" ? null : live.balls.filter((b) => (filter === "out" ? b.isWicket : b.runsBat >= 4)).reverse();
+  const byAi = live.balls.some((b) => b.commentarySource === "ai");
+  const newest = live.balls.at(-1)?.seq ?? 0;
   const summary = live.innings.filter((c) => c.done && c.summary).at(-1)?.summary;
   return (
     <>
@@ -83,6 +85,12 @@ export function Commentary({ live }: { live: LiveState }) {
         </div>
       </div>
       {!live.balls.length && <p className="hint">The first ball is on its way.</p>}
+      {byAi && (
+        <p className="hint">
+          An AI writes the commentary from what was recorded about each ball, and every line is checked against it.
+          Until it's ready you see a built-in one.
+        </p>
+      )}
       {picked ? (
         picked.length ? (
           <ol className="feed">
@@ -105,7 +113,7 @@ export function Commentary({ live }: { live: LiveState }) {
             </h3>
             <ol className="feed">
               {o.balls.map((b) => (
-                <BallRow key={b.seq} ball={b} />
+                <BallRow key={b.seq} ball={b} writing={byAi && b.seq > newest - 12} />
               ))}
             </ol>
           </section>

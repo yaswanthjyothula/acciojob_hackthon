@@ -3,7 +3,7 @@ import { oversText } from "../../../shared/cricket.ts";
 import type { MatchInfo } from "../../../shared/types.ts";
 import { api } from "../../lib/api.ts";
 import { installPrompt, turnOffAlerts, turnOnAlerts } from "../../lib/device.ts";
-import { toast, useSession } from "../../lib/hooks.ts";
+import { toast, useMedia, useSession } from "../../lib/hooks.ts";
 import { liveMatch, type LiveState } from "../../lib/live.ts";
 import { share } from "../../lib/share.ts";
 import { useStore } from "../../lib/store.ts";
@@ -14,12 +14,15 @@ import { Crest, Link, OverStrip, plural, timeText, Wordmark } from "../../ui/bit
 import { Icon } from "../../ui/icons.tsx";
 import { Menu } from "../../ui/Menu.tsx";
 import { standsAt } from "../parts/standsAt.ts";
+import { Caption } from "./Caption.tsx";
 
 const VIEWS: [View, string][] = [
   ["broadcast", "Pitch"],
   ["model", "Stands"],
   ["top", "Shots"],
 ];
+
+const LIFT = -0.17;
 
 /** The 3D ground with the last ball in it, the views of it, and the cheer button. */
 export function Replay({ live, id }: { live: LiveState; id: string }) {
@@ -30,11 +33,13 @@ export function Replay({ live, id }: { live: LiveState; id: string }) {
     () => (view === "top" ? live.balls.filter((x) => x.innings === b?.innings) : undefined),
     [view, live.balls, b?.innings],
   );
+  const phone = useMedia("(max-width: 759px)");
   const s = () => ground.current?.get();
   useEffect(() => {
     s()?.setView(view);
-    s()?.setShift(0, view === "model" ? 0.03 : 0, view === "model" ? 1.12 : 1);
-  }, [view]);
+    if (view === "model") s()?.setShift(0, 0.03, 1.12);
+    else s()?.setShift(0, view === "broadcast" && phone ? LIFT : 0); // the pitch stands clear of the caption
+  }, [view, phone]);
   useEffect(() => {
     if (live.cheers) s()?.cheer(live.cheers.n);
   }, [live.cheers]);
@@ -54,6 +59,7 @@ export function Replay({ live, id }: { live: LiveState; id: string }) {
           {shout}
         </p>
       )}
+      <Caption live={live} beside={view !== "broadcast"} />
       <div className="replay-tools">
         <div className="switch" role="group" aria-label="View of the ground">
           {VIEWS.map(([v, name]) => (
@@ -79,6 +85,7 @@ function Tools({ id, m }: { id: string; m: MatchInfo }) {
   const install = useStore(installPrompt);
   const session = useSession();
   useEffect(() => setAlerts(false), [m.fixture]);
+  const send = () => void share(m.title, location.origin + `/match/${id}`);
   async function toggle() {
     try {
       if (alerts) {
@@ -106,15 +113,14 @@ function Tools({ id, m }: { id: string; m: MatchInfo }) {
         <Icon name="bell" />
         <span>{alerts ? "Alerts on" : "Wicket alerts"}</span>
       </button>
-      <button
-        type="button"
-        className="icon-btn"
-        aria-label="Share this match"
-        onClick={() => void share(m.title, location.origin + `/match/${id}`)}
-      >
+      <button type="button" className="icon-btn not-narrow" aria-label="Share this match" onClick={send}>
         <Icon name="share" />
       </button>
       <Menu label="More" className="icon-btn" button={<Icon name="more" />}>
+        <button type="button" className="only-narrow" onClick={send}>
+          <Icon name="share" />
+          Share this match
+        </button>
         <a href={`/api/matches/${id}/scorecard.csv`} download>
           <Icon name="download" />
           Download the scorecard
@@ -156,35 +162,46 @@ function Tools({ id, m }: { id: string; m: MatchInfo }) {
   );
 }
 
-function State({ live }: { live: LiveState }) {
-  const m = live.match!;
-  if (live.status === "offline")
-    return (
-      <p className="sb-state is-off" role="status">
-        <Icon name="warn" />
-        <span>You're offline. This is the score at {live.savedAt ? timeText(live.savedAt) : "your last visit"}.</span>
-      </p>
-    );
-  if (live.status === "reconnecting")
-    return (
-      <p className="sb-state is-off" role="status">
-        <Icon name="pulse" />
-        Reconnecting. You'll get every ball you miss.
-      </p>
-    );
-  if (m.status === "finished")
-    return (
-      <p className="sb-state" role="status">
-        Finished
-      </p>
-    );
+/** Shown across the whole width while the live feed is away. */
+function Trouble({ live }: { live: LiveState }) {
+  if (live.status !== "offline" && live.status !== "reconnecting") return null;
   return (
-    <p className="sb-state" role="status">
-      <span className="live-dot" />
-      <span className="num">Live{live.fans > 1 && `, ${plural(live.fans, "fan")} watching`}</span>
+    <p className="sb-off">
+      <Icon name={live.status === "offline" ? "warn" : "pulse"} />
+      {live.status === "offline" ? (
+        <span>You're offline. This is the score at {live.savedAt ? timeText(live.savedAt) : "your last visit"}.</span>
+      ) : (
+        "Reconnecting. You'll get every ball you miss."
+      )}
     </p>
   );
 }
+function State({ live }: { live: LiveState }) {
+  if (live.status === "offline" || live.status === "reconnecting") return null;
+  if (live.match!.status === "finished") return <p className="sb-state">Finished</p>;
+  return (
+    <p className="sb-state num">
+      <span className="live-dot" />
+      <span>
+        Live
+        {live.fans > 1 && (
+          <>
+            , {plural(live.fans, "fan")}
+            <span className="roomy"> watching</span>
+          </>
+        )}
+      </span>
+    </p>
+  );
+}
+
+/** The whole name where there is room for it, and the way scoreboards shorten it where there isn't: K Vemula. */
+const Player = ({ name }: { name: string }) => (
+  <>
+    <span className="roomy">{name}</span>
+    <span className="tight">{name.replace(/^(\S)\S* (?=\S)/, "$1 ")}</span>
+  </>
+);
 
 /** The top of the match centre: who, how many, what is needed, and the ground. It wears the batting side's colour. */
 export function Scoreboard({ live, id, ground }: { live: LiveState; id: string; ground: boolean }) {
@@ -212,21 +229,28 @@ export function Scoreboard({ live, id, ground }: { live: LiveState; id: string; 
               </p>
             </div>
           </div>
-          <p className="sb-total num">
-            <b aria-label={`${m.score.runs} for ${m.score.wickets}`}>
-              {m.score.runs}
-              <i>/</i>
-              {m.score.wickets}
-            </b>
-            <span>
-              {oversText(m.score.legalBalls)}
-              <small>overs</small>
-            </span>
-            <span>
-              {m.score.runRate.toFixed(2)}
-              <small>an over</small>
-            </span>
-          </p>
+          <div className="sb-top">
+            <p className={`sb-total num ${m.score.runs >= 100 && m.score.wickets === 10 ? "is-long" : ""}`}>
+              <b aria-label={`${m.score.runs} for ${m.score.wickets}`}>
+                {m.score.runs}
+                <i>/</i>
+                {m.score.wickets}
+              </b>
+            </p>
+            <div className="sb-side">
+              <State live={live} />
+              <p className="sb-rate num">
+                <span>
+                  {oversText(m.score.legalBalls)}
+                  <small>overs</small>
+                </span>
+                <span>
+                  {m.score.runRate.toFixed(2)}
+                  <small>an over</small>
+                </span>
+              </p>
+            </div>
+          </div>
           <p className="sb-say">{standsAt(m, live.latest)}</p>
           {m.status !== "finished" && <OverStrip balls={live.balls} />}
           {m.status !== "finished" && b && (
@@ -234,7 +258,7 @@ export function Scoreboard({ live, id, ground }: { live: LiveState; id: string; 
               {crease.map((x) => (
                 <div key={x.id}>
                   <dt>
-                    {x.name}
+                    <Player name={x.name} />
                     {x.id === b.batter.id && <span className="sr"> faced the last ball</span>}
                   </dt>
                   <dd className="num">
@@ -244,7 +268,9 @@ export function Scoreboard({ live, id, ground }: { live: LiveState; id: string; 
               ))}
               {bowler && (
                 <div>
-                  <dt>{bowler.name}</dt>
+                  <dt>
+                    <Player name={bowler.name} />
+                  </dt>
                   <dd className="num">
                     <b>
                       {bowler.wickets} for {bowler.runs}
@@ -255,7 +281,9 @@ export function Scoreboard({ live, id, ground }: { live: LiveState; id: string; 
               )}
             </dl>
           )}
-          <State live={live} />
+          <div role="status">
+            <Trouble live={live} />
+          </div>
         </div>
         {ground && <Replay live={live} id={id} />}
       </div>
