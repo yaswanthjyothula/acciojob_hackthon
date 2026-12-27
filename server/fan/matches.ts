@@ -126,10 +126,10 @@ export class Matches {
     return rows.map((r) => toBall(r.b));
   }
 
-  /** The demo first, then whatever is happening now, next and lately. Practice matches are never listed. */
+  /** The demo first, then whatever is happening now, next and lately. Only what an admin has put on the public list. */
   async list(): Promise<{ matches: MatchInfo[]; results: any[] }> {
     const [rows, results] = await Promise.all([
-      this.db.query(`${INFO} where not m.archived and not m.practice
+      this.db.query(`${INFO} where not m.archived and not m.practice and m.listing = 'public'
         order by m.id <> 'demo', array_position(array['live', 'innings_over', 'scheduled', 'finished'], m.phase),
           case when m.phase = 'finished' then -extract(epoch from coalesce(m.starts_at, m.created_at)) else extract(epoch from coalesce(m.starts_at, m.created_at)) end
         limit 40`),
@@ -266,6 +266,44 @@ export class Matches {
       squads,
       savedAt: new Date().toISOString(),
     };
+  }
+
+  /** One finished match of the demo. The next one starts seconds later, so this is where the last scorecard stays open. */
+  async past(id: string, fixture: number): Promise<Snapshot> {
+    const known = Number.isInteger(fixture) && fixture > 0 && fixture < 2 ** 31;
+    const [end] = known
+      ? await this.db.query(
+          "select result from krikbuzz.innings where match_id = $1 and fixture = $2 and innings = 2 and done",
+          [id, fixture],
+        )
+      : [];
+    if (!end) throw new HttpError(404, "There is no finished match with that number.");
+    const [now, innings, balls] = await Promise.all([
+      this.info(id),
+      this.scorecard(id, fixture),
+      this.db.query(
+        "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and fixture = $2 and kind = 'ball' and not undone order by seq",
+        [id, fixture],
+      ),
+    ]);
+    const [first, second] = innings as [InningsCard, InningsCard];
+    const match: MatchInfo = {
+      ...now,
+      fixture,
+      status: "finished",
+      seq: balls.at(-1)?.b.seq ?? 0,
+      home: first.batting,
+      away: first.bowling,
+      toss: null,
+      innings: 2,
+      batting: second.batting,
+      bowling: second.bowling,
+      score: second.score,
+      first: { team: first.batting, score: first.score },
+      result: end.result,
+      nextOver: null,
+    };
+    return { match, innings, balls: balls.map((r) => toBall(r.b)), squads: {}, savedAt: new Date().toISOString() };
   }
 
   /** Everything "Ask the match" is allowed to know. */

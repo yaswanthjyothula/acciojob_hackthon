@@ -162,7 +162,7 @@ export function OverChart({ balls, overs }: { balls: Ball[]; overs: number }) {
 }
 
 /** Both innings as running totals. The innings being played is the solid line in the kit colour; the one to beat is dashed. */
-export function Worm({ live }: { live: LiveState }) {
+export function Worm({ live }: { live: Pick<LiveState, "match" | "innings" | "balls"> }) {
   const [on, setOn] = useState<number | null>(null);
   const overs = live.match!.overs;
   const lines = live.innings.map((c) => {

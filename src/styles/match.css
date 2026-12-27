@@ -890,6 +890,12 @@
     display: none;
   }
 }
+/* The smallest phones have no room for maidens. They are on the bowler's own sheet. */
+@media (max-width: 359px) {
+  .card-table .not-tiny {
+    display: none;
+  }
+}
 @media (min-width: 420px) {
   .only-narrow {
     display: none !important;

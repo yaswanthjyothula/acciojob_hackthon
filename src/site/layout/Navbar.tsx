@@ -9,6 +9,7 @@ import { Menu } from "../../ui/Menu.tsx";
 import { SOLUTIONS } from "../content/solutions.ts";
 
 const LINKS = [
+  ["/matches", "Matches"],
   ["/features", "Features"],
   ["/integrations", "Integrations"],
   ["/docs", "Docs"],
@@ -60,7 +61,7 @@ export function Navbar() {
       <div className="nav-row">
         <Wordmark />
         <nav className="nav-links" aria-label="Main">
-          {LINKS.slice(0, 1).map(([href, name]) => (
+          {LINKS.slice(0, 2).map(([href, name]) => (
             <Link key={href} href={href}>
               {name}
             </Link>
@@ -78,7 +79,7 @@ export function Navbar() {
           >
             {solutions}
           </Menu>
-          {LINKS.slice(1).map(([href, name]) => (
+          {LINKS.slice(2).map(([href, name]) => (
             <Link key={href} href={href}>
               {name}
             </Link>
@@ -136,11 +137,9 @@ export function Navbar() {
             <Demo size="big" />
             {session ? (
               <>
-                {session.user.studio && (
-                  <Link href="/studio" className="btn primary big">
-                    Open Studio
-                  </Link>
-                )}
+                <Link href="/studio" className="btn primary big">
+                  {session.user.studio ? "Open Studio" : "Score a match"}
+                </Link>
                 <Link href="/me" className="btn quiet big">
                   Your account
                 </Link>

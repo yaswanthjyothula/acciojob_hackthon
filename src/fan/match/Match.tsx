@@ -99,6 +99,7 @@ export default function Match({ id }: { id: string }) {
             <Wordmark />
           </div>
           <div className="sb-main">
+            <h1 className="sr">Live match</h1>
             <p className="sr" role="status">
               Loading the match
             </p>
@@ -115,7 +116,18 @@ export default function Match({ id }: { id: string }) {
 
   const panel: Record<Tab, ReactNode> = {
     live: <Commentary live={live} />,
-    card: <CardPanel live={live} />,
+    card: (
+      <>
+        <CardPanel live={live} />
+        {m.mode === "auto" && m.fixture > 1 && (
+          <p className="hint">
+            <Link className="link" href={`/match/${id}/${m.fixture - 1}`}>
+              See the scorecard of the last match
+            </Link>
+          </p>
+        )}
+      </>
+    ),
     predict: <PredictPanel live={live} mine={mine} reload={load} />,
     chat: (
       <>

@@ -1,61 +1,13 @@
-import type { MatchInfo } from "../../../../shared/types.ts";
-import { oversWords } from "../../../../shared/cricket.ts";
 import { useBoard } from "../../../lib/board.ts";
-import { Crest, inKit, Link, whenText } from "../../../ui/bits.tsx";
+import { Link } from "../../../ui/bits.tsx";
+import { MatchCard, YourMatch } from "../../parts/MatchCard.tsx";
 
-const LABEL = { live: "Live", break: "Innings break", scheduled: "Coming up", finished: "Finished" } as const;
 const ORDER = { live: 0, break: 0, scheduled: 1, finished: 2 } as const;
 
-function Card({ m }: { m: MatchInfo }) {
-  const on = m.status === "live" || m.status === "break";
-  const bat = m.batting.id === m.home.id;
-  const line = (home: boolean) => {
-    const team = home ? m.home : m.away;
-    const s = m.status === "scheduled" ? null : home === bat ? m.score : m.first?.score;
-    return (
-      <p className="mc-side">
-        <Crest team={team} size="small" />
-        <strong>{team.name}</strong>
-        {s && (
-          <span className="num">
-            <b>
-              {s.runs}/{s.wickets}
-            </b>
-            <small>{oversWords(s.legalBalls)}</small>
-          </span>
-        )}
-      </p>
-    );
-  };
-  return (
-    <li>
-      <Link href={`/match/${m.id}`} className={`match-card ${on ? "is-on" : ""}`} style={inKit(m.batting.colour)}>
-        <p className="mc-top">
-          <span className={`badge ${on ? "kit" : ""}`}>
-            {m.status === "live" && <span className="live-dot" />}
-            {LABEL[m.status]}
-          </span>
-          <span>{m.title}</span>
-        </p>
-        {line(true)}
-        {line(false)}
-        <p className="mc-foot">
-          {m.result ??
-            (m.status === "scheduled"
-              ? m.startsAt
-                ? whenText(m.startsAt)
-                : "Start time to be decided"
-              : m.venue || `${m.overs} overs a side`)}
-        </p>
-      </Link>
-    </li>
-  );
-}
-
-/** Every match on the public list: being played first, then to come, then the results. */
+/** The top of the public list: being played first, then to come, then the results. The Matches page has the rest. */
 export function MatchCards() {
   const list = useBoard();
-  const all = list?.toSorted((a, b) => ORDER[a.status] - ORDER[b.status]).slice(0, 6);
+  const top = list && [...list].sort((a, b) => ORDER[a.status] - ORDER[b.status]).slice(0, 5);
   return (
     <section className="band matches" id="matches">
       <div className="split">
@@ -64,21 +16,21 @@ export function MatchCards() {
           The demo match never ends, so there is always one to watch. The rest are scored by people.
         </p>
       </div>
-      {all ? (
+      {top ? (
         <ul className="match-cards">
-          {all.map((m) => (
-            <Card key={m.id} m={m} />
+          {top.map((m) => (
+            <MatchCard key={m.id} m={m} />
           ))}
-          <li>
-            <Link href="/studio" className="match-card add">
-              <strong>Your match here</strong>
-              <span>Set it up in Studio. It takes about five minutes.</span>
-            </Link>
-          </li>
+          <YourMatch />
         </ul>
       ) : (
         <p className="hint">Fetching the matches.</p>
       )}
+      <p className="row all-matches">
+        <Link className="btn quiet big" href="/matches">
+          See every match and the league table
+        </Link>
+      </p>
     </section>
   );
 }

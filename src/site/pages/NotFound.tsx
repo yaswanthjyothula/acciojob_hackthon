@@ -5,6 +5,7 @@ import { Icon } from "../../ui/icons.tsx";
 
 const PLACES = [
   ["/", "home", "Home", "The live match and what this is"],
+  ["/matches", "live", "Matches", "What's on, and the results"],
   ["/docs", "list", "Docs", "The feed, the API and webhooks"],
   ["/support", "ask", "Support", "Tell us what you were looking for"],
 ] as const;

@@ -14,6 +14,11 @@ export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
   r.get("/matches", async (_, res) => void res.json(await matches.list()));
   r.get("/matches/:id", async (req, res) => void res.json(await matches.snapshot(param(req))));
 
+  r.get(
+    "/matches/:id/results/:fixture",
+    async (req, res) => void res.json(await matches.past(param(req), Number(param(req, "fixture")))),
+  );
+
   r.get("/matches/:id/balls", async (req, res) => {
     const since = Number(query(req, "since") ?? 0);
     if (!Number.isInteger(since) || since < 0) throw new HttpError(400, "since must be a whole number, 0 or more.");

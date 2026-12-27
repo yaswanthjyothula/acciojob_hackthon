@@ -6,6 +6,9 @@ import { Sheet } from "../../ui/Sheet.tsx";
 import { OverChart, Worm } from "./Charts.tsx";
 import { Wheel } from "./Wheel.tsx";
 
+/** The part of a match a scorecard is drawn from. A finished one brings the same four, without the live feed. */
+export type CardOf = Pick<LiveState, "match" | "innings" | "balls" | "latest">;
+
 const Tag = ({ b }: { b: BatterRow }) => (
   <>
     {b.captain && <abbr title="captain"> c</abbr>}
@@ -28,6 +31,8 @@ function Player({
   const dots = mine.filter((b) => !b.runs && !b.isWicket).length;
   const scored = mine.some((b) => b.runsBat);
   const marked = mine.filter((b) => b.shot.angle !== null && b.runsBat).length;
+  // The demo's balls are kept for 36 hours. An older scorecard has the totals without them.
+  const dotted: [string, number][] = mine.length ? [["Dot balls", dots]] : [];
   const facts: [string, string | number][] = bat
     ? [
         ["Runs", bat.runs],
@@ -35,7 +40,7 @@ function Player({
         ["Strike rate", bat.strikeRate.toFixed(1)],
         ["Fours", bat.fours],
         ["Sixes", bat.sixes],
-        ["Dot balls", dots],
+        ...dotted,
       ]
     : [
         ["Wickets", bowl!.wickets],
@@ -43,7 +48,7 @@ function Player({
         ["Overs", bowl!.overs],
         ["Economy", bowl!.economy.toFixed(2)],
         ["Maidens", bowl!.maidens],
-        ["Dot balls", dots],
+        ...dotted,
       ];
   return (
     <Sheet title={(bat ?? bowl)!.name} onClose={onClose}>
@@ -70,7 +75,7 @@ function Player({
   );
 }
 
-function Innings({ card, live }: { card: InningsCard; live: LiveState }) {
+function Innings({ card, live }: { card: InningsCard; live: CardOf }) {
   const [who, setWho] = useState<{ bat?: BatterRow; bowl?: BowlerRow } | null>(null);
   const balls = live.balls.filter((b) => b.innings === card.innings);
   const b = live.latest;
@@ -181,7 +186,7 @@ function Innings({ card, live }: { card: InningsCard; live: LiveState }) {
             <tr>
               <th>Bowler</th>
               <th className="n">Overs</th>
-              <th className="n">Maid</th>
+              <th className="n not-tiny">Maid</th>
               <th className="n">Runs</th>
               <th className="n">Wkts</th>
               <th className="n">Econ</th>
@@ -196,7 +201,7 @@ function Innings({ card, live }: { card: InningsCard; live: LiveState }) {
                   </button>
                 </th>
                 <td className="n">{r.overs}</td>
-                <td className="n">{r.maidens}</td>
+                <td className="n not-tiny">{r.maidens}</td>
                 <td className="n">{r.runs}</td>
                 <td className="n strong">{r.wickets}</td>
                 <td className="n">{r.economy.toFixed(2)}</td>
@@ -211,7 +216,7 @@ function Innings({ card, live }: { card: InningsCard; live: LiveState }) {
   );
 }
 
-export function CardPanel({ live }: { live: LiveState }) {
+export function CardPanel({ live }: { live: CardOf }) {
   const [pick, setPick] = useState<number | null>(null);
   const card = live.innings.find((c) => c.innings === pick) ?? live.innings.at(-1);
   useEffect(() => setPick(null), [live.match?.fixture, live.match?.innings]);

@@ -21,6 +21,11 @@ export const PAGES: PageInfo[] = [
     about: "A live cricket match centre fans can play along with, and the scoring desk that runs it.",
   },
   {
+    path: "/matches",
+    title: `Matches | ${NAME}`,
+    about: "Every live match, what's coming up, the latest results with their scorecards, and the league table.",
+  },
+  {
     path: "/features",
     title: `Features | ${NAME}`,
     about: "Follow every ball, call the next over, ask the match anything, and score your own match from a phone.",

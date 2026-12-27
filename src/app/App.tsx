@@ -30,6 +30,13 @@ const one =
 const ROUTES: Route[] = [
   route(/^\/$/, () => import("../site/pages/home/Home.tsx")),
   route(/^\/match\/([\w-]+)$/, () => import("../fan/match/Match.tsx"), false, one("id")),
+  route(
+    /^\/match\/([\w-]+)\/(\d+)$/,
+    () => import("../fan/match/Result.tsx"),
+    true,
+    (m) => ({ id: m[1], fixture: Number(m[2]) }),
+  ),
+  route(/^\/matches$/, () => import("../site/pages/Matches.tsx")),
   route(/^\/overlay\/([\w-]+)$/, () => import("../fan/overlay/Overlay.tsx"), false, one("id")),
   route(/^\/me$/, () => import("../fan/account/Me.tsx")),
   route(
@@ -106,7 +113,7 @@ export function App() {
     <Safe key={to.at.source}>
       <Suspense
         fallback={
-          <main className="message" id="content">
+          <main className="message waiting" id="content">
             <Bones n={6} />
           </main>
         }

@@ -9,6 +9,7 @@ const GROUPS: [string, [string, string][]][] = [
     "Product",
     [
       ["/match/demo", "Live match"],
+      ["/matches", "All matches"],
       ["/features", "Features"],
       ["/integrations", "Integrations"],
       ["/studio", "Studio"],

@@ -3,7 +3,7 @@ import { rememberGatewayToken, type Llm } from "./ai/llm.ts";
 import type { Auth } from "./core/auth.ts";
 import type { Db } from "./core/db.ts";
 import { asRefusal } from "./core/errors.ts";
-import { origin, param, type Limit } from "./core/http.ts";
+import { origin, type Limit } from "./core/http.ts";
 import { accountRoutes } from "./fan/account.ts";
 import type { Matches } from "./fan/matches.ts";
 import type { Push } from "./fan/push.ts";
@@ -61,14 +61,14 @@ export function createApp(deps: Deps) {
   api.use("/studio", studioRoutes(deps));
 
   app.use("/api", api);
-  app.get(
-    "/match/:id",
-    async (req, res) =>
-      void res
-        .type("html")
-        .set("cache-control", "no-store")
-        .send(preview(await deps.matches.info(param(req)), origin(req))),
-  );
+  app.get(["/match/:id", "/match/:id/:fixture"], async (req, res) => {
+    const { id, fixture } = req.params as { id: string; fixture?: string };
+    const match = fixture ? (await deps.matches.past(id, Number(fixture))).match : await deps.matches.info(id);
+    res
+      .type("html")
+      .set("cache-control", "no-store")
+      .send(preview(match, origin(req), req.path));
+  });
   app.use((_, res) => void res.status(404).json({ error: "There is nothing at this address." }));
   app.use(onError);
   return app;

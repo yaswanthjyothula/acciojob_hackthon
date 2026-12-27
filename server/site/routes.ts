@@ -6,6 +6,7 @@ import { bearer, body, clientIp, fromDatabase, origin, param, query } from "../c
 import { calendar, scorecardCsv } from "./feeds.ts";
 import { Hooks } from "./hooks.ts";
 import { Keys, looksLikeKey } from "./keys.ts";
+import { league } from "./league.ts";
 import { Requests } from "./requests.ts";
 import { Status } from "./status.ts";
 
@@ -19,6 +20,7 @@ export function siteRoutes({ db, auth, matches, limit, send }: Deps) {
 
   r.get("/site/facts", async (_, res) => void res.json(await status.facts()));
   r.get("/site/status", async (_, res) => void res.json(await status.read()));
+  r.get("/site/league", async (_, res) => void res.json(await league(db)));
   for (const kind of ["support", "report", "reset"] as const) {
     r.post(`/site/${kind}`, async (req, res) => {
       await limit(

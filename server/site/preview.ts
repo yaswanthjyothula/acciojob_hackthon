@@ -26,9 +26,9 @@ function words(m: MatchInfo): [title: string, about: string] {
  * What WhatsApp, Slack and the others read when somebody shares a match, so the score is in the message itself.
  * Only those readers get this page: vercel.json sends everyone else to the app.
  */
-export function preview(m: MatchInfo, site: string) {
+export function preview(m: MatchInfo, site: string, path: string) {
   const [title, about] = words(m).map(safe) as [string, string];
-  const url = `${site}/match/${encodeURIComponent(m.id)}`;
+  const url = safe(site + path);
   return `<!doctype html><html lang="en-IN"><head><meta charset="utf-8"><title>${title}</title><meta name="description" content="${about}">
 <meta property="og:site_name" content="Krikbuzz Live"><meta property="og:type" content="website"><meta property="og:title" content="${title}"><meta property="og:description" content="${about}">
 <meta property="og:url" content="${url}"><meta property="og:image" content="${site}/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">

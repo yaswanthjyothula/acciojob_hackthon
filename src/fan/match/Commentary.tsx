@@ -3,6 +3,7 @@ import type { Ball } from "../../../shared/types.ts";
 import type { LiveState } from "../../lib/live.ts";
 import { plural } from "../../ui/bits.tsx";
 import { BallRow } from "../parts/Feed.tsx";
+import { SummaryBox } from "./SummaryBox.tsx";
 
 interface Over {
   key: string;
@@ -54,21 +55,7 @@ export function Commentary({ live }: { live: LiveState }) {
   const summary = live.innings.filter((c) => c.done && c.summary).at(-1)?.summary;
   return (
     <>
-      {summary && (
-        <section className="summary" aria-label="Innings summary">
-          <h2>{summary.headline}</h2>
-          <ul>
-            {summary.highlights.map((h) => (
-              <li key={h}>{h}</li>
-            ))}
-          </ul>
-          <p className="hint">
-            {summary.source === "ai"
-              ? "Written by AI from the scorecard, and checked against it."
-              : "Written from the scorecard."}
-          </p>
-        </section>
-      )}
+      {summary && <SummaryBox summary={summary} />}
       <div className="panel-top">
         <h2>Ball by ball</h2>
         <div className="switch" role="group" aria-label="Which balls">
