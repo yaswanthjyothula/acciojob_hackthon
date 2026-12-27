@@ -14,6 +14,8 @@ interface Props {
   label: string;
   ref?: Ref<GroundHandle>;
   onReady?(s: Stadium): void;
+  /** This browser has no WebGL, so there is a picture of the ground instead, and nothing to steer. */
+  onFlat?(): void;
   children?: ReactNode;
 }
 
@@ -30,8 +32,8 @@ export function boardOf(m: MatchInfo): Board {
   };
 }
 
-/** Loads three.js only when a ground is on the page, and leaves a painted one behind if WebGL is missing. */
-export function Ground({ view, match, latest, shots, label, ref, onReady, children }: Props) {
+/** Loads three.js only when a ground is on the page, and shows a picture of the same ground if WebGL is missing. */
+export function Ground({ view, match, latest, shots, label, ref, onReady, onFlat, children }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const stadium = useRef<Stadium | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "failed">("loading");
@@ -48,7 +50,9 @@ export function Ground({ view, match, latest, shots, label, ref, onReady, childr
         onReady?.(s);
       })
       .catch(() => {
-        if (!gone) setState("failed");
+        if (gone) return;
+        setState("failed");
+        onFlat?.();
       });
     return () => {
       gone = true;
@@ -75,12 +79,8 @@ export function Ground({ view, match, latest, shots, label, ref, onReady, childr
 
   return (
     <div className="ground" data-state={state}>
-      <canvas ref={canvas} role="img" aria-label={label} />
-      {state === "failed" && (
-        <div className="ground-flat" role="img" aria-label={label}>
-          <p>This browser can't draw the 3D ground. Everything else works as normal.</p>
-        </div>
-      )}
+      <canvas ref={canvas} role="img" aria-label={label} hidden={state === "failed"} />
+      {state === "failed" && <img className="ground-still" src="/ground.webp" alt="A cricket ground full of fans" />}
       {children}
     </div>
   );

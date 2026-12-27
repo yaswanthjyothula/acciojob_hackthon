@@ -28,6 +28,7 @@ const LIFT = -0.17;
 export function Replay({ live, id }: { live: LiveState; id: string }) {
   const ground = useRef<GroundHandle>(null);
   const [view, setView] = useState<View>("broadcast");
+  const [flat, setFlat] = useState(false);
   const b = live.latest;
   const shots = useMemo(
     () => (view === "top" ? live.balls.filter((x) => x.innings === b?.innings) : undefined),
@@ -53,6 +54,7 @@ export function Replay({ live, id }: { live: LiveState; id: string }) {
         latest={live.status === "offline" ? null : b}
         shots={shots}
         label="3D replay of the last ball. The commentary describes it in words."
+        onFlat={() => setFlat(true)}
       />
       {shout && view !== "top" && (
         <p key={b!.seq} className={`shout ${b!.isWicket ? "is-out" : ""}`} aria-hidden="true">
@@ -61,13 +63,17 @@ export function Replay({ live, id }: { live: LiveState; id: string }) {
       )}
       <Caption live={live} beside={view !== "broadcast"} />
       <div className="replay-tools">
-        <div className="switch" role="group" aria-label="View of the ground">
-          {VIEWS.map(([v, name]) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
-              {name}
-            </button>
-          ))}
-        </div>
+        {flat ? (
+          <span />
+        ) : (
+          <div className="switch" role="group" aria-label="View of the ground">
+            {VIEWS.map(([v, name]) => (
+              <button key={v} type="button" aria-pressed={view === v} onClick={() => setView(v)}>
+                {name}
+              </button>
+            ))}
+          </div>
+        )}
         <button type="button" className="cheer" onClick={() => liveMatch(id).cheer()}>
           <Icon name="star" />
           Cheer

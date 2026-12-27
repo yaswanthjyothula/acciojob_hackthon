@@ -142,6 +142,7 @@ export function Stage({ live }: { live: LiveState }) {
   const stage = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
   const [beat, setBeat] = useState(0);
+  const [flat, setFlat] = useState(false);
   const seen = useRef(0);
   const b = live.latest;
   const place = () => {
@@ -174,6 +175,7 @@ export function Stage({ live }: { live: LiveState }) {
           match={live.match}
           latest={b}
           onReady={place}
+          onFlat={() => setFlat(true)}
           label={
             live.match
               ? `A 3D model of the ground, replaying each ball of ${live.match.batting.name} against ${live.match.bowling.name}`
@@ -192,36 +194,44 @@ export function Stage({ live }: { live: LiveState }) {
           <div className="row">
             {session ? (
               <Link href="/match/demo" className="btn primary big">
-                Watch the live match
+                Watch live
               </Link>
             ) : (
               <Link href="/signup" className="btn primary big">
                 Sign up free
               </Link>
             )}
-            <Link href="/match/demo" className="btn quiet big">
-              Watch the demo
-            </Link>
+            {session ? (
+              <Link href="/studio" className="btn quiet big">
+                Score a match
+              </Link>
+            ) : (
+              <Link href="/match/demo" className="btn quiet big">
+                Watch the demo
+              </Link>
+            )}
           </div>
         </div>
-        <div className="turners">
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Turn the ground left"
-            onClick={() => ground.current?.get()?.turn(0.7)}
-          >
-            <Icon name="back" />
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Turn the ground right"
-            onClick={() => ground.current?.get()?.turn(-0.7)}
-          >
-            <Icon name="next" />
-          </button>
-        </div>
+        {!flat && (
+          <div className="turners">
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Turn the ground left"
+              onClick={() => ground.current?.get()?.turn(0.7)}
+            >
+              <Icon name="back" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label="Turn the ground right"
+              onClick={() => ground.current?.get()?.turn(-0.7)}
+            >
+              <Icon name="next" />
+            </button>
+          </div>
+        )}
       </div>
       <LiveCard live={live} />
     </section>

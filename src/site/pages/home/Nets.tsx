@@ -37,6 +37,7 @@ function swing(late: number, angle: number, power: number, straight: boolean): {
 /** Six balls in the nets. It stays on this device and touches nobody's score. */
 export function Nets({ live }: { live: LiveState }) {
   const calm = useCalm();
+  const [flat, setFlat] = useState(false);
   const ground = useRef<GroundHandle>(null);
   const box = useRef<HTMLDivElement>(null);
   const [balls, setBalls] = useState<Shot[]>([]);
@@ -131,10 +132,11 @@ export function Nets({ live }: { live: LiveState }) {
     play(a + (Math.random() - 0.5) * 30, 0.8);
   };
 
-  if (calm)
+  if (calm || flat)
     return (
       <p className="hint">
-        Your device asks for less motion, so the nets are closed. Everything else on this page works without it.
+        {calm ? "Your device asks for less motion" : "This browser can't draw in 3D"}, so the nets are closed.
+        Everything else on this page works without it.
       </p>
     );
   return (
@@ -153,7 +155,13 @@ export function Nets({ live }: { live: LiveState }) {
         }}
         onKeyDown={key}
       >
-        <Ground ref={ground} view="bat" match={live.match} label="The view from behind the batter" />
+        <Ground
+          ref={ground}
+          view="bat"
+          match={live.match}
+          label="The view from behind the batter"
+          onFlat={() => setFlat(true)}
+        />
         {(state === "idle" || state === "done") && (
           <div className="nets-over">
             <p>
