@@ -43,9 +43,9 @@ krikbuzz-live/
 │
 ├── vite/                      The build: an HTML file for each page, and the offline file list
 │
-├── scripts/                   npm run dev, npm run verify (the brief, line by line) and npm run load (50 fans)
+├── scripts/                   npm run dev, verify (the brief, line by line), load (50 fans) and secrets (for the live site)
 ├── tests/                     unit/ (rules), integration/ (real Postgres, real sockets), contract/ (the required API)
-└── docs/                      This map and the build plan
+└── docs/                      This map, the API, the guide for scorers, going live, and the build plan
 ```
 
 ## Every page
