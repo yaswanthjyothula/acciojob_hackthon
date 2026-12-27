@@ -8,6 +8,8 @@ import { agoText, Bones, Crest, dateText, plural, timeText, whenText } from "../
 import { Icon, type IconName } from "../../ui/icons.tsx";
 import { startPractice } from "../practice.ts";
 
+const greeting = (hour: number) => (hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening");
+
 export const PageHead = ({ title, about, children }: { title: string; about?: string; children?: React.ReactNode }) => (
   <header className="page-head">
     <div>
@@ -133,9 +135,7 @@ export function Overview() {
   ];
   return (
     <>
-      <PageHead
-        title={`${new Date().getHours() < 12 ? "Good morning" : new Date().getHours() < 17 ? "Good afternoon" : "Good evening"}, ${s.user.name.split(" ")[0]}`}
-      >
+      <PageHead title={`${greeting(new Date().getHours())}, ${s.user.name.split(" ")[0]}`}>
         <button
           type="button"
           className="btn quiet"

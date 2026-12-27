@@ -70,11 +70,11 @@ export default function Status() {
   const { data, error, reload } = useLoad<SiteStatus>("/site/status", 60_000);
   const now = useNow(20_000);
   const all = data && summary(data);
+  const down = data?.parts.some((p) => p.now === "down");
+  const light = all?.ok ? "ok" : down ? "down" : all || error ? "warn" : "";
   return (
     <main id="content" className="status-page" tabIndex={-1}>
-      <header
-        className={`status-banner ${!all ? (error ? "warn" : "") : all.ok ? "ok" : data!.parts.some((p) => p.now === "down") ? "down" : "warn"}`}
-      >
+      <header className={`status-banner ${light}`}>
         <div className="band">
           <h1>{all ? all.text : error ? "We can't reach the checks" : "Checking"}</h1>
           <p>

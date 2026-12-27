@@ -104,6 +104,10 @@ function drawing(w: number, h: number, draw: (g: CanvasRenderingContext2D) => vo
   return t;
 }
 
+/** Adds movement to one of three.js's own shaders: the inputs it needs, and lines that run once a point is placed. */
+const moving = (shader: string, inputs: string, ...lines: string[]) =>
+  `${inputs}\n${shader}`.replace("#include <begin_vertex>", ["#include <begin_vertex>", ...lines].join("\n "));
+
 const grass = () =>
   drawing(1024, 1024, (g) => {
     const m = 1024 / 156;
@@ -349,11 +353,13 @@ export class Stadium {
     // One small box for each spectator. The shader makes them jump, highest where the ball came down.
     const jump = (s: { uniforms: object; vertexShader: string }) => {
       Object.assign(s.uniforms, this.crowd);
-      s.vertexShader =
-        `uniform float uTime; uniform float uJump; uniform float uNear; uniform vec2 uAt;\n${s.vertexShader}`.replace(
-          "#include <begin_vertex>",
-          "#include <begin_vertex>\n vec3 seat = instanceMatrix[3].xyz; float near = uNear * smoothstep(90., 0., distance(seat.xz, uAt));\n transformed.y += abs(sin(uTime * 9. + seat.x * 1.7 + seat.z * 2.9)) * (uJump + near * 3.2);",
-        );
+      s.vertexShader = moving(
+        s.vertexShader,
+        "uniform float uTime; uniform float uJump; uniform float uNear; uniform vec2 uAt;",
+        "vec3 seat = instanceMatrix[3].xyz;",
+        "float near = uNear * smoothstep(90., 0., distance(seat.xz, uAt));",
+        "transformed.y += abs(sin(uTime * 9. + seat.x * 1.7 + seat.z * 2.9)) * (uJump + near * 3.2);",
+      );
     };
     const mat = new THREE.MeshLambertMaterial();
     mat.onBeforeCompile = jump;
@@ -379,9 +385,10 @@ export class Stadium {
     const wave = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide });
     wave.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, this.crowd);
-      s.vertexShader = `uniform float uTime;\n${s.vertexShader}`.replace(
-        "#include <begin_vertex>",
-        "#include <begin_vertex>\n transformed.z += sin(uTime * 5. + position.x * .7 + instanceMatrix[3].x) * position.x * .16;",
+      s.vertexShader = moving(
+        s.vertexShader,
+        "uniform float uTime;",
+        "transformed.z += sin(uTime * 5. + position.x * .7 + instanceMatrix[3].x) * position.x * .16;",
       );
     };
     const flag = new THREE.BufferGeometry().setFromPoints(
@@ -594,7 +601,8 @@ export class Stadium {
   setTeams(batting: string, bowling: string) {
     this.batKit.color.set(batting);
     this.bowlKit.color.set(bowling);
-    this.soft.color.set(batting).offsetHSL(0, 0.05, -0.3); // the shadow under the ground is a deeper shade of the same colour
+    // The shadow under the ground is a deeper shade of the same colour.
+    this.soft.color.set(batting).offsetHSL(0, 0.05, -0.3);
     const c = new THREE.Color();
     const wear = [batting, batting, batting, bowling, "#ffffff", "#ffffff", "#8f8be0"];
     this.seed.forEach((s, i) => this.seats.setColorAt(i, c.set(wear[s]!)));
@@ -655,7 +663,7 @@ export class Stadium {
     const { clientWidth: w, clientHeight: h } = this.canvas.parentElement ?? this.canvas;
     return { w, h, whole: Math.min(w, h / VIEWS.model.tall!) }; // how wide the ground is drawn at zoom 1
   }
-  /** Puts the ground beside words that end `from` pixels in: as large as it can be with a sixth of it off the far edge. */
+  /** Puts the ground beside words that end `from` pixels in, as large as fits with a sixth of it off the far edge. */
   beside(from: number) {
     const { w, whole } = this.room();
     const left = from + w * 0.02;
@@ -706,7 +714,7 @@ export class Stadium {
     this.wake();
   }
 
-  /** Where a shot ends, or null when nobody recorded its direction. Fours stop just past the rope and sixes land in the crowd. */
+  /** Where a shot ends, or null if nobody recorded its direction. Fours stop just past the rope, sixes in the crowd. */
   private target(b: Pick<Shot, "runsBat" | "shot">) {
     if (b.shot.angle === null) return null;
     const a = (b.shot.angle * Math.PI) / 180;

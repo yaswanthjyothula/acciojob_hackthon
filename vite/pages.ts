@@ -39,16 +39,30 @@ function head({ path, title, about, hidden }: PageInfo) {
 
 const fill = (html: string, page: PageInfo) => html.replace(HEAD, () => head(page));
 
-const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${["/match/demo", ...PAGES.filter((p) => !p.hidden).map((p) => p.path)].map((path) => `  <url><loc>${site}${path}</loc></url>`).join("\n")}
-</urlset>
-`;
+const text = (...lines: string[]) => `${lines.join("\n")}\n`;
+
+const sitemap = () => {
+  const paths = ["/match/demo", ...PAGES.filter((p) => !p.hidden).map((p) => p.path)];
+  return text(
+    `<?xml version="1.0" encoding="UTF-8"?>`,
+    `<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">`,
+    ...paths.map((path) => `  <url><loc>${site}${path}</loc></url>`),
+    `</urlset>`,
+  );
+};
+
 const robots = () =>
-  `User-agent: *\nDisallow: /api/\nDisallow: /studio\nDisallow: /me\n\nSitemap: ${site}/sitemap.xml\n`;
+  text("User-agent: *", "Disallow: /api/", "Disallow: /studio", "Disallow: /me", "", `Sitemap: ${site}/sitemap.xml`);
+
 /** Where to report a weakness (RFC 9116). It has to be renewed, so every build gives it another 300 days. */
 const security = () =>
-  `Contact: ${site}/security#report\nPolicy: ${site}/security#report\nPreferred-Languages: en\nCanonical: ${site}/.well-known/security.txt\nExpires: ${new Date(Date.now() + 300 * 86_400_000).toISOString()}\n`;
+  text(
+    `Contact: ${site}/security#report`,
+    `Policy: ${site}/security#report`,
+    "Preferred-Languages: en",
+    `Canonical: ${site}/.well-known/security.txt`,
+    `Expires: ${new Date(Date.now() + 300 * 86_400_000).toISOString()}`,
+  );
 
 /**
  * The app is one page that draws them all. This gives every address its own HTML file with its own title

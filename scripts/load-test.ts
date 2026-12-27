@@ -73,13 +73,11 @@ const broken = fans.filter((f) => f.seqs.some((s, i) => i > 0 && s !== f.seqs[i 
 const spread = [...seen.values()].filter((t) => t.length > 1).map((t) => Math.max(...t) - Math.min(...t));
 const heard = fans.map((f) => f.seqs.length);
 console.log(`Balls per fan: ${Math.min(...heard)} to ${Math.max(...heard)}`);
-console.log(
-  `Bowled to received: median ${Math.round(pct(late, 0.5))} ms, 95% ${Math.round(pct(late, 0.95))} ms, worst ${Math.round(Math.max(...late))} ms`,
-);
+const [median, most, worst] = [pct(late, 0.5), pct(late, 0.95), Math.max(...late)].map(Math.round);
+console.log(`Bowled to received: median ${median} ms, 95% ${most} ms, worst ${worst} ms`);
 console.log(`First fan to last fan: worst ${Math.max(0, ...spread)} ms`);
-console.log(
-  `Reconnected fans replayed ${Math.min(...dropped.map((f) => f.replayed))} to ${Math.max(...dropped.map((f) => f.replayed))} missed balls each`,
-);
+const replays = dropped.map((f) => f.replayed);
+console.log(`Reconnected fans replayed ${Math.min(...replays)} to ${Math.max(...replays)} missed balls each`);
 
 const ok = !broken.length && Math.min(...heard) > 0 && pct(late, 0.99) < 1000 && dropped.every((f) => f.replayed > 0);
 console.log(
