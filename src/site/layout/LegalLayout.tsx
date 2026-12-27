@@ -8,6 +8,7 @@ export interface LegalSection {
   title: string;
   body: ReactNode;
 }
+
 const DOCS = [
   ["/privacy", "Privacy"],
   ["/terms", "Terms"],

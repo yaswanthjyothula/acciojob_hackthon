@@ -27,6 +27,7 @@ function Watch({ live }: { live: LiveState }) {
     </>
   );
 }
+
 function Call({ live }: { live: LiveState }) {
   const { mine, load } = usePredictions(live);
   const { data } = useLoad<{ leaderboard: LeaderRow[] }>("/matches/demo/leaderboard", 15_000);

@@ -13,6 +13,7 @@ import { PageHead, Trouble } from "./Overview.tsx";
 const COLOURS = "#ff8a3d #4aa8ff #ffd23f #b98cff #3ddc97 #ff6b6b #22c3d6 #f28ac2 #9be15d #2f5bea #8b1e3f #0f7a5a".split(
   " ",
 );
+
 const say = (e: unknown) => toast((e as ApiError).message, "bad");
 
 /** Turns a pasted team sheet into players while you type. */

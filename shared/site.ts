@@ -39,6 +39,7 @@ export interface Hook {
   sent: number;
   failed: number;
 }
+
 export interface Delivery {
   id: number;
   event: HookEvent | "test";
@@ -65,12 +66,14 @@ export interface StatusPart {
     averageMs: number | null;
   }[];
 }
+
 export interface Incident {
   at: string;
   until: string | null;
   part: string;
   minutes: number;
 }
+
 export interface SiteStatus {
   checkedAt: string;
   since: string | null;
@@ -100,6 +103,7 @@ export interface LeagueSide {
   wickets: number;
   balls: number;
 }
+
 export interface LeagueRow {
   team: Team;
   played: number;
@@ -110,6 +114,7 @@ export interface LeagueRow {
   /** Net run rate: runs an over scored, less runs an over given away. */
   rate: number;
 }
+
 export interface LeagueResult {
   fixture: number;
   /** When the next match began, which is seconds after this one ended. Null until then. */
@@ -120,6 +125,7 @@ export interface LeagueResult {
   first: LeagueSide;
   second: LeagueSide;
 }
+
 /** The demo's matches as a league that starts again every twelve matches. */
 export interface League {
   season: number;

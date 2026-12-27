@@ -57,6 +57,7 @@ const EMPTY: LiveState = {
   savedAt: null,
   changes: 0,
 };
+
 const HIDDEN_LIMIT = 120_000;
 /** After this much silence, ask the server if it is still there. Give up if it doesn't answer. */
 const QUIET = 4000;
@@ -440,6 +441,7 @@ export function liveMatch(id: string) {
   if (!m) open.set(id, (m = new LiveMatch(id)));
   return m;
 }
+
 export function useLive(id: string): LiveState {
   const m = liveMatch(id);
   return useSyncExternalStore(m.subscribe, m.get);

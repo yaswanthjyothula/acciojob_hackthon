@@ -13,11 +13,13 @@ const FROM_TEST_LOGIN = `r.email in (select email from krikbuzz.users where id i
 const bad = (message: string): never => {
   throw new HttpError(400, message);
 };
+
 const text = (v: unknown, max: number, what: string, optional = false) => {
   const s = typeof v === "string" ? v.trim() : "";
   if (!s && !optional) bad(`Enter ${what}.`);
   return s.length > max ? bad(`Keep ${what} under ${max} characters.`) : s;
 };
+
 const address = (v: unknown) => {
   const s = text(v, 200, "your email address").toLowerCase();
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s) ? s : bad("Enter a valid email address.");

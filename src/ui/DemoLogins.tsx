@@ -38,6 +38,7 @@ async function demoLogin(side: Side) {
     return false;
   }
 }
+
 /** Logs in and opens the side of the product that login belongs to. */
 export async function enterDemo(side: Side) {
   if (await demoLogin(side)) await go(SIDES[side].at);

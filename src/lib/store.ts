@@ -18,4 +18,5 @@ export function createStore<T>(initial: T) {
     },
   };
 }
+
 export const useStore = <T>(s: ReturnType<typeof createStore<T>>) => useSyncExternalStore(s.watch, s.get);

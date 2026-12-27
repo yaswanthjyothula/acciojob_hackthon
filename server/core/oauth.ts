@@ -41,10 +41,12 @@ const PROVIDERS: Record<string, Provider> = {
     },
   },
 };
+
 const keys = (id: string) => ({
   id: process.env[`${id.toUpperCase()}_CLIENT_ID`],
   secret: process.env[`${id.toUpperCase()}_CLIENT_SECRET`],
 });
+
 const challenge = (verifier: string) => createHash("sha256").update(verifier).digest("base64url");
 /** Only a page of this site. A full address here could send a fresh login somewhere else. */
 const page = (next: unknown) =>

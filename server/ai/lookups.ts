@@ -14,6 +14,7 @@ export interface Args {
   over?: number;
   innings?: number;
 }
+
 /** Answers in one sentence, or null when the data has nothing to say. */
 type Lookup = (d: MatchData, a: Args) => string | null;
 
@@ -26,6 +27,7 @@ const best = <T>(rows: T[], by: (r: T) => number) => {
   const top = Math.max(...rows.map(by));
   return rows.filter((r) => by(r) === top);
 };
+
 const list = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 const line = (i: InningsCard) =>
   `${i.batting.name} ${i.done ? "made" : "are"} ${i.score.runs}/${i.score.wickets} ${i.done ? "in" : "after"} ${oversWords(i.score.legalBalls)}`;

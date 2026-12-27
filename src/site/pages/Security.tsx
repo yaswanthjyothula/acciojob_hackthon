@@ -11,6 +11,7 @@ type State = "In place" | "Not switched on yet" | "Planned";
 const Badge = ({ state }: { state: State }) => (
   <span className={`badge ${state === "In place" ? "good" : ""}`}>{state}</span>
 );
+
 const out = (href: string, words: string) => (
   <a href={href} target="_blank" rel="noreferrer">
     {words}
@@ -46,6 +47,7 @@ const ENCRYPTION: [IconName, string, string, ReactNode][] = [
     </>,
   ],
 ];
+
 const OTHER = "Google and GitHub login";
 const LOGIN: [string, string, State][] = [
   ["Two-step login", "Codes from any authenticator app, with eight recovery codes. No code works twice.", "In place"],
@@ -63,6 +65,7 @@ const LOGIN: [string, string, State][] = [
   ["Activity log", "Who scored, corrected, hid or changed what in Studio, kept for 90 days.", "In place"],
   ["SSO with SAML", "Logging in through your organisation's own identity provider.", "Planned"],
 ];
+
 const BACKUPS: [string, string, string, State][] = [
   [
     "Every ball",
@@ -74,6 +77,7 @@ const BACKUPS: [string, string, string, State][] = [
   ["Copy of the whole database", "Every day, automatically", "7 days", "Planned"],
   ["Practice restore", "Every three months, into an empty database", "The written result", "Planned"],
 ];
+
 const COMPLIANCE: [string, ReactNode, string][] = [
   [
     "Digital Personal Data Protection Act, India",

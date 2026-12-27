@@ -23,12 +23,14 @@ const KINDS: [HookKind, string, string][] = [
   ["zapier", "Zapier", "https://hooks.zapier.com/hooks/catch/..."],
   ["webhook", "Webhook", "https://your-server.com/cricket"],
 ];
+
 const EVENT: Record<HookEvent, string> = {
   wicket: "Wickets",
   over: "Every over",
   innings: "End of an innings",
   result: "The result",
 };
+
 const say = (e: unknown) => toast((e as ApiError).message, "bad");
 
 /** Sending match events to other programs, and letting other programs in. */
@@ -322,6 +324,7 @@ function NewHook({ onClose, onDone }: { onClose(): void; onDone(secret: string |
     </Sheet>
   );
 }
+
 function History({ hook, onClose, onRemove }: { hook: Hook; onClose(): void; onRemove(): void }) {
   const { data } = useLoad<{ deliveries: Delivery[] }>(`/studio/hooks/${hook.id}/deliveries`, 4000);
   return (

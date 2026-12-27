@@ -29,16 +29,19 @@ export interface StudioMatch {
   watching: number;
   can: { score: boolean; manage: boolean };
 }
+
 export interface Scorer {
   id: string;
   name: string;
 }
+
 export interface DeskReply {
   desk: Desk;
   can: { score: boolean; manage: boolean };
   listing: StudioMatch["listing"];
   scorers: Scorer[];
 }
+
 /** `done` lists the presses that counted. If one was refused, those after it were not tried. */
 export interface ScoreReply {
   desk: Desk;
@@ -50,6 +53,7 @@ export interface ScoreReply {
 export interface StudioPlayer extends SquadPlayer {
   matches: number;
 }
+
 export interface StudioTeam extends Team {
   players: StudioPlayer[];
   builtIn: boolean;
@@ -72,6 +76,7 @@ export interface Overview {
   };
   activity: Activity[];
 }
+
 export interface Activity {
   id: number;
   at: string;
@@ -81,6 +86,7 @@ export interface Activity {
   match: string | null;
   detail: string;
 }
+
 export interface Person {
   id: string;
   name: string;
@@ -93,6 +99,7 @@ export interface Person {
   messages: number;
   scores: number;
 }
+
 export interface StudioMessage {
   id: number;
   userId: string;
@@ -104,6 +111,7 @@ export interface StudioMessage {
   mutedUntil: string | null;
   role: Role;
 }
+
 export interface BlockedMessage {
   id: number;
   name: string;
@@ -122,6 +130,7 @@ export interface DataTable {
   bytes: number;
   last: string | null;
 }
+
 export interface DataOverview {
   store: string;
   region: string | null;

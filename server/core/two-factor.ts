@@ -9,6 +9,7 @@ function bytes(secret: string) {
   const bits = [...secret].map((c) => LETTERS.indexOf(c).toString(2).padStart(5, "0")).join("");
   return Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
 }
+
 export function codeAt(secret: string, step: number) {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
@@ -16,6 +17,7 @@ export function codeAt(secret: string, step: number) {
   const at = mac.at(-1)! & 15;
   return String((mac.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, "0");
 }
+
 /** Which half minute this code belongs to, or null. One either side counts too, because phone clocks drift. */
 export function stepOf(secret: string, code: string, now = Date.now()) {
   const step = Math.floor(now / STEP);

@@ -6,6 +6,7 @@ interface Tap {
   runs: number;
   out: boolean;
 }
+
 const KEYS: [string, number, boolean][] = [
   ["0", 0, false],
   ["1", 1, false],
@@ -14,6 +15,7 @@ const KEYS: [string, number, boolean][] = [
   ["6", 6, false],
   ["W", 0, true],
 ];
+
 const ball = (t: Tap) => ({
   isWicket: t.out,
   wicketKind: t.out ? "bowled" : null,
@@ -21,6 +23,7 @@ const ball = (t: Tap) => ({
   runs: t.runs,
   runsBat: t.runs,
 });
+
 const total = (list: Tap[]) => `${61 + list.reduce((n, t) => n + t.runs, 0)}/${2 + list.filter((t) => t.out).length}`;
 
 /** Scoring with no network: balls wait on the phone, then go out one after another. The desk in Studio does the same. */

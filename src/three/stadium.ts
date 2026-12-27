@@ -32,6 +32,7 @@ interface Spot {
   figure: number;
   ball: number;
 }
+
 const VIEWS: Record<View, Spot> = {
   model: { pos: [-150, 285, -330], look: [0, 8, 0], fov: 30, fit: 128, tall: 0.8, figure: 3, ball: 2.5 },
   broadcast: { pos: [0, 47, -112], look: [0, 9, 8], fov: 41, figure: 1.75, ball: 1.3 },
@@ -39,6 +40,7 @@ const VIEWS: Record<View, Spot> = {
   top: { pos: [0, 240, -0.5], look: [0, 0, 0], fov: 36, fit: 78, tall: 1, figure: 2.2, ball: 1.8 },
   bat: { pos: [2.3, 3.6, 19.5], look: [-0.5, 1.5, -12], fov: 46, figure: 1.05, ball: 0.3 },
 };
+
 /** Everyone but the bowler: keeper, slip, point, cover, mid-off, mid-on, midwicket, square leg, fine leg, third. */
 const FIELD: [number, number][] = [
   [0.3, 14],
@@ -61,6 +63,7 @@ export interface Shot {
   length: string | null;
   shot: Ball["shot"];
 }
+
 export interface Board {
   team: string;
   score: string;
@@ -68,6 +71,7 @@ export interface Board {
   colour: string;
   ink: string;
 }
+
 interface Play {
   shot: Shot;
   start: number;
@@ -99,6 +103,7 @@ function drawing(w: number, h: number, draw: (g: CanvasRenderingContext2D) => vo
   t.anisotropy = 8;
   return t;
 }
+
 const grass = () =>
   drawing(1024, 1024, (g) => {
     const m = 1024 / 156;
@@ -156,6 +161,7 @@ const arches = () => {
   t.repeat.set(44, 1);
   return t;
 };
+
 const shade = () =>
   drawing(256, 256, (g) => {
     const r = g.createRadialGradient(128, 128, 70, 128, 128, 128);
@@ -173,6 +179,7 @@ const paint = (g: THREE.BufferGeometry, hex: number) => {
   for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
   return g.setAttribute("color", new THREE.BufferAttribute(a, 3));
 };
+
 const join = (parts: THREE.BufferGeometry[]) => mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)))!;
 const limb = (x: number, y: number, z: number, r: number, len: number, lean = 0, out = 0) =>
   new THREE.CapsuleGeometry(r, len, 3, 8).rotateX(lean).rotateZ(out).translate(x, y, z);

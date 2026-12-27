@@ -46,6 +46,7 @@ const GROUPS: [string, [string, string][]][] = [
     ],
   ],
 ];
+
 export const summary = (s: SiteStatus) => {
   const down = s.parts.filter((p) => p.now === "down");
   const unknown = s.parts.every((p) => p.now === "unknown");

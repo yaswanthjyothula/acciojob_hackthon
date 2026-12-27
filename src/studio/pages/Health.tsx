@@ -9,6 +9,7 @@ const NAMES: Record<string, string> = {
   moderation: "Chat moderation",
   summary: "Innings summaries",
 };
+
 const PROVIDERS: Record<string, string> = { groq: "Groq", gemini: "Gemini", gateway: "Vercel AI Gateway" };
 const secs = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`);
 

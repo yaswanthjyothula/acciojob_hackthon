@@ -64,6 +64,7 @@ if (lite) {
     if (k === "ball" && b.isWicket) void call("wicket", { matchId: m, seq: b.seq });
   });
 }
+
 const vite = await createVite({
   server: {
     port: WEB,

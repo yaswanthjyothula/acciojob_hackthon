@@ -21,6 +21,7 @@ export interface Session {
   token: string;
   user: User;
 }
+
 const KEY = "krikbuzz.session";
 const read = (): Session | null => {
   try {
@@ -29,6 +30,7 @@ const read = (): Session | null => {
     return null; // private mode, or a damaged entry
   }
 };
+
 let session = read();
 
 const watchers = new Set<() => void>();
@@ -40,6 +42,7 @@ export const watchSession = (fn: () => void) => {
     watchers.delete(fn);
   };
 };
+
 export function setSession(next: Session | null) {
   session = next;
   try {
@@ -50,6 +53,7 @@ export function setSession(next: Session | null) {
   }
   tell();
 }
+
 // Logging in or out in one tab does the same in the others.
 addEventListener("storage", (e) => {
   if (e.key === KEY) {
@@ -75,6 +79,7 @@ interface Extra {
   token?: string;
   headers?: Record<string, string>;
 }
+
 /** Calls our own API. Every failure, even no network at all, ends up as an ApiError with words for the person. */
 export async function api<T = unknown>(
   method: string,
@@ -110,6 +115,7 @@ function saveFile(name: string, content: Blob) {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
 }
+
 /** Saves a file that only a signed-in person may fetch. */
 export async function download(path: string, name: string) {
   const res = await fetch(`/api${path}`, {

@@ -64,6 +64,7 @@ function newMatch(live: LiveState): Desk | null {
     balls: [],
   };
 }
+
 const says = (b: DeskBall) => {
   const w = b.isWicket ? `${b.out!.name} is out, ${b.wicketKind}` : ballWords(b);
   return `${b.bowler.name} to ${b.batter.name}. ${w[0]!.toUpperCase()}${w.slice(1)}.`;

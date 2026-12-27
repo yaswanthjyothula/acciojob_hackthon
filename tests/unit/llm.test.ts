@@ -7,6 +7,7 @@ const OFFERED = [
   "models/gemini-3.1-flash-lite",
   "models/gemini-3.5-flash-image",
 ];
+
 const QUESTION: AskOptions = { feature: "ask", lane: "now", system: "s", user: "u", timeoutMs: 1000 };
 const said = (o: object) => Response.json({ choices: [{ message: { content: JSON.stringify(o) } }] });
 

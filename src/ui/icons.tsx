@@ -76,6 +76,7 @@ export const GoogleLogo = () => (
     <path fill="#ea4335" d="M12 5.7c1.5 0 2.9.5 4 1.6l3-3A10.4 10.4 0 0 0 2.7 7.3L6.2 10C7 7.5 9.3 5.7 12 5.7" />
   </svg>
 );
+
 export const GitHubLogo = () => (
   <svg viewBox="0 0 24 24" aria-hidden="true">
     <path

@@ -22,6 +22,7 @@ interface Side {
   short: string;
   players: number;
 }
+
 /** A fifth of the innings is the usual limit. A small side needs a higher one, or it would run out of bowlers. */
 const usualLimit = (overs: number, smallest: number) => Math.max(Math.ceil(overs / 5), Math.ceil(overs / smallest));
 

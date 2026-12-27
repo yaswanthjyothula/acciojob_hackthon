@@ -9,6 +9,7 @@ const PARTS: Pick<StatusPart, "id" | "name" | "about">[] = [
   { id: "feed", name: "Live feed", about: "A new ball on the demo every 2.5 seconds" },
   { id: "webhooks", name: "Webhooks", about: "Messages to Slack, Zapier and your own server" },
 ];
+
 /** Whether each part passed, for one row of krikbuzz.checks. */
 const GOOD: Record<StatusPart["id"], string> = {
   web: "web_ms is not null",
@@ -17,6 +18,7 @@ const GOOD: Record<StatusPart["id"], string> = {
   feed: "feed",
   webhooks: "coalesce(hooks, false)",
 };
+
 const MS: Partial<Record<StatusPart["id"], string>> = { web: "web_ms", api: "api_ms", database: "db_ms" };
 /** A check nobody answered within this time counts as down. */
 const WAIT = "interval '45 seconds'";

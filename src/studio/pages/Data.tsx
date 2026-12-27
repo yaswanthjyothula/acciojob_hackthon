@@ -75,6 +75,7 @@ export default function Data({ table }: { table?: string }) {
     </>
   );
 }
+
 function Table({ name }: { name: string }) {
   const { data, error, reload } = useLoad<{
     label: string;

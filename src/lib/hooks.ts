@@ -14,6 +14,7 @@ export function useMedia(query: string) {
     () => matchMedia(query).matches,
   );
 }
+
 export const useCalm = () => useMedia("(prefers-reduced-motion: reduce)");
 
 interface Toast {
@@ -21,6 +22,7 @@ interface Toast {
   text: string;
   tone: "info" | "good" | "bad";
 }
+
 export const toasts = createStore<Toast[]>([]);
 let next = 1;
 export function toast(text: string, tone: Toast["tone"] = "info") {
@@ -94,5 +96,6 @@ export function useSend() {
   };
   return { busy, error, send };
 }
+
 /** What was typed into a form, by field name. */
 export const formValues = (form: HTMLFormElement) => Object.fromEntries(new FormData(form)) as Record<string, string>;

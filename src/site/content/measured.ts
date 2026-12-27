@@ -7,6 +7,7 @@ export interface Measured {
   label: string;
   how: string;
 }
+
 export const MEASURED: Record<string, Measured> = {
   beat: {
     value: "2.5 s",

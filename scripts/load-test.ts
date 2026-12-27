@@ -80,6 +80,7 @@ console.log(`First fan to last fan: worst ${Math.max(0, ...spread)} ms`);
 console.log(
   `Reconnected fans replayed ${Math.min(...dropped.map((f) => f.replayed))} to ${Math.max(...dropped.map((f) => f.replayed))} missed balls each`,
 );
+
 const ok = !broken.length && Math.min(...heard) > 0 && pct(late, 0.99) < 1000 && dropped.every((f) => f.replayed > 0);
 console.log(
   ok ? "PASS: in order, nothing missing, within a second" : `FAIL: ${broken.length} fans saw a gap or a repeat`,

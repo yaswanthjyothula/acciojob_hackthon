@@ -15,6 +15,7 @@ interface Over {
   balls: Ball[];
   done: boolean;
 }
+
 const FILTERS = { all: "Every ball", big: "Fours and sixes", out: "Wickets" } as const;
 
 /** The newest over first, and the newest ball first inside it. */

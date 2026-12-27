@@ -32,9 +32,11 @@ async function check(line: string, test: () => Promise<unknown>) {
     broken++;
   }
 }
+
 function must(ok: unknown, why: string) {
   if (!ok) throw new Error(why);
 }
+
 const inOrder = (seqs: number[], from: number) => seqs.every((s, i) => Number.isInteger(s) && s === from + 1 + i);
 
 /** A fan's socket. Keeps every message and when it came. */

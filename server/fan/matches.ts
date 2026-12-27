@@ -50,6 +50,7 @@ const STATUS: Record<string, MatchStatus> = {
   match_over: "finished",
   finished: "finished",
 };
+
 /** Only what fans may see of a team. Never who created it. */
 export const teamSql = (t: string) =>
   `case when ${t}.id is not null then jsonb_build_object('id', ${t}.id, 'name', ${t}.name, 'short', ${t}.short, 'colour', ${t}.colour) end`;

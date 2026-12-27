@@ -48,6 +48,7 @@ export function replay(base: Desk, queue: Action[]): Desk {
     }
   }, base);
 }
+
 /** Gives presses new ids and places, so they can follow whatever is in the book now. */
 function rebase(base: Desk, lost: Action[], id: () => string): Action[] {
   const out: Action[] = [];
@@ -66,6 +67,7 @@ function rebase(base: Desk, lost: Action[], id: () => string): Action[] {
   }
   return out;
 }
+
 export function describe(d: Desk, a: Action): string {
   if (a.kind === "ball") {
     const o = a.ball;
@@ -91,6 +93,7 @@ const START: DeskState = {
   refused: null,
   reachedMs: null,
 };
+
 const uuid = () => crypto.randomUUID();
 
 /**

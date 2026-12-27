@@ -30,6 +30,7 @@ interface Section {
   for: "anyone" | "admin";
   page(rest: string[]): ReactNode;
 }
+
 /** Every page of Studio, in menu order. The server checks the same roles again on each request. */
 const SECTIONS: Section[] = [
   { path: "", name: "Overview", icon: "home", for: "anyone", page: () => <Overview /> },
@@ -49,6 +50,7 @@ const SECTIONS: Section[] = [
   { path: "activity", name: "Activity", icon: "clock", for: "anyone", page: () => <Activity /> },
   { path: "health", name: "Health", icon: "pulse", for: "admin", page: () => <Health /> },
 ];
+
 const may = (role: Role, s: Section) => s.for === "anyone" || role !== "fan";
 
 export default function Studio({ path }: { path: string }) {
@@ -131,6 +133,7 @@ export default function Studio({ path }: { path: string }) {
     </div>
   );
 }
+
 const Lost = () => (
   <section className="empty-page">
     <h1>That page isn't here</h1>

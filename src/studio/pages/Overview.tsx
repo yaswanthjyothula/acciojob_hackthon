@@ -17,6 +17,7 @@ export const PageHead = ({ title, about, children }: { title: string; about?: st
     {children && <div className="row">{children}</div>}
   </header>
 );
+
 export const Trouble = ({ message, again }: { message: string; again(): void }) => (
   <div className="empty-page">
     <p className="error" role="alert">
@@ -44,6 +45,7 @@ export const State = ({ m }: { m: StudioMatch }) => {
     </span>
   );
 };
+
 const scoreOf = (m: StudioMatch) => (m.phase === "scheduled" ? null : `${m.runs}/${m.wickets}`);
 
 /** One match as a row: who, where it stands, and the one thing to do next. */
@@ -228,6 +230,7 @@ const ICON: Record<string, IconName> = {
   hook: "hook",
   inbox: "inbox",
 };
+
 /** What was done, with the match as a link: in the sentence when it is named there, and after it otherwise. */
 function Said({ a }: { a: Entry }) {
   const text =
@@ -244,6 +247,7 @@ function Said({ a }: { a: Entry }) {
     </>
   );
 }
+
 const Entries = ({ list }: { list: Entry[] }) => (
   <ul className="entries">
     {list.map((a) => (

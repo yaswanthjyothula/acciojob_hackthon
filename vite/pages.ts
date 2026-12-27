@@ -7,6 +7,7 @@ const LOST: PageInfo = {
   about: "There is nothing at this address.",
   hidden: true,
 };
+
 /** Vercel says which address the finished site will have. Anywhere else, SITE_URL can. */
 const site =
   process.env.SITE_URL ??
@@ -35,6 +36,7 @@ function head({ path, title, about, hidden }: PageInfo) {
     `<meta name="twitter:card" content="summary_large_image" />`,
   ].join("\n    ");
 }
+
 const fill = (html: string, page: PageInfo) => html.replace(HEAD, () => head(page));
 
 const sitemap = () => `<?xml version="1.0" encoding="UTF-8"?>

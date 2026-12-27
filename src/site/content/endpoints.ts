@@ -9,6 +9,7 @@ export interface Endpoint {
   notes?: string[];
   run?: { path: string; body?: object };
 }
+
 interface EndpointGroup {
   id: string;
   title: string;

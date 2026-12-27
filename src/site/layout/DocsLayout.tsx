@@ -10,6 +10,7 @@ interface DocSection {
   body: ReactNode;
   parts: { id: string; title: string }[];
 }
+
 export interface DocGroup {
   title: string;
   sections: DocSection[];

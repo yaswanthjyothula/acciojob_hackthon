@@ -19,10 +19,12 @@ function luminance(hex: string) {
   });
   return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
 }
+
 function contrast(a: string, b: string) {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
   return (hi + 0.05) / (lo + 0.05);
 }
+
 /** Ink or white, whichever is easier to read on this colour. */
 export const inkOn = (colour: string) => (contrast(colour, INK) >= contrast(colour, "#ffffff") ? INK : "#ffffff");
 /** The same hue, dark enough for words on white. */
@@ -31,6 +33,7 @@ function deepen(colour: string) {
   while (contrast(mix(colour, "#000000", k), "#ffffff") < 5.2 && k < 1) k += 0.04;
   return mix(colour, "#000000", k);
 }
+
 /** The same hue, light enough to stand out on ink. */
 function lighten(colour: string) {
   let k = 0;
@@ -47,6 +50,7 @@ export function kitStyle(colour: string) {
     "--kit-light": lighten(colour),
   };
 }
+
 let worn = "";
 export function wearKit(batting: string, bowling: string) {
   if (worn === batting + bowling || !/^#[0-9a-f]{6}$/i.test(batting + "")) return;
@@ -55,6 +59,7 @@ export function wearKit(batting: string, bowling: string) {
   for (const [name, value] of Object.entries(kitStyle(batting))) root.setProperty(name, value);
   root.setProperty("--kit2", bowling);
 }
+
 /** The colour of the phone's own address bar. */
 export const paintBar = (colour: string) =>
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colour);

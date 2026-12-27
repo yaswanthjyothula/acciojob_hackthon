@@ -58,6 +58,7 @@ export interface Team {
   short: string;
   colour: string;
 }
+
 export interface BatterRow {
   id: string;
   name: string;
@@ -70,6 +71,7 @@ export interface BatterRow {
   captain?: boolean;
   keeper?: boolean;
 }
+
 export interface BowlerRow {
   id: string;
   name: string;
@@ -82,17 +84,20 @@ export interface BowlerRow {
   maidens: number;
   economy: number;
 }
+
 export interface Extras {
   wides: number;
   noBalls: number;
   byes: number;
   legByes: number;
 }
+
 export interface Summary {
   headline: string;
   highlights: string[];
   source: "ai" | "auto";
 }
+
 export interface InningsCard {
   innings: number;
   batting: Team;
@@ -106,10 +111,12 @@ export interface InningsCard {
   yetToBat: string[];
   summary: Summary | null;
 }
+
 export interface NextOver {
   innings: number;
   over: number;
 }
+
 export type MatchStatus = "scheduled" | "live" | "break" | "finished";
 export interface MatchInfo {
   id: string;
@@ -136,6 +143,7 @@ export interface MatchInfo {
   nextOver: NextOver | null;
   ballIntervalMs: number;
 }
+
 export interface SquadPlayer {
   id: string;
   name: string;
@@ -144,6 +152,7 @@ export interface SquadPlayer {
   captain: boolean;
   keeper: boolean;
 }
+
 export interface Snapshot {
   match: MatchInfo;
   innings: InningsCard[];
@@ -152,6 +161,7 @@ export interface Snapshot {
   squads: Record<string, SquadPlayer[]>;
   savedAt: string;
 }
+
 export interface ChatMessage {
   id: number;
   userId: string;
@@ -159,6 +169,7 @@ export interface ChatMessage {
   text: string;
   at: string;
 }
+
 export interface LeaderRow {
   rank: number;
   userId: string;
@@ -167,6 +178,7 @@ export interface LeaderRow {
   predictions: number;
   exact: number;
 }
+
 export interface Prediction {
   innings: number;
   over: number;
@@ -176,6 +188,7 @@ export interface Prediction {
   points: number;
   fixture: number;
 }
+
 export type Role = "fan" | "admin" | "owner";
 export interface User {
   id: string;

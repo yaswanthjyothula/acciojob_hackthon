@@ -627,6 +627,7 @@ export default function DeskPage({ id }: { id: string }) {
     </div>
   );
 }
+
 const describeBall = (b: Desk["balls"][number]) =>
   describe({} as Desk, {
     id: "",

@@ -20,6 +20,7 @@ export const Ball3 = () => (
     />
   </svg>
 );
+
 export const Wordmark = ({ href = "/", words = "Krikbuzz Live" }) => (
   <Link href={href} className="wordmark" aria-label={`${words}, home`}>
     <Ball3 />
@@ -40,6 +41,7 @@ export const Crest = ({ team, size = "" }: { team: Pick<Team, "short" | "colour"
     {team.short}
   </span>
 );
+
 /** Paints whatever is inside in one team's kit, whoever is batting. */
 export const inKit = (colour: string) => kitStyle(colour) as CSSProperties;
 
@@ -105,6 +107,7 @@ export const Message = ({ title, children }: { title: string; children: ReactNod
     {children}
   </main>
 );
+
 export const Bones = ({ n = 5 }) => (
   <div role="status" aria-label="Loading" style={{ display: "grid", gap: 12 }}>
     {Array.from({ length: n }, (_, i) => (
@@ -124,6 +127,7 @@ export function whenText(at: string | number) {
   const days = Math.round((new Date(d).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
   return `${days === 0 ? "Today" : days === 1 ? "Tomorrow" : days === -1 ? "Yesterday" : dateText(at)}, ${timeText(at)}`;
 }
+
 export function agoText(at: string | number, now = Date.now()) {
   const s = Math.max(0, Math.round((now - new Date(at).getTime()) / 1000));
   return s < 5
@@ -136,5 +140,6 @@ export function agoText(at: string | number, now = Date.now()) {
           ? `${Math.floor(s / 3600)} h ago`
           : dateText(at);
 }
+
 export const plural = (n: number, one: string, many = `${one}s`) =>
   `${n.toLocaleString("en-IN")} ${n === 1 ? one : many}`;

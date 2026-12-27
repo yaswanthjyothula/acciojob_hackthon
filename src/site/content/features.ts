@@ -21,6 +21,7 @@ export interface Feature {
   bullets: string[];
   link?: { href: string; label: string };
 }
+
 export interface Job {
   id: string;
   name: string;

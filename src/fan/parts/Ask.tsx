@@ -10,6 +10,7 @@ interface Turn {
   refused?: boolean;
   error?: string;
 }
+
 const IDEAS = [
   "Who is the top scorer?",
   "What was the most expensive over?",

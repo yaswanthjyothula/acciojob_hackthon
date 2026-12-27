@@ -6,6 +6,7 @@ interface Result {
   ms: number;
   text: string;
 }
+
 const LONGEST = 3200;
 
 /** One call. The safe ones have a button that makes it for real, against the demo match. */

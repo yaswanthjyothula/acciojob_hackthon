@@ -9,6 +9,7 @@ const at = (href: string, name: string) => (
     {name}
   </a>
 );
+
 const AI: Record<string, { name: string; href: string }> = {
   gemini: { name: "Google (Gemini API)", href: "https://ai.google.dev/gemini-api/terms" },
   groq: { name: "Groq", href: "https://groq.com/privacy-policy" },

@@ -40,6 +40,7 @@ export async function turnOnAlerts(matchId: string): Promise<string | null> {
   await api("POST", `/matches/${matchId}/push`, { subscription });
   return null;
 }
+
 export async function turnOffAlerts(matchId: string) {
   const sub = await (await navigator.serviceWorker?.getRegistration())?.pushManager.getSubscription();
   if (!sub) return;
@@ -58,6 +59,7 @@ interface Recognizer {
   start(): void;
   stop(): void;
 }
+
 type Recognizers = Partial<Record<"SpeechRecognition" | "webkitSpeechRecognition", new () => Recognizer>>;
 const { SpeechRecognition, webkitSpeechRecognition } = window as Recognizers;
 const Recognition = SpeechRecognition ?? webkitSpeechRecognition;
@@ -100,6 +102,7 @@ export const canSpeak = "speechSynthesis" in window;
 export const hush = () => {
   if (canSpeak) speechSynthesis.cancel();
 };
+
 export function speak(text: string, done?: () => void) {
   if (!canSpeak) return;
   hush();

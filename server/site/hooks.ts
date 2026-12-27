@@ -17,6 +17,7 @@ const HOSTS: Record<HookKind, RegExp> = {
   zapier: /^hooks\.zapier\.com$/,
   webhook: /^[^.]+(\.[^.]+)+$/,
 };
+
 const MOST = 10;
 /** Minutes until each new try: about 20 hours in all. */
 const RETRY = [1, 5, 30, 120, 360, 720];
@@ -48,10 +49,12 @@ interface Message {
   };
   ball: Record<string, unknown> | null;
 }
+
 export interface Answer {
   code: number;
   text: string;
 }
+
 export type Send = (url: string, body: string, headers: Record<string, string>) => Promise<Answer>;
 /** Checks the address at the moment of connecting, so a name can't be pointed somewhere else in between. Redirects aren't followed. */
 export const post: Send = (url, body, headers) =>

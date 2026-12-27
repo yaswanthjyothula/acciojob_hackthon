@@ -108,4 +108,5 @@ export const PAGES: PageInfo[] = [
     hidden: true,
   },
 ];
+
 export const pageInfo = (path: string) => PAGES.find((p) => p.path === path);

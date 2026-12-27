@@ -7,6 +7,7 @@ import { oneOf, whole, words } from "../core/input.ts";
 const bad = (message: string): never => {
   throw new HttpError(400, message);
 };
+
 const id = (v: unknown) => (typeof v === "string" && v.length > 0 && v.length < 60 ? v : bad("Choose a player."));
 const maybe = <T>(v: unknown, read: (v: unknown) => T) => (v === undefined || v === null ? undefined : read(v));
 

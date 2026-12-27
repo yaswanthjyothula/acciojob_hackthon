@@ -101,6 +101,7 @@ export interface AskOptions {
   maxTokens?: number;
   timeoutMs?: number;
 }
+
 /** What a model answered, as JSON. It could hold anything, so whoever asked checks every part before using it. */
 export type Reply = Record<string, unknown>;
 export type Llm = (o: AskOptions) => Promise<Reply | null>;

@@ -22,12 +22,14 @@ interface Call {
   points: number;
   at: string;
 }
+
 export interface Security {
   twoFactor: boolean;
   password: boolean;
   linked: string[];
   codesLeft: number;
 }
+
 interface Mine {
   user: User;
   stats: { predictions: number; points: number; exact: number; matches: number };

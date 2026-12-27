@@ -182,6 +182,7 @@ function Trouble({ live }: { live: LiveState }) {
     </p>
   );
 }
+
 function State({ live }: { live: LiveState }) {
   if (live.status === "offline" || live.status === "reconnecting") return null;
   if (live.match!.status === "finished") return <p className="sb-state">Finished</p>;

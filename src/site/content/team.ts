@@ -10,6 +10,7 @@ interface Member {
   photo?: string;
   link?: { label: string; href: string };
 }
+
 export const TEAM: Member[] = [
   {
     name: COMPANY.builder,

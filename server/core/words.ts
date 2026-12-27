@@ -7,6 +7,7 @@ const BLOCKED = new Set(
     "kamina kutte kuttiya kys lanjakodaka lanja puka dengey modda thevidiya punda otha"
   ).split(" "),
 );
+
 const PHRASES = [
   /\b(kill|hang|shoot|rape)\s+(yo?urself|urself|you|u|him|her|them)\b/,
   /\bgo\s+(and\s+)?die\b/,

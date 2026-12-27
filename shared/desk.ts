@@ -50,6 +50,7 @@ export interface DeskBatter {
   out: string | null;
   outKind: string | null;
 }
+
 export interface DeskBowler {
   id: string;
   legalBalls: number;
@@ -59,6 +60,7 @@ export interface DeskBowler {
   noBalls: number;
   maidens: number;
 }
+
 export type Phase = "scheduled" | "live" | "innings_over" | "match_over" | "finished";
 export type DeskBall = Omit<Ball, "commentary" | "commentarySource"> & {
   aiCommentary: string | null;
@@ -154,7 +156,8 @@ export function outText(kind: string, bowler: string, fielder: string | null, sa
   }
 }
 
-// The steps of one ball. Each has a twin of the same name in db/migrations/003_scoring.sql.
+// The steps of one ball. check_ball, open_over, next_batter, send_in, close_over and end_innings are the same steps in
+// db/migrations/003_scoring.sql, where record_ball does what play does here.
 
 const isLegal = (extra: Outcome["extra"]) => extra !== "wide" && extra !== "noball";
 
@@ -198,6 +201,7 @@ interface Wicket {
   /** Who comes in. Null means the side is all out. */
   next: string | null;
 }
+
 function wicketOf(d: Desk, o: Outcome): Wicket | null {
   if (!o.wicket) return null;
   let fielder: string | null = null;
@@ -372,11 +376,13 @@ export function preview(d: Desk, a: Action): Desk | null {
       return null;
   }
 }
+
 /** Puts a reply's few recent balls after the older ones this desk already had. */
 export function withHistory(old: Desk, now: Desk): Desk {
   const first = now.balls[0]?.seq;
   if (first === undefined || old.innings !== now.innings) return now;
   return { ...now, balls: [...old.balls.filter((b) => b.seq < first && b.innings === now.innings), ...now.balls] };
 }
+
 /** How far a press moves the match's sequence number. */
 export const steps = (kind: Action["kind"]) => Number(kind === "ball" || kind === "undo");

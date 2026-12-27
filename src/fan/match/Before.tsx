@@ -36,6 +36,7 @@ function Squad({ team, players }: { team: Team; players: SquadPlayer[] }) {
     </section>
   );
 }
+
 /** The two largest units that still matter: days and hours, then hours and minutes, then minutes and seconds. */
 function countdown(ms: number): [number, string][] {
   const s = Math.max(0, Math.floor(ms / 1000));

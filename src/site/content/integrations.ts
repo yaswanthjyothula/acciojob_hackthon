@@ -25,6 +25,7 @@ const EVENTS = [
   { name: "Innings finished", text: "The total, and the target if there is a chase." },
   { name: "Match finished", text: "The result." },
 ];
+
 const STUDIO = "In Studio, open Connections";
 
 export const INTEGRATIONS: Integration[] = [
@@ -265,4 +266,5 @@ jobs:
     ],
   },
 ];
+
 export const integration = (slug: string) => INTEGRATIONS.find((i) => i.slug === slug);

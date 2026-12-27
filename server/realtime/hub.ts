@@ -13,6 +13,7 @@ interface Client {
   alive: boolean;
   cheers: number;
 }
+
 interface Room {
   clients: Set<Client>;
   /** The newest balls, oldest first, with no gaps. Most reconnects are served from here. */

@@ -10,6 +10,7 @@ const EXTRAS: [Extra, string, string][] = [
   ["bye", "Bye", "B"],
   ["legbye", "Leg bye", "L"],
 ];
+
 const RUNS = [0, 1, 2, 3, 4, 5, 6];
 
 /** Turns a number, and the extra it was pressed with, into a ball. */

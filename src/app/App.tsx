@@ -18,6 +18,7 @@ interface Route {
   site: boolean;
   props(m: RegExpMatchArray, path: string): object;
 }
+
 const route = (at: RegExp, load: Load, site = true, props: Route["props"] = () => ({})): Route => ({
   at,
   load,
@@ -25,6 +26,7 @@ const route = (at: RegExp, load: Load, site = true, props: Route["props"] = () =
   site,
   props,
 });
+
 const one =
   (name: string): Route["props"] =>
   (m) => ({ [name]: m[1] });
@@ -69,6 +71,7 @@ const ROUTES: Route[] = [
   route(/^\/demo$/, async () => ({ default: () => <Moved to="/match/demo" /> })),
   route(/^\/unsubscribe$/, () => import("../site/pages/Unsubscribe.tsx")),
 ];
+
 const LOST = route(/^/, () => import("../site/pages/NotFound.tsx"));
 const find = (path: string) => {
   const clean = path.replace(/(.)\/+$/, "$1");

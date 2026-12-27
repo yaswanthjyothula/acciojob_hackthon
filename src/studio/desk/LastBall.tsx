@@ -18,6 +18,7 @@ const AREAS: [string, number][] = [
   ["Square leg", 268],
   ["Midwicket", 312],
 ];
+
 const areaOf = (angle: number) =>
   AREAS.reduce((best, a) => {
     const far = (x: number) => Math.min(Math.abs(angle - x), 360 - Math.abs(angle - x));

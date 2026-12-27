@@ -14,6 +14,7 @@ const ROLES: [Role, string, string][] = [
   ["admin", "Admin", "Also looks after chat, and decides which matches are on the public Matches page."],
   ["owner", "Owner", "Everything, including roles and email addresses."],
 ];
+
 const muted = (p: Person) => !!p.mutedUntil && new Date(p.mutedUntil) > new Date();
 
 export default function People() {
