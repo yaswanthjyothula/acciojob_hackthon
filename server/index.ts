@@ -33,6 +33,7 @@ export function createServer({
   const commentator = new Commentator(db, bus, llm);
   hub.hooks = {
     onBall: (ball) => commentator.onBall(ball),
+    onWatch: (id) => commentator.onWatch(id),
     onInnings: (m, fixture, innings) =>
       void summarise(db, matches, bus, llm, m, fixture, innings).catch((err) =>
         console.error("summary failed:", err.message),

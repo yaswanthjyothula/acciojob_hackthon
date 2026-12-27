@@ -28,6 +28,11 @@ describe("cricket arithmetic", () => {
 describe("number guard", () => {
   it("reads digits and words", () => {
     expect(numbersIn("A hat-trick, 45 off 30 and two sixes")).toEqual([45, 30, 3, 2, 6]);
+    // Read the way they are said, so an honest "seventy five" isn't taken for a 70 and a 5.
+    expect(numbersIn("smokes it seventy five metres, at one forty-one")).toEqual([75, 141]);
+    expect(numbersIn("a hundred and two, or one hundred and forty-one")).toEqual([102, 141]);
+    expect(numbersIn("four, six, twelve off nine")).toEqual([4, 6, 12, 9]);
+    expect(numbersIn("a half-century, and one more for luck")).toEqual([50]);
   });
   it("only passes numbers found in the facts", () => {
     expect(numbersGrounded("45 off 30", { runs: 45, balls: 30 })).toBe(true);

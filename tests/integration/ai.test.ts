@@ -1,13 +1,14 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
 import { answer, REFUSAL } from "../../server/ai/ask.ts";
-import { acceptable, Commentator } from "../../server/ai/commentary.ts";
+import { acceptable, Commentator, factsFor } from "../../server/ai/commentary.ts";
 import type { AskOptions, Llm } from "../../server/ai/llm.ts";
 import { LOOKUPS, type MatchData } from "../../server/ai/lookups.ts";
 import { summarise } from "../../server/ai/summary.ts";
 import type { Db } from "../../server/core/db.ts";
 import { Matches } from "../../server/fan/matches.ts";
 import { tally } from "../../shared/cricket.ts";
+import type { Ball } from "../../shared/types.ts";
 import { bowl, freshDb, LiteBus, noLlm } from "../helpers.ts";
 
 let lite: PGlite, db: Db, matches: Matches, data: MatchData;
@@ -184,7 +185,25 @@ describe("commentary", () => {
     expect(acceptable(`Wicket! ${b.batter.name} is gone.`, b, roster)).toBe(false);
   });
 
-  it("two instances never write for the same ball, and bad lines are dropped", async () => {
+  it("lets a line say only what was recorded: the place, the speed, the way out", () => {
+    const roster = data.squads.map((p) => p.name);
+    const hit = data.balls.find((x) => x.runsBat && x.shot.angle !== null)!;
+    const covers: Ball = { ...hit, shot: { angle: 90, distance: 40 }, speed: 141 };
+    const name = covers.batter.name;
+    expect(factsFor(covers).went).toBe("through the covers");
+    expect(acceptable(`${name} finds the gap through cover.`, covers, roster)).toBe(true);
+    expect(acceptable(`${name} finds the gap at mid-wicket.`, covers, roster)).toBe(false);
+    expect(acceptable(`At one forty-one, and ${name} is good enough for it.`, covers, roster)).toBe(true);
+    expect(acceptable(`At one forty-two, and ${name} is good enough for it.`, covers, roster)).toBe(false);
+    const unseen: Ball = { ...covers, shot: { angle: null, distance: null } };
+    expect(factsFor(unseen).went).toBeUndefined();
+    expect(acceptable(`${name} finds the gap through cover.`, unseen, roster)).toBe(false);
+    const out = data.balls.find((x) => x.wicketKind === "bowled")!;
+    expect(acceptable(`${out.bowler.name} knocks him over!`, out, roster)).toBe(true);
+    expect(acceptable(`Run out! What a mix-up.`, out, roster)).toBe(false);
+  });
+
+  it("two instances never write for the same ball, and a line that fails is tried again", async () => {
     const seen: number[] = [];
     const llm: Llm = async (o: AskOptions) => {
       const balls = JSON.parse(o.user);
@@ -197,16 +216,34 @@ describe("commentary", () => {
       };
     };
     const bus = new LiteBus(lite, db);
-    const [n, m] = await Promise.all([
-      new Commentator(db, bus, llm).flush("demo"),
-      new Commentator(db, bus, llm).flush("demo"),
-    ]);
+    const one = new Commentator(db, bus, llm);
+    const both = await Promise.all([one.flush("demo"), new Commentator(db, bus, llm).flush("demo")]);
     expect(new Set(seen).size).toBe(seen.length);
     const [row] = await db.query(
       "select count(*)::int n, count(*) filter (where commentary like '%9999%')::int bad from krikbuzz.balls where commentary is not null",
     );
-    expect(row).toEqual({ n: n + m, bad: 0 });
-    expect(n + m).toBeGreaterThan(5);
+    expect(row).toEqual({ n: both[0] + both[1], bad: 0 });
+    expect(both).toEqual([15, 15]);
+    // The two that failed go first next time, and in a few calls nobody is left without a line.
+    const failed = seen.filter((_, i) => i % 16 === 0);
+    seen.length = 0;
+    await one.flush("demo");
+    expect(seen).toEqual(expect.arrayContaining(failed));
+  });
+
+  it("a model that is down loses nothing: the balls it missed get their lines when it is back", async () => {
+    await db.query("update krikbuzz.balls set commentary = null, commentary_claimed_at = null");
+    let up = false;
+    const llm: Llm = async (o) =>
+      up ? { lines: JSON.parse(o.user).map((x: any) => ({ seq: x.seq, text: `${x.batter} plays it.` })) } : null;
+    const c = new Commentator(db, new LiteBus(lite, db), llm);
+    expect(await c.flush("demo")).toBe(0);
+    expect(await c.flush("demo")).toBe(0);
+    up = true;
+    let written = 0;
+    for (let i = 0; i < 9; i++) written += await c.flush("demo");
+    expect(written).toBeGreaterThan(110); // everything a fan who has just arrived can see
+    expect(await c.flush("demo")).toBe(0);
   });
 });
 

@@ -69,6 +69,32 @@ describe("choosing a model", () => {
     expect(Date.now() - start).toBeLessThan(1000);
   });
 
+  it("asks a second model when the first is slow, and takes whichever answers first", async () => {
+    const { askJson, asked } = await client((m) =>
+      m === "gemini-3.5-flash-lite"
+        ? new Promise((r) => setTimeout(() => r(said({ from: m })), 700))
+        : new Promise<never>(() => {}),
+    );
+    expect(await askJson(QUESTION)).toEqual({ from: "gemini-3.5-flash-lite" }); // it was late, but not lost
+    expect(asked.slice(0, 2)).toEqual(["gemini-3.5-flash-lite", "gemini-3.1-flash-lite"]);
+  });
+
+  it("waits as long as a spent quota says, and not a minute longer", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const spent = 'Quota exceeded, limit: 20. Please retry in 41m7.8s."';
+    const { askJson, asked } = await client((m) =>
+      m === "gemini-3.5-flash-lite" ? new Response(spent, { status: 429 }) : said({ from: m }),
+    );
+    await askJson(QUESTION);
+    vi.advanceTimersByTime(41 * 60_000);
+    await askJson(QUESTION);
+    expect(asked.filter((m) => m === "gemini-3.5-flash-lite")).toHaveLength(1);
+    vi.advanceTimersByTime(8_000);
+    await askJson(QUESTION);
+    expect(asked.filter((m) => m === "gemini-3.5-flash-lite")).toHaveLength(2);
+    vi.useRealTimers();
+  });
+
   it("stops at once when the key itself is refused", async () => {
     const { askJson, asked } = await client(() => new Response("no", { status: 401 }));
     expect(await askJson(QUESTION)).toBeNull();

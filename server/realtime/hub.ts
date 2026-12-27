@@ -35,6 +35,8 @@ const CHEERS_PER_BATCH = 4;
 
 export interface HubHooks {
   onBall?(ball: Ball): void;
+  /** A match has its first fan on this instance. */
+  onWatch?(matchId: string): void;
   onInnings?(matchId: string, fixture: number, innings: number): void;
 }
 
@@ -131,6 +133,7 @@ export class Hub {
     const room = await this.room(matchId);
     room.clients.add(client);
     this.count(room);
+    if (room.clients.size === 1) this.hooks.onWatch?.(matchId);
     ws.on("close", () => {
       room.clients.delete(client);
       this.count(room);
@@ -222,6 +225,7 @@ export class Hub {
         const at = room.ring.findIndex((b) => b.seq === ball.seq);
         if (at >= 0) room.ring[at] = ball;
         this.broadcast(room, { type: "edit", ball });
+        if (ball.commentarySource === "auto") this.hooks.onBall?.(ball); // its old AI line no longer fits
         break;
       }
       case "match":

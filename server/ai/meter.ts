@@ -24,3 +24,13 @@ export const metered =
 
 /** Counts lines a model wrote that failed the fact check and were thrown away. */
 export const rejected = (db: Db, feature: Feature, n: number) => add(db, feature, 0, 0, n, 0);
+
+/** How many answers a feature has had since the day's quota began. Google's day begins at midnight in California. */
+export const answersToday = async (db: Db, feature: Feature) => {
+  const [row] = await db.query(
+    `select coalesce(sum(calls - failed), 0)::int as n from krikbuzz.ai_stats where feature = $1
+    and hour >= date_trunc('day', now() at time zone 'America/Los_Angeles') at time zone 'America/Los_Angeles'`,
+    [feature],
+  );
+  return row!.n as number;
+};
