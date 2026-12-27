@@ -20,7 +20,7 @@ export class LiteBus implements Bus {
     this.healthy = true;
   }
   async publish(e: BusEvent) {
-    await this.db.query("select pg_notify($1, $2)", [CHANNEL, JSON.stringify(e)]);
+    await this.db.query("select krikbuzz.announce($1)", [JSON.stringify(e)]);
   }
   async stop() {
     await this.off?.();

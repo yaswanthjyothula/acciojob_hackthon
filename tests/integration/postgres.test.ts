@@ -39,9 +39,27 @@ it.skipIf(!url)(
 
     await db.query("select pg_terminate_backend(pid) from pg_stat_activity where query = 'listen krikbuzz'");
     await until(() => instances.every((i) => !i.bus.healthy));
+    let said = 0;
+    const chat = () => instances[0]!.bus.publish({ k: "chat", m: "demo", message: { id: ++said } });
+    const chats = (f: Fan) => f.events.filter((e) => e.type === "chat").map((e) => e.message.id);
     await bowl(db, 3); // nobody is listening, so these are found by looking
-    await Promise.all(fans.map((f) => f.until((x) => x.seqs.length === 12)));
+    await chat();
+    await Promise.all(fans.map((f) => f.until((x) => x.seqs.length === 12 && chats(x).length === 1)));
     await until(() => instances.every((i) => i.bus.healthy));
+
+    // A line that looks open but has gone quiet. The instances notice, and ask for a new one.
+    const lines = instances.map((i) => (i.bus as any).client);
+    await Promise.all(lines.map((line) => line.query("unlisten *")));
+    while (instances.some((i, n) => (i.bus as any).client === lines[n])) {
+      await chat();
+      await new Promise((r) => setTimeout(r, 400));
+    }
+    await until(() => instances.every((i) => i.bus.healthy));
+    const t = Date.now();
+    await chat();
+    await Promise.all(fans.map((f) => f.until((x) => chats(x).length === said)));
+    expect(Date.now() - t).toBeLessThan(400); // heard, not read
+    for (const f of fans) expect(chats(f)).toEqual(range(1, said));
     await bowl(db, 2);
     await Promise.all(fans.map((f) => f.until((x) => x.seqs.length === 14)));
     for (const f of fans) expect(f.seqs).toEqual(range(3, 16));

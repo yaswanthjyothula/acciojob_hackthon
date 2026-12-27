@@ -254,6 +254,13 @@ const TABLES: Record<string, Kept> = {
     at: "at",
     show: { Match: "match_id", Fans: "fans", At: "at" },
   },
+  announcements: {
+    label: "Announcements",
+    about: "What was just sent to everyone watching, for a server that couldn't hear it.",
+    keep: "5 minutes",
+    at: "at",
+    show: { Kind: "event->>'k'", At: "at" },
+  },
 };
 
 /** The rows of a table that the public test admin may read: matches anybody could find, and what was done with a test login. */
