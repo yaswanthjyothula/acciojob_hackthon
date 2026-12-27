@@ -27,12 +27,12 @@ export function moveBoard(m: MatchInfo) {
   if (list?.some((x) => x.id === m.id && x.seq < m.seq)) board.set(list.map((x) => (x.id === m.id ? m : x)));
 }
 
-/** Fetched on arrival and every 15 seconds. A match that is open on the page moves its own line with every ball. */
+/** Fetched on arrival and every 5 seconds. A match that is open on the page moves its own line with every ball. */
 export function useBoard() {
   useEffect(() => {
     if (!users++) {
       void read();
-      timer = setInterval(read, 15_000);
+      timer = setInterval(read, 5000);
     }
     return () => {
       if (!--users) clearInterval(timer);

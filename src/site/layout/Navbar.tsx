@@ -9,29 +9,27 @@ import { Menu } from "../../ui/Menu.tsx";
 import { SOLUTIONS } from "../content/solutions.ts";
 
 const LINKS = [
-  ["/match/demo", "Live match"],
   ["/features", "Features"],
   ["/integrations", "Integrations"],
   ["/docs", "Docs"],
 ] as const;
 
-/** The score of the match that is always on, on every page. */
-function LiveChip() {
+/** The match that is always on, with its score, one press away on every page. Nobody has to log in to watch it. */
+function Demo({ size = "" }: { size?: "" | "big" }) {
   const m = useBoard()?.[0];
   return (
-    <Link
-      href="/match/demo"
-      className="live-chip"
-      aria-label={m ? `Live: ${m.batting.name} ${m.score.runs} for ${m.score.wickets}` : "The live match"}
-    >
-      <span className="live-dot" />
-      {m ? (
+    <Link href="/match/demo" className={`btn quiet demo-btn ${size}`}>
+      Demo
+      <span className="live-chip" aria-hidden="true">
+        <span className="live-dot" />
         <span className="num">
-          {m.batting.short} {m.score.runs}/{m.score.wickets}
+          {m && <span className="chip-team">{m.batting.short} </span>}
+          {m ? `${m.score.runs}/${m.score.wickets}` : "Live"}
         </span>
-      ) : (
-        <span>Live</span>
-      )}
+      </span>
+      <span className="sr">
+        {m ? `live match, ${m.batting.name} ${m.score.runs} for ${m.score.wickets}` : "live match"}
+      </span>
     </Link>
   );
 }
@@ -62,7 +60,7 @@ export function Navbar() {
       <div className="nav-row">
         <Wordmark />
         <nav className="nav-links" aria-label="Main">
-          {LINKS.slice(0, 2).map(([href, name]) => (
+          {LINKS.slice(0, 1).map(([href, name]) => (
             <Link key={href} href={href}>
               {name}
             </Link>
@@ -80,14 +78,14 @@ export function Navbar() {
           >
             {solutions}
           </Menu>
-          {LINKS.slice(2).map(([href, name]) => (
+          {LINKS.slice(1).map(([href, name]) => (
             <Link key={href} href={href}>
               {name}
             </Link>
           ))}
         </nav>
-        <LiveChip />
         <div className="nav-end">
+          <Demo />
           {session ? (
             <Account />
           ) : (
@@ -135,6 +133,7 @@ export function Navbar() {
             </Link>
           </div>
           <div className="nav-foot">
+            <Demo size="big" />
             {session ? (
               <>
                 {session.user.studio && (
@@ -148,11 +147,11 @@ export function Navbar() {
               </>
             ) : (
               <>
-                <Link href="/signup" className="btn primary big">
-                  Sign up
-                </Link>
                 <Link href="/login" className="btn quiet big">
                   Log in
+                </Link>
+                <Link href="/signup" className="btn primary big">
+                  Sign up
                 </Link>
               </>
             )}
