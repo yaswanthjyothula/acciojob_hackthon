@@ -506,6 +506,8 @@
   grid-column: 1 / -1;
 }
 .card-table th button {
+  padding-block: 9px;
+  margin-block: -9px;
   font-weight: 600;
   text-align: left;
   text-decoration: underline;
