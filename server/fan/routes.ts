@@ -115,7 +115,8 @@ export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
     // Kept without a name, so Studio can show what fans ask and what the app had to refuse.
     await Promise.all([
       db.query(
-        "insert into krikbuzz.ask_log (match_id, question, answer, refused, source, ms) values ($1, $2, $3, $4, $5, $6)",
+        `insert into krikbuzz.ask_log (match_id, question, answer, refused, source, ms)
+        values ($1, $2, $3, $4, $5, $6)`,
         [param(req), question, reply.answer, reply.refused, reply.source, Date.now() - start],
       ),
       threwAway && rejected(db, "ask", 1),

@@ -317,7 +317,8 @@ export class Hub {
       if (!room.clients.size) continue;
       try {
         const [m] = await this.db.query(
-          "select last_seq, mode = 'auto' and clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late from krikbuzz.matches where id = $1",
+          `select last_seq, mode = 'auto' and clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late
+          from krikbuzz.matches where id = $1`,
           [id],
         );
         if (!m) {

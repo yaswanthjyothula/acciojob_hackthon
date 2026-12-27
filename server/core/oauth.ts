@@ -67,7 +67,7 @@ export class OAuth {
     return p;
   }
 
-  /** The verifier stays in this browser's cookie. Only its hash travels, so a stolen link or code is useless elsewhere. */
+  /** The verifier stays in this browser's cookie. Only its hash travels, so a stolen link or code is useless. */
   async start(id: string, next: unknown, origin: string) {
     const p = this.provider(id);
     const verifier = randomBytes(32).toString("base64url");

@@ -52,7 +52,8 @@ export async function league(db: Db): Promise<League> {
   const now = Math.max(1, Math.ceil(demo!.fixture / SEASON));
   const rows = await db.query(
     `select i.fixture, i.result, n.started_at as at, s.headline, s.source, ${teamSql("a")} as a, ${teamSql("b")} as b,
-      f.runs as a_runs, f.wickets as a_wickets, f.legal_balls as a_balls, i.runs as b_runs, i.wickets as b_wickets, i.legal_balls as b_balls
+      f.runs as a_runs, f.wickets as a_wickets, f.legal_balls as a_balls,
+      i.runs as b_runs, i.wickets as b_wickets, i.legal_balls as b_balls
     from krikbuzz.innings i
     join krikbuzz.innings f on f.match_id = i.match_id and f.fixture = i.fixture and f.innings = 1
     join krikbuzz.teams a on a.id = f.batting_team join krikbuzz.teams b on b.id = i.batting_team

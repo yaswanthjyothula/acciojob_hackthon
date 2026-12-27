@@ -1,7 +1,7 @@
 import { HttpError } from "./errors.ts";
 import { brokenRules } from "./words.ts";
 
-/** Readers for values that people sent. Each one returns a value of the right kind, or refuses in words they can act on. */
+/** Readers for values that people sent. Each returns a value of the right kind, or refuses in words they can act on. */
 const bad = (message: string): never => {
   throw new HttpError(400, message);
 };

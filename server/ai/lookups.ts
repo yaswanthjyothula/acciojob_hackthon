@@ -302,7 +302,8 @@ export const LOOKUPS: Record<string, { about: string; run: Lookup }> = {
     run: (d) => {
       const w = d.balls.findLast((b) => b.isWicket);
       if (!w) return "No wicket has fallen yet.";
-      const row = d.innings.flatMap((i) => i.batters).find((b) => b.id === w.out!.id)!; // in a run out this may not be the batter who faced
+      // In a run out this may not be the batter who faced.
+      const row = d.innings.flatMap((i) => i.batters).find((b) => b.id === w.out!.id)!;
       return `${row.name} was the last to go, ${w.wicketKind} for ${row.runs} off ${row.balls}, with ${w.batting} on ${w.score.runs}/${w.score.wickets}. The bowler was ${w.bowler.name}.`;
     },
   },

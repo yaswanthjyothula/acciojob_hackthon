@@ -48,9 +48,8 @@ export function accountRoutes({ auth, matches, limit, web }: Deps) {
       res.redirect(`/login#${new URLSearchParams({ token, next })}`);
     } catch (err) {
       if (!(err instanceof HttpError)) console.error("social login:", err);
-      res.redirect(
-        `/login#${new URLSearchParams({ problem: err instanceof HttpError ? err.message : "That login didn't work. Try again, or use your email." })}`,
-      );
+      const why = err instanceof HttpError ? err.message : "That login didn't work. Try again, or use your email.";
+      res.redirect(`/login#${new URLSearchParams({ problem: why })}`);
     }
   });
 

@@ -84,7 +84,8 @@ export class Auth {
     const name = this.name(body.name);
     // The role is never read from the request. Everyone who signs up is a fan.
     const [row] = await this.db.query(
-      "insert into krikbuzz.users (email, name, password_hash) values ($1, $2, $3) on conflict (email) do nothing returning id",
+      `insert into krikbuzz.users (email, name, password_hash)
+      values ($1, $2, $3) on conflict (email) do nothing returning id`,
       [email, name, await hashPassword(password)],
     );
     if (!row) throw new HttpError(409, "That email already has an account. Log in instead.");
@@ -98,8 +99,10 @@ export class Auth {
     if (!email || !password) throw new HttpError(400, "Enter your email and password.");
     const bucket = `login:${ip}:${email}`;
     const [found] = await this.db.query(
-      `select (select count(*)::int from krikbuzz.rate_events where bucket = $2 and at > clock_timestamp() - interval '10 minutes') as misses,
-      u.id, u.password_hash, u.totp_on from (values (1)) one (x) left join krikbuzz.users u on u.email = $1`,
+      `select (select count(*)::int from krikbuzz.rate_events
+          where bucket = $2 and at > clock_timestamp() - interval '10 minutes') as misses,
+        u.id, u.password_hash, u.totp_on
+      from (values (1)) one (x) left join krikbuzz.users u on u.email = $1`,
       [email, bucket],
     );
     if (found!.misses >= 10) throw new HttpError(429, "Too many wrong passwords. Try again in a few minutes.");
@@ -139,7 +142,8 @@ export class Auth {
     // Nobody proved they owned this address when they chose its password, so that password stops working now.
     if (!found.linked.length)
       await this.db.query(
-        "update krikbuzz.users set linked = array[$2], password_hash = $3, session_version = session_version + 1 where id = $1",
+        `update krikbuzz.users set linked = array[$2], password_hash = $3, session_version = session_version + 1
+        where id = $1`,
         [found.id, provider, NO_PASSWORD],
       );
     else if (!found.linked.includes(provider))
@@ -150,7 +154,8 @@ export class Auth {
   /** What the account page shows about how this person logs in. */
   async security(user: User) {
     const [r] = await this.db.query(
-      `select totp_on as "twoFactor", password_hash <> $2 as password, linked, cardinality(recovery) as "codesLeft" from krikbuzz.users where id = $1`,
+      `select totp_on as "twoFactor", password_hash <> $2 as password, linked, cardinality(recovery) as "codesLeft"
+      from krikbuzz.users where id = $1`,
       [user.id, NO_PASSWORD],
     );
     return r as { twoFactor: boolean; password: boolean; linked: string[]; codesLeft: number };
@@ -168,7 +173,8 @@ export class Auth {
             step,
           ])
         : await this.db.query(
-            "update krikbuzz.users set recovery = array_remove(recovery, $2) where id = $1 and $2 = any (recovery) returning 1",
+            `update krikbuzz.users set recovery = array_remove(recovery, $2)
+            where id = $1 and $2 = any (recovery) returning 1`,
             [id, recoveryHash(code)],
           );
     return used.length > 0;
@@ -184,10 +190,8 @@ export class Auth {
       [user.id, secret],
     );
     if (!rows.length) throw new HttpError(409, "Two-step login is already on.");
-    return {
-      secret,
-      uri: `otpauth://totp/${encodeURIComponent(`Krikbuzz Live:${user.email}`)}?secret=${secret}&issuer=${encodeURIComponent("Krikbuzz Live")}`,
-    };
+    const label = encodeURIComponent(`Krikbuzz Live:${user.email}`);
+    return { secret, uri: `otpauth://totp/${label}?secret=${secret}&issuer=Krikbuzz%20Live` };
   }
   async startTwoFactor(user: User, body: Body) {
     if ((await this.security(user)).twoFactor || !(await this.codeWorks(user.id, body.code)))
@@ -221,7 +225,8 @@ export class Auth {
     }
     try {
       const { payload } = await jwtVerify(token, await this.key(), { algorithms: ["HS256"] });
-      if (typeof payload.v !== "number") return null; // a reset or email link is signed with the same key, but isn't a login
+      // A reset or email link is signed with the same key, but isn't a login.
+      if (typeof payload.v !== "number") return null;
       const [row] = await this.db.query<User & { v: number }>(
         `select ${USER}, u.session_version as v from krikbuzz.users u where u.id = $1`,
         [payload.sub],

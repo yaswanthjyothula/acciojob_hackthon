@@ -39,10 +39,14 @@ export class StudioMatches {
   ): Promise<StudioMatch[]> {
     const rows = await this.db.query(
       `
-      select m.id, m.title, m.venue, m.mode, m.practice, m.listing, m.archived, m.overs, m.phase, m.starts_at as "startsAt", m.created_at as "createdAt", m.result, m.innings, m.last_seq as seq,
-        coalesce(${teamSql("h")}, ${teamSql("bt")}) as home, coalesce(${teamSql("a")}, ${teamSql("bw")}) as away, bt.short as batting,
-        coalesce(i.runs, 0) as runs, coalesce(i.wickets, 0) as wickets, coalesce(i.legal_balls, 0) as "legalBalls", i.target, ${nameFor("u")} as "createdBy",
-        (select coalesce(sum(p.fans), 0)::int from krikbuzz.presence p where p.match_id = m.id and p.at > now() - interval '30 seconds') as watching,
+      select m.id, m.title, m.venue, m.mode, m.practice, m.listing, m.archived, m.overs, m.phase,
+        m.starts_at as "startsAt", m.created_at as "createdAt", m.result, m.innings, m.last_seq as seq,
+        coalesce(${teamSql("h")}, ${teamSql("bt")}) as home,
+        coalesce(${teamSql("a")}, ${teamSql("bw")}) as away, bt.short as batting,
+        coalesce(i.runs, 0) as runs, coalesce(i.wickets, 0) as wickets,
+        coalesce(i.legal_balls, 0) as "legalBalls", i.target, ${nameFor("u")} as "createdBy",
+        (select coalesce(sum(p.fans), 0)::int from krikbuzz.presence p
+          where p.match_id = m.id and p.at > now() - interval '30 seconds') as watching,
         jsonb_build_object('score', ${mayScore}, 'manage', ${mayManage}) as can
       from krikbuzz.matches m
       left join krikbuzz.teams h on h.id = m.home_team left join krikbuzz.teams a on a.id = m.away_team
@@ -51,7 +55,8 @@ export class StudioMatches {
       left join krikbuzz.users u on u.id = m.created_by
       where m.archived = $3 and (not m.practice or $1 = 'owner' or m.created_by = $2) and ${maySee}
         and (not $4 or m.phase <> 'finished')
-      order by m.mode = 'auto' desc, array_position(array['live', 'innings_over', 'scheduled', 'finished'], m.phase), coalesce(m.starts_at, m.created_at) desc
+      order by m.mode = 'auto' desc, array_position(array['live', 'innings_over', 'scheduled', 'finished'], m.phase),
+        coalesce(m.starts_at, m.created_at) desc
       limit 100`,
       [user.role, user.id, archived, only === "now"],
     );
@@ -61,7 +66,8 @@ export class StudioMatches {
   private async sides(user: User, home: unknown, away: unknown) {
     if (home === away) throw new HttpError(400, "Choose two different teams.");
     const teams = await this.db.query<Side>(
-      `select t.id, t.name, t.short, (select count(*)::int from krikbuzz.players p where p.team_id = t.id and p.active) as players
+      `select t.id, t.name, t.short,
+        (select count(*)::int from krikbuzz.players p where p.team_id = t.id and p.active) as players
       from krikbuzz.teams t where t.id in ($3, $4) and ${mayUse}`,
       [user.role, user.id, home, away],
     );
@@ -97,7 +103,8 @@ export class StudioMatches {
     const short = (t: Side) => t.short.toLowerCase().replace(/[^a-z0-9]/g, "") || "team";
     const id = `${short(home)}-${short(away)}-${randomBytes(5).toString("hex")}`;
     await this.db.query(
-      `insert into krikbuzz.matches (id, title, venue, overs, bowler_limit, mode, phase, practice, listing, home_team, away_team, starts_at, created_by)
+      `insert into krikbuzz.matches (id, title, venue, overs, bowler_limit, mode, phase, practice, listing,
+        home_team, away_team, starts_at, created_by)
       values ($1, $2, $3, $4, $5, 'manual', 'scheduled', $6, $7, $8, $9, $10, $11)`,
       [id, title, venue, overs, limit, practice, practice ? "link" : listing, home.id, away.id, startsAt, user.id],
     );
@@ -105,7 +112,8 @@ export class StudioMatches {
     await this.db.query(
       `insert into krikbuzz.lineups (match_id, team_id, player_id, position, keeper)
       select $1, team_id, id, n, role = 'wk' and row_number() over (partition by team_id, role order by n) = 1
-      from (select p.*, row_number() over (partition by p.team_id order by p.bat_order, p.id)::int as n from krikbuzz.players p where p.active and p.team_id in ($2, $3)) x where n <= ${SIDE}`,
+      from (select p.*, row_number() over (partition by p.team_id order by p.bat_order, p.id)::int as n
+        from krikbuzz.players p where p.active and p.team_id in ($2, $3)) x where n <= ${SIDE}`,
       [id, home.id, away.id],
     );
     await audit(this.db, user, "create", id, practice ? "Started a practice match" : `Created ${title}`);
@@ -142,7 +150,8 @@ export class StudioMatches {
         throw new HttpError(409, "The match has started. Use Rain in the match options to change the overs.");
       const overs = (set.overs = whole(body.overs, 1, 50, "Overs"));
       const [side] = await this.db.query(
-        "select min(n)::int as smallest from (select count(*) as n from krikbuzz.lineups where match_id = $1 group by team_id) x",
+        `select min(n)::int as smallest
+        from (select count(*) as n from krikbuzz.lineups where match_id = $1 group by team_id) x`,
         [id],
       );
       set.bowler_limit ??= usualLimit(overs, side?.smallest || SIDE);
@@ -178,7 +187,8 @@ export class StudioMatches {
     const listing = listed !== true ? "link" : user.role === "fan" ? "asked" : "public";
     // Asking again doesn't take down a match that is already up.
     const [now] = await this.db.query(
-      "update krikbuzz.matches set listing = case when listing = 'public' and $2 = 'asked' then listing else $2 end where id = $1 returning listing",
+      `update krikbuzz.matches set listing = case when listing = 'public' and $2 = 'asked' then listing else $2 end
+      where id = $1 returning listing`,
       [id, listing],
     );
     const said = {
@@ -232,17 +242,13 @@ export class StudioMatches {
       `with gone as (delete from krikbuzz.lineups where match_id = $1 and team_id = $2 and player_id <> all($3))
       insert into krikbuzz.lineups (match_id, team_id, player_id, position, captain, keeper)
       select $1, $2, p, n, p = $4, p = $5 from unnest($3::text[]) with ordinality v (p, n)
-      on conflict (match_id, player_id) do update set position = excluded.position, captain = excluded.captain, keeper = excluded.keeper`,
+      on conflict (match_id, player_id) do update set position = excluded.position,
+        captain = excluded.captain, keeper = excluded.keeper`,
       [id, body.team, players, String(body.captain ?? ""), String(body.keeper ?? "")],
     );
     await this.db.query("select krikbuzz.changed($1)", [id]);
-    await audit(
-      this.db,
-      user,
-      "lineup",
-      id,
-      `Picked ${players.length} players for ${(await this.db.query("select name from krikbuzz.teams where id = $1", [body.team]))[0]!.name}`,
-    );
+    const [team] = await this.db.query("select name from krikbuzz.teams where id = $1", [body.team]);
+    await audit(this.db, user, "lineup", id, `Picked ${players.length} players for ${team!.name}`);
     return this.desk(user, id);
   }
 
@@ -255,7 +261,8 @@ export class StudioMatches {
       this.read(id, 400),
       this.db.query("select listing from krikbuzz.matches where id = $1", [id]),
       this.db.query(
-        "select u.id, u.name from krikbuzz.match_scorers s join krikbuzz.users u on u.id = s.user_id where s.match_id = $1 order by s.added_at",
+        `select u.id, u.name from krikbuzz.match_scorers s
+        join krikbuzz.users u on u.id = s.user_id where s.match_id = $1 order by s.added_at`,
         [id],
       ),
     ]);
@@ -330,7 +337,8 @@ export class StudioMatches {
   async removeScorer(user: User, id: string, scorer: string) {
     const m = await matchAccess(this.db, user, id, "manage");
     const [who] = await this.db.query(
-      "delete from krikbuzz.match_scorers s using krikbuzz.users u where u.id = s.user_id and s.match_id = $1 and s.user_id::text = $2 returning u.name",
+      `delete from krikbuzz.match_scorers s using krikbuzz.users u
+      where u.id = s.user_id and s.match_id = $1 and s.user_id::text = $2 returning u.name`,
       [id, scorer],
     );
     if (who) await audit(this.db, user, "scorer", id, `${who.name} no longer scores ${m.title}`);
@@ -342,7 +350,8 @@ export class StudioMatches {
     await matchAccess(this.db, user, id, "view");
     const rows = (
       await this.db.query(
-        "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and kind = 'ball' and not undone order by seq",
+        `select krikbuzz.ball_json(b) as b from krikbuzz.balls b
+        where match_id = $1 and kind = 'ball' and not undone order by seq`,
         [id],
       )
     ).map((r) => toBall(r.b));

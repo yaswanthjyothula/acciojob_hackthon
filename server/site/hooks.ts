@@ -56,7 +56,7 @@ export interface Answer {
 }
 
 export type Send = (url: string, body: string, headers: Record<string, string>) => Promise<Answer>;
-/** Checks the address at the moment of connecting, so a name can't be pointed somewhere else in between. Redirects aren't followed. */
+/** Checks the address while connecting, so a name can't point somewhere else in between. Redirects aren't followed. */
 export const post: Send = (url, body, headers) =>
   new Promise((done, fail) => {
     const req = request(
@@ -119,10 +119,13 @@ export class Hooks {
   async list(user: User): Promise<Hook[]> {
     const rows = await this.db.query(
       `select h.id, h.kind, h.url, h.match_id as "matchId", m.title as match, h.events, h.created_at as "createdAt",
-        (select count(*) filter (where state = 'waiting')::int from krikbuzz.deliveries d where d.hook_id = h.id) as waiting,
+        (select count(*) filter (where state = 'waiting')::int
+          from krikbuzz.deliveries d where d.hook_id = h.id) as waiting,
         (select count(*) filter (where state = 'sent')::int from krikbuzz.deliveries d where d.hook_id = h.id) as sent,
-        (select count(*) filter (where state = 'failed')::int from krikbuzz.deliveries d where d.hook_id = h.id) as failed
-      from krikbuzz.hooks h left join krikbuzz.matches m on m.id = h.match_id where h.user_id = $1 order by h.created_at desc`,
+        (select count(*) filter (where state = 'failed')::int
+          from krikbuzz.deliveries d where d.hook_id = h.id) as failed
+      from krikbuzz.hooks h left join krikbuzz.matches m on m.id = h.match_id
+      where h.user_id = $1 order by h.created_at desc`,
       [user.id],
     );
     // The address itself lets anyone post to that channel, so it is never shown in full again.
@@ -177,7 +180,8 @@ export class Hooks {
   async history(user: User, id: string): Promise<Delivery[]> {
     const h = await this.mine(user, id);
     return (await this.db.query(
-      "select id, event, at, state, tries, code, ms, answer from krikbuzz.deliveries where hook_id = $1 order by id desc limit 30",
+      `select id, event, at, state, tries, code, ms, answer
+      from krikbuzz.deliveries where hook_id = $1 order by id desc limit 30`,
       [h.id],
     )) as unknown as Delivery[];
   }
@@ -195,7 +199,10 @@ export class Hooks {
   async deliver(only: number | null = null): Promise<number> {
     const due = await this.db.query(
       `update krikbuzz.deliveries d set tries = d.tries + 1, next_try = clock_timestamp() + interval '1 minute'
-      from krikbuzz.hooks h where h.id = d.hook_id and d.id in (select id from krikbuzz.deliveries where state = 'waiting' and ($1::bigint is null or id = $1) and (next_try <= clock_timestamp() or id = $1)
+      from krikbuzz.hooks h
+      where h.id = d.hook_id and d.id in (
+        select id from krikbuzz.deliveries
+        where state = 'waiting' and ($1::bigint is null or id = $1) and (next_try <= clock_timestamp() or id = $1)
         order by id limit 25 for update skip locked)
       returning d.id, d.event, d.match_id, d.seq, d.at, d.tries, h.kind, h.url, h.secret`,
       [only],
@@ -208,7 +215,8 @@ export class Hooks {
     let answer: Answer;
     try {
       const message = await this.message(d);
-      if (!message) return void (await this.db.query("delete from krikbuzz.deliveries where id = $1", [d.id])); // the scorer took that ball back
+      // Nothing to say any more: the scorer took that ball back.
+      if (!message) return void (await this.db.query("delete from krikbuzz.deliveries where id = $1", [d.id]));
       const body = JSON.stringify(bodyFor(d.kind, message));
       const t = Math.floor(start / 1000);
       const v1 = createHmac("sha256", d.secret).update(`${t}.${body}`).digest("hex");
@@ -224,7 +232,9 @@ export class Hooks {
     const ok = answer.code >= 200 && answer.code < 300;
     const over = d.event === "test" || d.tries > RETRY.length;
     await this.db.query(
-      `update krikbuzz.deliveries set state = $2, code = $3, ms = $4, answer = $5, next_try = clock_timestamp() + make_interval(mins => $6) where id = $1`,
+      `update krikbuzz.deliveries set state = $2, code = $3, ms = $4, answer = $5,
+        next_try = clock_timestamp() + make_interval(mins => $6)
+      where id = $1`,
       [
         d.id,
         ok ? "sent" : over ? "failed" : "waiting",
@@ -239,7 +249,8 @@ export class Hooks {
   /** The ball an event is about, unless the scorer has taken it back. */
   private async ball(matchId: string, seq: number): Promise<Ball | null> {
     const [row] = await this.db.query(
-      "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and seq = $2 and kind = 'ball' and not undone",
+      `select krikbuzz.ball_json(b) as b from krikbuzz.balls b
+      where match_id = $1 and seq = $2 and kind = 'ball' and not undone`,
       [matchId, seq],
     );
     return row ? toBall(row.b) : null;

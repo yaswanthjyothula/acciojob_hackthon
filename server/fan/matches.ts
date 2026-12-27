@@ -53,11 +53,14 @@ const STATUS: Record<string, MatchStatus> = {
 
 /** Only what fans may see of a team. Never who created it. */
 export const teamSql = (t: string) =>
-  `case when ${t}.id is not null then jsonb_build_object('id', ${t}.id, 'name', ${t}.name, 'short', ${t}.short, 'colour', ${t}.colour) end`;
+  `case when ${t}.id is not null
+    then jsonb_build_object('id', ${t}.id, 'name', ${t}.name, 'short', ${t}.short, 'colour', ${t}.colour) end`;
 
 const INFO = `
-  select m.*, i.runs, i.wickets, i.legal_balls, i.target, ${teamSql("h")} as home, ${teamSql("a")} as away, ${teamSql("bt")} as bat, ${teamSql("bw")} as bowl_team,
-    ${teamSql("ft")} as first_team, jsonb_build_object('runs', f.runs, 'wickets', f.wickets, 'legal_balls', f.legal_balls) as first_score,
+  select m.*, i.runs, i.wickets, i.legal_balls, i.target,
+    ${teamSql("h")} as home, ${teamSql("a")} as away, ${teamSql("bt")} as bat, ${teamSql("bw")} as bowl_team,
+    ${teamSql("ft")} as first_team,
+    jsonb_build_object('runs', f.runs, 'wickets', f.wickets, 'legal_balls', f.legal_balls) as first_score,
     n.innings as next_innings, n.started
   from krikbuzz.matches m
   left join krikbuzz.teams h on h.id = m.home_team left join krikbuzz.teams a on a.id = m.away_team
@@ -133,11 +136,14 @@ export class Matches {
     const [rows, results] = await Promise.all([
       this.db.query(`${INFO} where not m.archived and not m.practice and m.listing = 'public'
         order by m.id <> 'demo', array_position(array['live', 'innings_over', 'scheduled', 'finished'], m.phase),
-          case when m.phase = 'finished' then -extract(epoch from coalesce(m.starts_at, m.created_at)) else extract(epoch from coalesce(m.starts_at, m.created_at)) end
+          case when m.phase = 'finished' then -extract(epoch from coalesce(m.starts_at, m.created_at))
+            else extract(epoch from coalesce(m.starts_at, m.created_at)) end
         limit 40`),
       this.db.query(`
-        select i.fixture, i.result, a.name as first, a.short as "firstShort", f.runs as "firstRuns", f.wickets as "firstWickets",
-          b.name as second, b.short as "secondShort", i.runs as "secondRuns", i.wickets as "secondWickets", a.colour as "firstColour", b.colour as "secondColour"
+        select i.fixture, i.result,
+          a.name as first, a.short as "firstShort", f.runs as "firstRuns", f.wickets as "firstWickets",
+          b.name as second, b.short as "secondShort", i.runs as "secondRuns", i.wickets as "secondWickets",
+          a.colour as "firstColour", b.colour as "secondColour"
         from krikbuzz.innings i
         join krikbuzz.innings f on f.match_id = i.match_id and f.fixture = i.fixture and f.innings = 1
         join krikbuzz.teams a on a.id = f.batting_team join krikbuzz.teams b on b.id = i.batting_team
@@ -157,7 +163,8 @@ export class Matches {
     const [inns, bats, bowls, squads, extras] = await Promise.all([
       this.db.query(
         `select i.*, ${teamSql("a")} as bat, ${teamSql("b")} as bowl_team, s.headline, s.highlights, s.source
-        from krikbuzz.innings i join krikbuzz.teams a on a.id = i.batting_team join krikbuzz.teams b on b.id = i.bowling_team
+        from krikbuzz.innings i join krikbuzz.teams a on a.id = i.batting_team
+        join krikbuzz.teams b on b.id = i.bowling_team
         left join krikbuzz.summaries s on s.match_id = i.match_id and s.fixture = i.fixture and s.innings = i.innings
         where i.match_id = $1 and i.fixture = $2 order by i.innings`,
         at,
@@ -173,15 +180,18 @@ export class Matches {
         at,
       ),
       this.db.query(
-        `select t.team_id, s.player_id as id, p.name, coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
+        `select t.team_id, s.player_id as id, p.name,
+          coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
         from (select distinct batting_team as team_id from krikbuzz.innings where match_id = $1 and fixture = $2) t
         cross join lateral krikbuzz.side($1, t.team_id) s join krikbuzz.players p on p.id = s.player_id
         left join krikbuzz.lineups l on l.match_id = $1 and l.player_id = p.id order by s.spot`,
         at,
       ),
       this.db.query(
-        `select innings, coalesce(sum(extras) filter (where extra_type = 'wide'), 0)::int as wides, (count(*) filter (where extra_type = 'noball'))::int as "noBalls",
-          (coalesce(sum(extras) filter (where extra_type = 'bye'), 0) + coalesce(sum(extras - 1) filter (where extra_type = 'noball'), 0))::int as byes,
+        `select innings, coalesce(sum(extras) filter (where extra_type = 'wide'), 0)::int as wides,
+          (count(*) filter (where extra_type = 'noball'))::int as "noBalls",
+          (coalesce(sum(extras) filter (where extra_type = 'bye'), 0)
+            + coalesce(sum(extras - 1) filter (where extra_type = 'noball'), 0))::int as byes,
           coalesce(sum(extras) filter (where extra_type = 'legbye'), 0)::int as "legByes"
         from krikbuzz.balls where match_id = $1 and fixture = $2 and kind = 'ball' and not undone group by innings`,
         at,
@@ -242,8 +252,10 @@ export class Matches {
   /** Both sides as picked for this match, in batting order. */
   async squads(id: string, teams: string[]): Promise<Record<string, SquadPlayer[]>> {
     const rows = await this.db.query(
-      `select v.team, p.id, p.name, p.role, p.bowl_style as style, coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
-      from unnest($2::text[]) v (team) cross join lateral krikbuzz.side($1, v.team) s join krikbuzz.players p on p.id = s.player_id
+      `select v.team, p.id, p.name, p.role, p.bowl_style as style,
+        coalesce(l.captain, false) as captain, coalesce(l.keeper, p.role = 'wk') as keeper
+      from unnest($2::text[]) v (team) cross join lateral krikbuzz.side($1, v.team) s
+      join krikbuzz.players p on p.id = s.player_id
       left join krikbuzz.lineups l on l.match_id = $1 and l.player_id = p.id order by v.team, s.spot`,
       [id, teams],
     );
@@ -257,7 +269,8 @@ export class Matches {
     const [innings, recent, squads] = await Promise.all([
       this.scorecard(id, match.fixture),
       this.db.query(
-        "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and seq <= $2 and kind = 'ball' and not undone order by seq desc limit 60",
+        `select krikbuzz.ball_json(b) as b from krikbuzz.balls b
+        where match_id = $1 and seq <= $2 and kind = 'ball' and not undone order by seq desc limit 60`,
         [id, match.seq],
       ),
       this.squads(id, [match.home.id, match.away.id]),
@@ -271,7 +284,7 @@ export class Matches {
     };
   }
 
-  /** One finished match of the demo. The next one starts seconds later, so this is where the last scorecard stays open. */
+  /** One finished match of the demo. The next starts seconds later, so this is where the last scorecard stays open. */
   async past(id: string, fixture: number): Promise<Snapshot> {
     const known = Number.isInteger(fixture) && fixture > 0 && fixture < 2 ** 31;
     const [end] = known
@@ -285,7 +298,8 @@ export class Matches {
       this.info(id),
       this.scorecard(id, fixture),
       this.db.query(
-        "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and fixture = $2 and kind = 'ball' and not undone order by seq",
+        `select krikbuzz.ball_json(b) as b from krikbuzz.balls b
+        where match_id = $1 and fixture = $2 and kind = 'ball' and not undone order by seq`,
         [id, fixture],
       ),
     ]);
@@ -350,14 +364,18 @@ export class Matches {
   async history(user: string) {
     const [[stats], predictions] = await Promise.all([
       this.db.query(
-        `select (count(*) filter (where status = 'scored'))::int as predictions, coalesce(sum(points), 0)::int as points,
-        (count(*) filter (where points = 10))::int as exact, count(distinct (match_id, fixture))::int as matches from krikbuzz.predictions where user_id = $1`,
+        `select (count(*) filter (where status = 'scored'))::int as predictions,
+          coalesce(sum(points), 0)::int as points,
+          (count(*) filter (where points = 10))::int as exact, count(distinct (match_id, fixture))::int as matches
+        from krikbuzz.predictions where user_id = $1`,
         [user],
       ),
       this.db.query(
-        `select p.id, p.match_id as "matchId", m.title, t.short as team, p.innings, p.over_no as over, p.bucket, p.status, p.actual_runs as "actualRuns", p.points, p.created_at as at
+        `select p.id, p.match_id as "matchId", m.title, t.short as team, p.innings, p.over_no as over,
+          p.bucket, p.status, p.actual_runs as "actualRuns", p.points, p.created_at as at
         from krikbuzz.predictions p join krikbuzz.matches m on m.id = p.match_id
-        left join krikbuzz.innings i on (i.match_id, i.fixture, i.innings) = (p.match_id, p.fixture, p.innings) left join krikbuzz.teams t on t.id = i.batting_team
+        left join krikbuzz.innings i on (i.match_id, i.fixture, i.innings) = (p.match_id, p.fixture, p.innings)
+        left join krikbuzz.teams t on t.id = i.batting_team
         where p.user_id = $1 order by p.id desc limit 60`,
         [user],
       ),

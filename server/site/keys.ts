@@ -26,7 +26,8 @@ export class Keys {
   constructor(private db: Db) {}
   list = async (user: User) =>
     (await this.db.query(
-      `select id, name, start, created_at as "createdAt", used_at as "usedAt" from krikbuzz.api_keys where user_id = $1 order by created_at desc`,
+      `select id, name, start, created_at as "createdAt", used_at as "usedAt"
+      from krikbuzz.api_keys where user_id = $1 order by created_at desc`,
       [user.id],
     )) as unknown as ApiKey[];
 

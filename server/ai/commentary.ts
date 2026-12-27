@@ -163,10 +163,11 @@ export class Commentator {
     return new Map(rows.map((r) => toBall(r.b)).map((b) => [b.seq, b] as const));
   }
 
-  /** Puts balls back for the next call. After the last ball of a session no other ball will bring one, so it asks itself. */
+  /** Puts balls back for the next call. After a session's last ball no other ball will bring one, so it asks itself. */
   private async leave(matchId: string, seqs: number[]) {
     await this.db.query(
-      "update krikbuzz.balls set commentary_claimed_at = null where match_id = $1 and seq = any($2::bigint[]) and commentary is null",
+      `update krikbuzz.balls set commentary_claimed_at = null
+      where match_id = $1 and seq = any($2::bigint[]) and commentary is null`,
       [matchId, seqs],
     );
     const d = this.desk(matchId);
@@ -183,7 +184,8 @@ export class Commentator {
       const roster = (
         await this.db.query(
           `select p.name from krikbuzz.players p where p.team_id in
-        (select unnest(array[i.batting_team, i.bowling_team]) from krikbuzz.innings i join krikbuzz.matches m on m.id = i.match_id and m.fixture = i.fixture where m.id = $1)`,
+        (select unnest(array[i.batting_team, i.bowling_team]) from krikbuzz.innings i
+          join krikbuzz.matches m on m.id = i.match_id and m.fixture = i.fixture where m.id = $1)`,
           [matchId],
         )
       ).map((r) => r.name as string);
@@ -204,7 +206,8 @@ export class Commentator {
       if (items.length) {
         await this.db.query(
           `update krikbuzz.balls b set commentary = v.text
-          from unnest($2::bigint[], $3::text[]) as v (seq, text) where b.match_id = $1 and b.seq = v.seq and b.commentary is null`,
+          from unnest($2::bigint[], $3::text[]) as v (seq, text)
+          where b.match_id = $1 and b.seq = v.seq and b.commentary is null`,
           [matchId, items.map((i) => i.seq), items.map((i) => i.text)],
         );
         await this.bus.publish({ k: "commentary", m: matchId, items });

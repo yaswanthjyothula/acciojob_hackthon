@@ -21,8 +21,8 @@ interface Access {
   manage: boolean;
 }
 
-export const mayScore =
-  "(m.mode = 'manual' and ($1::text = 'owner' or m.created_by = $2 or exists (select 1 from krikbuzz.match_scorers s where s.match_id = m.id and s.user_id = $2)))";
+export const mayScore = `(m.mode = 'manual' and ($1::text = 'owner' or m.created_by = $2
+  or exists (select 1 from krikbuzz.match_scorers s where s.match_id = m.id and s.user_id = $2)))`;
 export const mayManage = "(m.mode = 'manual' and ($1::text = 'owner' or m.created_by = $2))";
 
 export const TEST_LOGINS = "(select id from krikbuzz.users where shared)";
@@ -43,7 +43,8 @@ export const mayUse = `(not t.retired and (${trusted} or t.built_in or (t.create
 
 /** Somebody's name if they have shown it already, by chatting or by calling an over. Otherwise one letter of it. */
 export const publicName = (u: string) =>
-  `case when ${u}.shared or exists (select 1 from krikbuzz.predictions p where p.user_id = ${u}.id) or exists (select 1 from krikbuzz.chat c where c.user_id = ${u}.id)
+  `case when ${u}.shared or exists (select 1 from krikbuzz.predictions p where p.user_id = ${u}.id)
+    or exists (select 1 from krikbuzz.chat c where c.user_id = ${u}.id)
     then ${u}.name else left(${u}.name, 1) || '•••' end`;
 /** A name as the person asking may see it. */
 export const nameFor = (u: string) =>
@@ -53,7 +54,9 @@ export const isGuest = (user: User) => user.role === "admin" && user.shared;
 
 export async function matchAccess(db: Db, user: User, id: string, need: "view" | "score" | "manage"): Promise<Access> {
   const [m] = await db.query(
-    `select m.id, m.title, m.mode, m.practice, m.phase, m.listing, ${mayScore} as score, ${mayManage} as manage, ${maySee} as see from krikbuzz.matches m where m.id = $3 and not m.archived`,
+    `select m.id, m.title, m.mode, m.practice, m.phase, m.listing,
+      ${mayScore} as score, ${mayManage} as manage, ${maySee} as see
+    from krikbuzz.matches m where m.id = $3 and not m.archived`,
     [user.role, user.id, id],
   );
   if (!m?.see) throw new HttpError(404, "There is no match with that id.");

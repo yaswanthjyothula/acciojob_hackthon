@@ -49,7 +49,8 @@ export class Requests {
 
   async list(user: User, done: boolean): Promise<InboxItem[]> {
     const rows = await this.db.query(
-      `select r.id, r.kind, r.at, r.name, r.email, r.detail, r.done, u.id as "userId", ${FROM_TEST_LOGIN} as test from krikbuzz.requests r
+      `select r.id, r.kind, r.at, r.name, r.email, r.detail, r.done, u.id as "userId", ${FROM_TEST_LOGIN} as test
+      from krikbuzz.requests r
       left join krikbuzz.users u on u.email = r.email and not u.shared where r.done = $1 order by r.id desc limit 100`,
       [done],
     );
@@ -61,7 +62,8 @@ export class Requests {
   }
   async close(user: User, id: number, done: boolean) {
     const [r] = await this.db.query(
-      `update krikbuzz.requests r set done = $2 where r.id = $1 and ${isGuest(user) ? FROM_TEST_LOGIN : "true"} returning r.kind`,
+      `update krikbuzz.requests r set done = $2
+      where r.id = $1 and ${isGuest(user) ? FROM_TEST_LOGIN : "true"} returning r.kind`,
       [whole(id, 1, Number.MAX_SAFE_INTEGER, "id"), done],
     );
     if (!r)

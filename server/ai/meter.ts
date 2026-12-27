@@ -1,8 +1,10 @@
 import type { Db } from "../core/db.ts";
 import { providersReady, type Feature, type Llm } from "./llm.ts";
 
-const ADD = `insert into krikbuzz.ai_stats (hour, feature, calls, failed, rejected, ms) values (date_trunc('hour', now()), $1, $2, $3, $4, $5)
-  on conflict (hour, feature) do update set calls = ai_stats.calls + excluded.calls, failed = ai_stats.failed + excluded.failed,
+const ADD = `insert into krikbuzz.ai_stats (hour, feature, calls, failed, rejected, ms)
+  values (date_trunc('hour', now()), $1, $2, $3, $4, $5)
+  on conflict (hour, feature) do update set
+    calls = ai_stats.calls + excluded.calls, failed = ai_stats.failed + excluded.failed,
     rejected = ai_stats.rejected + excluded.rejected, ms = ai_stats.ms + excluded.ms`;
 
 /** Counting must never break the thing being counted. */

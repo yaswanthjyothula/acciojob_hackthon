@@ -37,8 +37,10 @@ export class Push {
     // Alerts last for this match only: the one being played, or the next one if it hasn't started.
     const [row] = await this.db.query(
       `insert into krikbuzz.push_subscriptions (endpoint, p256dh, auth, match_id, until_fixture)
-      select $1, $2, $3, m.id, n.fixture from krikbuzz.matches m cross join lateral krikbuzz.next_over(m) n where m.id = $4
-      on conflict (endpoint, match_id) do update set until_fixture = excluded.until_fixture returning until_fixture as fixture`,
+      select $1, $2, $3, m.id, n.fixture from krikbuzz.matches m
+      cross join lateral krikbuzz.next_over(m) n where m.id = $4
+      on conflict (endpoint, match_id) do update set until_fixture = excluded.until_fixture
+      returning until_fixture as fixture`,
       [endpoint, keys.p256dh, keys.auth, matchId],
     );
     if (!row) throw new HttpError(404, "There is no match with that id.");

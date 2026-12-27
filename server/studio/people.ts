@@ -23,11 +23,15 @@ export class People {
     const owner = user.role === "owner";
     // An admin can't search by email: guessing letter by letter would reveal it.
     const rows = await this.db.query(
-      `select u.id, u.shown as name, u.email, u.role, u.shared, case when u.muted_until > now() then u.muted_until end as "mutedUntil", u.created_at as joined,
-        (select count(*)::int from krikbuzz.predictions p where p.user_id = u.id) as predictions, (select count(*)::int from krikbuzz.chat c where c.user_id = u.id) as messages,
-        (select count(*)::int from krikbuzz.match_scorers s where s.user_id = u.id) as scores, count(*) over ()::int as total
+      `select u.id, u.shown as name, u.email, u.role, u.shared,
+        case when u.muted_until > now() then u.muted_until end as "mutedUntil", u.created_at as joined,
+        (select count(*)::int from krikbuzz.predictions p where p.user_id = u.id) as predictions,
+        (select count(*)::int from krikbuzz.chat c where c.user_id = u.id) as messages,
+        (select count(*)::int from krikbuzz.match_scorers s where s.user_id = u.id) as scores,
+        count(*) over ()::int as total
       from (select u.*, ${nameFor("u")} as shown from krikbuzz.users u) u
-      where $3 = '' or position(lower($3) in lower(u.shown)) > 0 or ($1 = 'owner' and position(lower($3) in u.email) > 0)
+      where $3 = '' or position(lower($3) in lower(u.shown)) > 0
+        or ($1 = 'owner' and position(lower($3) in u.email) > 0)
       order by array_position(array['owner', 'admin', 'fan'], u.role), u.created_at desc limit 30 offset $4`,
       [user.role, user.id, search.trim().slice(0, 60), page * 30],
     );
@@ -71,7 +75,8 @@ export class People {
     if (t.shared && user.role !== "owner")
       throw new HttpError(409, "Many people share this test login, so only the owner can mute it.");
     const [r] = await this.db.query(
-      "update krikbuzz.users set muted_until = case when $2 > 0 then now() + make_interval(mins => $2) end where id = $1 returning muted_until",
+      `update krikbuzz.users set muted_until = case when $2 > 0 then now() + make_interval(mins => $2) end
+      where id = $1 returning muted_until`,
       [t.id, n],
     );
     await audit(
@@ -94,8 +99,8 @@ export class People {
   async chat(user: User, matchId: string | null): Promise<{ messages: StudioMessage[]; blocked: BlockedMessage[] }> {
     const [messages, blocked] = await Promise.all([
       this.db.query(
-        `select c.id, c.user_id as "userId", c.user_name as name, c.text, c.created_at as at, c.hidden, c.match_id as "matchId", u.role,
-        case when u.muted_until > now() then u.muted_until end as "mutedUntil"
+        `select c.id, c.user_id as "userId", c.user_name as name, c.text, c.created_at as at, c.hidden,
+          c.match_id as "matchId", u.role, case when u.muted_until > now() then u.muted_until end as "mutedUntil"
         from krikbuzz.chat c join krikbuzz.users u on u.id = c.user_id join krikbuzz.matches m on m.id = c.match_id
         where ($3::text is null or c.match_id = $3) and ${maySee} order by c.id desc limit 100`,
         [user.role, user.id, matchId],

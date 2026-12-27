@@ -20,8 +20,35 @@ const GOOD: Record<StatusPart["id"], string> = {
 };
 
 const MS: Partial<Record<StatusPart["id"], string>> = { web: "web_ms", api: "api_ms", database: "db_ms" };
-/** A check nobody answered within this time counts as down. */
-const WAIT = "interval '45 seconds'";
+
+/** The columns of a query about every part: whether it passed and, where it is timed, how long it took. */
+const columns = (passed: (test: string) => string, took: (ms: string) => string) =>
+  PARTS.map(({ id }) => `${passed(GOOD[id])} as "${id}"${MS[id] ? `, ${took(MS[id])} as "${id}Ms"` : ""}`).join(", ");
+const LATEST = columns(
+  (test) => test,
+  (ms) => ms,
+);
+const PER_DAY = columns(
+  (test) => `count(*) filter (where ${test})::int`,
+  (ms) => `avg(${ms})::int`,
+);
+
+/** The timer starts with the database. Until the site is up for the first time there is nobody to answer it. */
+const SINCE = "(select min(at) from krikbuzz.checks where db_ms is not null)";
+/** A check that has its answer, or that nobody answered within 45 seconds. The second kind counts as down. */
+const DONE = `(at >= ${SINCE} and (at < clock_timestamp() - interval '45 seconds' or db_ms is not null))`;
+const LAST_60_DAYS = `from krikbuzz.checks where ${DONE} and at > now() - interval '60 days'`;
+
+/** Failed checks next to each other are one incident. A single miss can be the network, so an incident needs two. */
+const incidents = ({ id, name }: Pick<StatusPart, "id" | "name">) => `
+  select '${name}' as part, min(at) as at, max(at) as last, count(*)::int as n, bool_or(newest) as open
+  from (
+    select at, ok, n - row_number() over (partition by ok order by at) as run, n = total as newest
+    from (
+      select at, ${GOOD[id]} as ok, row_number() over (order by at) as n, count(*) over () as total ${LAST_60_DAYS}
+    ) numbered
+  ) runs
+  where not ok group by run having count(*) >= 2`;
 
 export class Status {
   constructor(private db: Db) {}
@@ -55,7 +82,8 @@ export class Status {
       site ? get("/api/health") : null,
       time(() => this.db.query("select 1")),
       this.db.query(
-        "select count(*)::int as n from krikbuzz.deliveries where state = 'waiting' and tries = 0 and at < now() - interval '5 minutes'",
+        `select count(*)::int as n from krikbuzz.deliveries
+        where state = 'waiting' and tries = 0 and at < now() - interval '5 minutes'`,
       ),
     ]);
     await this.db.query("update krikbuzz.checks set web_ms = $2, api_ms = $3, db_ms = $4, hooks = $5 where at = $1", [
@@ -69,28 +97,14 @@ export class Status {
   }
 
   async read(): Promise<SiteStatus> {
-    // The timer starts with the database. Until the site is up for the first time there is nobody to answer it.
-    const from = "(select min(at) from krikbuzz.checks where db_ms is not null)";
-    const done = `(at >= ${from} and (at < clock_timestamp() - ${WAIT} or db_ms is not null))`;
     const [days, [now], bad, [first]] = await Promise.all([
-      this.db
-        .query(`select to_char(at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as day, count(*)::int as checks, ${PARTS.map((p) => `count(*) filter (where ${GOOD[p.id]})::int as "${p.id}"${MS[p.id] ? `, avg(${MS[p.id]})::int as "${p.id}Ms"` : ""}`).join(", ")}
-        from krikbuzz.checks where ${done} and at > now() - interval '60 days' group by 1 order by 1`),
       this.db.query(
-        `select at, ${PARTS.map((p) => `${GOOD[p.id]} as "${p.id}"${MS[p.id] ? `, ${MS[p.id]} as "${p.id}Ms"` : ""}`).join(", ")} from krikbuzz.checks where ${done} order by at desc limit 1`,
+        `select to_char(at at time zone 'Asia/Kolkata', 'YYYY-MM-DD') as day, count(*)::int as checks, ${PER_DAY}
+        ${LAST_60_DAYS} group by 1 order by 1`,
       ),
-      // Failed checks next to each other are one incident. A single miss can be the network, so an incident needs two.
-      this.db.query(
-        PARTS.map(
-          (
-            p,
-          ) => `select '${p.name}' as part, min(at) as at, max(at) as last, count(*)::int as n, bool_or(newest) as open from (
-          select at, ok, n - row_number() over (partition by ok order by at) as run, n = total as newest from (
-            select at, ${GOOD[p.id]} as ok, row_number() over (order by at) as n, count(*) over () as total from krikbuzz.checks where ${done} and at > now() - interval '60 days') x) y
-        where not ok group by run having count(*) >= 2`,
-        ).join(" union all ") + " order by at desc limit 20",
-      ),
-      this.db.query(`select ${from} as at`),
+      this.db.query(`select at, ${LATEST} from krikbuzz.checks where ${DONE} order by at desc limit 1`),
+      this.db.query(`${PARTS.map(incidents).join(" union all ")} order by at desc limit 20`),
+      this.db.query(`select ${SINCE} as at`),
     ]);
     const fresh = now && Date.now() - new Date(now.at).getTime() < 15 * 60_000;
     const light = (id: StatusPart["id"]): Light =>
@@ -115,12 +129,21 @@ export class Status {
 
   async facts(): Promise<SiteFacts> {
     const [[n], teams] = await Promise.all([
-      this.db
-        .query(`select (select coalesce(sum(last_seq), 0)::int from krikbuzz.matches) as balls, (select count(*)::int from krikbuzz.predictions) as predictions,
-        (select count(*)::int from krikbuzz.chat where not hidden) as messages, (select coalesce(sum(case when mode = 'auto' then fixture else 1 end), 0)::int from krikbuzz.matches where not practice and listing = 'public') as matches`),
+      this.db.query(
+        `select (select coalesce(sum(last_seq), 0)::int from krikbuzz.matches) as balls,
+          (select count(*)::int from krikbuzz.predictions) as predictions,
+          (select count(*)::int from krikbuzz.chat where not hidden) as messages,
+          (select coalesce(sum(case when mode = 'auto' then fixture else 1 end), 0)::int
+            from krikbuzz.matches where not practice and listing = 'public') as matches`,
+      ),
       // Teams that really are on here: the four in the demo, and any that has played a listed match.
       this.db.query(
-        `select t.name, t.short, t.colour from krikbuzz.teams t where t.built_in or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and m.listing = 'public' and not m.practice and not m.archived and m.last_seq > 0) order by t.created_at limit 12`,
+        `select t.name, t.short, t.colour from krikbuzz.teams t
+        where t.built_in or exists (
+          select 1 from krikbuzz.matches m
+          where t.id in (m.home_team, m.away_team) and m.listing = 'public' and not m.practice
+            and not m.archived and m.last_seq > 0)
+        order by t.created_at limit 12`,
       ),
     ]);
     return { ...n, teams, ai: providersReady() } as SiteFacts;

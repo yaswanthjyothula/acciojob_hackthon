@@ -264,7 +264,7 @@ const TABLES: Record<string, Kept> = {
   },
 };
 
-/** The rows of a table that the public test admin may read: matches anybody could find, and what was done with a test login. */
+/** Which rows the public test admin may read: matches anybody could find, and what was done with a test login. */
 function openRows(name: string): string {
   const teams = `(select t.id from krikbuzz.teams t where t.built_in or t.created_by in ${TEST_LOGINS}
     or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and m.id in ${OPEN_MATCHES}))`;
@@ -274,6 +274,10 @@ function openRows(name: string): string {
   if (name === "audit") return `user_id in ${TEST_LOGINS}`;
   return "Match" in TABLES[name]!.show ? `match_id in ${OPEN_MATCHES}` : "true";
 }
+
+/** Counts a table's rows from the last 24 hours. */
+const lastDay = (table: string, at: string, which = "true") =>
+  `(select count(*)::int from krikbuzz.${table} where ${at} > now() - interval '24 hours' and ${which})`;
 
 function store() {
   const url = poolUrl();
@@ -293,31 +297,37 @@ export class Insight {
 
   private async watching() {
     const [r] = await this.db.query(
-      "select coalesce(sum(fans), 0)::int as fans, count(distinct instance)::int as instances from krikbuzz.presence where at > now() - interval '30 seconds'",
+      `select coalesce(sum(fans), 0)::int as fans, count(distinct instance)::int as instances
+      from krikbuzz.presence where at > now() - interval '30 seconds'`,
     );
     return r as { fans: number; instances: number };
   }
 
-  activity = async (user: User, before = Number.MAX_SAFE_INTEGER, match: string | null = null, limit = 50) =>
-    (await this.db.query(
-      `
-    select a.id, a.at, a.user_name as who, a.action, a.match_id as "matchId", m.title as match, a.detail from krikbuzz.audit a left join krikbuzz.matches m on m.id = a.match_id
-    where a.id < $1 and ($2::text is null or a.match_id = $2) and (a.user_id = $4 or ${user.role === "fan" ? "false" : isGuest(user) ? `a.user_id in ${TEST_LOGINS}` : "true"}) order by a.id desc limit $3`,
+  async activity(user: User, before = Number.MAX_SAFE_INTEGER, match: string | null = null, limit = 50) {
+    const others = user.role === "fan" ? "false" : isGuest(user) ? `a.user_id in ${TEST_LOGINS}` : "true";
+    const rows = await this.db.query(
+      `select a.id, a.at, a.user_name as who, a.action, a.match_id as "matchId", m.title as match, a.detail
+      from krikbuzz.audit a left join krikbuzz.matches m on m.id = a.match_id
+      where a.id < $1 and ($2::text is null or a.match_id = $2) and (a.user_id = $4 or ${others})
+      order by a.id desc limit $3`,
       [before, match, limit, user.id],
-    )) as Activity[];
+    );
+    return rows as Activity[];
+  }
 
   async overview(user: User): Promise<Overview> {
     const [matches, watching, [today], activity] = await Promise.all([
       this.matches.list(user, { only: "now" }),
       this.watching(),
-      this.db
-        .query(`select (select count(*)::int from krikbuzz.balls where kind = 'ball' and bowled_at > now() - interval '24 hours') as balls,
-        (select count(*)::int from krikbuzz.balls where kind = 'ball' and scored_by is not null and bowled_at > now() - interval '24 hours') as scored,
-        (select count(*)::int from krikbuzz.predictions where created_at > now() - interval '24 hours') as predictions,
-        (select count(*)::int from krikbuzz.chat where created_at > now() - interval '24 hours') as messages,
-        (select count(*)::int from krikbuzz.chat_blocked where at > now() - interval '24 hours') as blocked,
-        (select count(*)::int from krikbuzz.ask_log where at > now() - interval '24 hours') as questions,
-        (select count(*)::int from krikbuzz.users where created_at > now() - interval '24 hours') as accounts`),
+      this.db.query(
+        `select ${lastDay("balls", "bowled_at", "kind = 'ball'")} as balls,
+          ${lastDay("balls", "bowled_at", "kind = 'ball' and scored_by is not null")} as scored,
+          ${lastDay("predictions", "created_at")} as predictions,
+          ${lastDay("chat", "created_at")} as messages,
+          ${lastDay("chat_blocked", "at")} as blocked,
+          ${lastDay("ask_log", "at")} as questions,
+          ${lastDay("users", "created_at")} as accounts`,
+      ),
       this.activity(user, undefined, null, 8),
     ]);
     // Numbers about the whole site are for the people who run it.
@@ -328,16 +338,12 @@ export class Insight {
 
   async data(): Promise<DataOverview> {
     const names = Object.keys(TABLES);
-    const rows = await this.db.query(
-      names
-        .map(
-          (
-            n,
-          ) => `select '${n}' as name, count(*)::int as rows, ${TABLES[n]!.at ? `max(${TABLES[n]!.at})` : "null::timestamptz"} as last,
-      pg_total_relation_size('krikbuzz.${n}')::bigint as bytes from krikbuzz.${n}`,
-        )
-        .join(" union all "),
-    );
+    const measured = names.map((n) => {
+      const { at } = TABLES[n]!;
+      return `select '${n}' as name, count(*)::int as rows, ${at ? `max(${at})` : "null::timestamptz"} as last,
+        pg_total_relation_size('krikbuzz.${n}')::bigint as bytes from krikbuzz.${n}`;
+    });
+    const rows = await this.db.query(measured.join(" union all "));
     const tables: DataTable[] = names.map((n) => {
       const r = rows.find((x) => x.name === n)!;
       const { label, about, keep } = TABLES[n]!;
@@ -352,8 +358,11 @@ export class Insight {
     const guest = isGuest(user);
     const show = guest && name === "users" ? { ...t.show, Name: publicName("users") } : t.show;
     const columns = Object.keys(show);
+    const shown = columns.map((c) => `${show[c]} as "${c}"`).join(", ");
+    const allowed = guest ? openRows(name) : "true";
+    const newest = t.at ? `${t.at} desc nulls last` : "1";
     const rows = await this.db.query(
-      `select ${columns.map((c) => `${show[c]} as "${c}"`).join(", ")} from krikbuzz.${name} where ${guest ? openRows(name) : "true"} order by ${t.at ? `${t.at} desc nulls last` : "1"} limit 25`,
+      `select ${shown} from krikbuzz.${name} where ${allowed} order by ${newest} limit 25`,
     );
     return {
       ...t,
@@ -368,21 +377,30 @@ export class Insight {
     const [watching, [beat], features, questions, today, [written]] = await Promise.all([
       this.watching(),
       // The gap between each demo ball and the one before it, over the last ten minutes.
-      this.db
-        .query(`with g as (select bowled_at, extract(epoch from bowled_at - lag(bowled_at) over (order by seq)) * 1000 as gap
+      this.db.query(
+        `with gaps as (
+          select bowled_at, extract(epoch from bowled_at - lag(bowled_at) over (order by seq)) * 1000 as gap
           from krikbuzz.balls where match_id = 'demo' and bowled_at > now() - interval '10 minutes')
-        select (extract(epoch from clock_timestamp() - max(bowled_at)) * 1000)::int as "lastBallMs", avg(gap)::int as "averageMs", max(gap)::int as "longestMs" from g`),
-      this.db
-        .query(`select feature, sum(calls)::int as calls, sum(failed)::int as failed, sum(rejected)::int as rejected, coalesce(sum(ms) / nullif(sum(calls), 0), 0)::int as "averageMs"
-        from krikbuzz.ai_stats where hour > now() - interval '24 hours' group by feature order by feature`),
+        select (extract(epoch from clock_timestamp() - max(bowled_at)) * 1000)::int as "lastBallMs",
+          avg(gap)::int as "averageMs", max(gap)::int as "longestMs"
+        from gaps`,
+      ),
+      this.db.query(
+        `select feature, sum(calls)::int as calls, sum(failed)::int as failed, sum(rejected)::int as rejected,
+          coalesce(sum(ms) / nullif(sum(calls), 0), 0)::int as "averageMs"
+        from krikbuzz.ai_stats where hour > now() - interval '24 hours' group by feature order by feature`,
+      ),
       this.db.query(
         `select id, at, match_id as "matchId", question, answer, refused, source, ms from krikbuzz.ask_log
         where ${isGuest(user) ? `match_id in ${OPEN_MATCHES}` : "true"} order by id desc limit 30`,
       ),
       answersToday(this.db, "commentary"),
-      this.db
-        .query(`select count(*)::int as balls, count(*) filter (where commentary is not null and commentary_source = 'ai')::int as ai
-        from (select * from krikbuzz.balls where match_id = 'demo' and kind = 'ball' order by seq desc limit 100) latest`),
+      this.db.query(
+        `select count(*)::int as balls,
+          count(*) filter (where commentary is not null and commentary_source = 'ai')::int as ai
+        from (
+          select * from krikbuzz.balls where match_id = 'demo' and kind = 'ball' order by seq desc limit 100) latest`,
+      ),
     ]);
     return {
       store: store().store,
