@@ -10,8 +10,8 @@ import { Sheet } from "../../ui/Sheet.tsx";
 import { PageHead, Trouble } from "./Overview.tsx";
 
 const ROLES: [Role, string, string][] = [
-  ["fan", "Fan", "Predicts, chats, and scores matches they're added to."],
-  ["admin", "Admin", "Creates matches and teams, scores them, and looks after chat."],
+  ["fan", "Fan", "Predicts and chats. Runs their own matches, and scores the ones they're added to."],
+  ["admin", "Admin", "Also looks after chat, and decides which matches are on the public Matches page."],
   ["owner", "Owner", "Everything, including roles and email addresses."],
 ];
 const muted = (p: Person) => !!p.mutedUntil && new Date(p.mutedUntil) > new Date();

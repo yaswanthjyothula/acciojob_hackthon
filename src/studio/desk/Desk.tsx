@@ -480,6 +480,7 @@ export default function DeskPage({ id }: { id: string }) {
           press={press}
           can={s.can}
           scorers={s.scorers}
+          listing={s.listing}
           sharing={sharing}
           setSharing={setSharing}
         />

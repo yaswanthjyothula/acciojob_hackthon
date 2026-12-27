@@ -218,12 +218,10 @@ export function Account({ quiet = "btn quiet small" }: { quiet?: string }) {
         <Icon name="user" />
         Your account
       </Link>
-      {s.user.studio && (
-        <Link href="/studio">
-          <Icon name="card" />
-          Open Studio
-        </Link>
-      )}
+      <Link href="/studio">
+        <Icon name="card" />
+        {s.user.studio ? "Open Studio" : "Score a match"}
+      </Link>
       {s.user.shared && (
         <button type="button" onClick={() => void enterDemo(s.user.role === "fan" ? "admin" : "fan")}>
           <Icon name="swap" />

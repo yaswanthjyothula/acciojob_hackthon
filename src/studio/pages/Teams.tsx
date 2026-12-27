@@ -2,7 +2,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import { parseRoster, SQUAD_LIMIT, type NewPlayer } from "../../../shared/roster.ts";
 import type { StudioPlayer, StudioTeam } from "../../../shared/studio.ts";
 import { api, type ApiError } from "../../lib/api.ts";
-import { toast, useLoad, useSession } from "../../lib/hooks.ts";
+import { toast, useLoad } from "../../lib/hooks.ts";
 import { go, Link } from "../../lib/nav.tsx";
 import { Bones, Crest, inKit, plural } from "../../ui/bits.tsx";
 import { Icon } from "../../ui/icons.tsx";
@@ -62,10 +62,15 @@ function Roster({ text, onText, list }: { text: string; onText(t: string): void;
   );
 }
 
-function TeamForm({ team, onDone }: { team?: StudioTeam; onDone(id: string): void }) {
+/** A colour none of these teams wears, so two new sides never start out in the same kit. */
+const freeColour = (taken: string[]) =>
+  [...COLOURS.slice(4), ...COLOURS].find((c) => !taken.includes(c)) ?? COLOURS[4]!;
+
+function TeamForm({ team, taken = [], onDone }: { team?: StudioTeam; taken?: string[]; onDone(id: string): void }) {
   const [name, setName] = useState(team?.name ?? "");
   const [short, setShort] = useState(team?.short ?? "");
-  const [colour, setColour] = useState(team?.colour ?? COLOURS[4]!);
+  const [picked, setColour] = useState(team?.colour);
+  const colour = picked ?? freeColour(taken);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(!!team);
@@ -164,15 +169,22 @@ function TeamForm({ team, onDone }: { team?: StudioTeam; onDone(id: string): voi
   );
 }
 
+/** Where a new team leads: to its page, or back to the match it was made for. */
+function after(team: string) {
+  const from = new URLSearchParams(location.search);
+  if (from.get("for") !== "match") return `/studio/teams/${team}`;
+  const home = from.get("home");
+  return `/studio/matches/new?${new URLSearchParams(home ? { home, away: team } : { home: team })}`;
+}
+
 export default function Teams({ id }: { id?: string }) {
-  const s = useSession()!;
   const { data, error, reload } = useLoad<{ teams: StudioTeam[] }>("/studio/teams");
   if (error && !data) return <Trouble message={error.message} again={reload} />;
   if (id === "new")
     return (
       <>
         <PageHead title="New team" about="A name, a colour and a list of players. It takes about a minute." />
-        <TeamForm onDone={(x) => void go(`/studio/teams/${x}`)} />
+        <TeamForm taken={data?.teams.map((t) => t.colour)} onDone={(x) => void go(after(x))} />
       </>
     );
   if (!data) return <Bones n={7} />;
@@ -191,12 +203,10 @@ export default function Teams({ id }: { id?: string }) {
   return (
     <>
       <PageHead title="Teams">
-        {s.user.role !== "fan" && (
-          <Link className="btn primary" href="/studio/teams/new">
-            <Icon name="plus" />
-            New team
-          </Link>
-        )}
+        <Link className="btn primary" href="/studio/teams/new">
+          <Icon name="plus" />
+          New team
+        </Link>
       </PageHead>
       <ul className="team-grid">
         {data.teams.map((t) => (

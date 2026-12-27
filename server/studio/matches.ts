@@ -6,7 +6,7 @@ import type { Db } from "../core/db.ts";
 import { asRefusal, HttpError } from "../core/errors.ts";
 import type { Limit } from "../core/http.ts";
 import { teamSql, toBall } from "../fan/matches.ts";
-import { audit, matchAccess, mayManage, mayScore } from "./access.ts";
+import { audit, isGuest, matchAccess, mayManage, mayScore, maySee, mayUse, nameFor } from "./access.ts";
 import { actions, detail, moment, whole, words } from "./input.ts";
 
 const SIDE = 11;
@@ -24,9 +24,9 @@ export class StudioMatches {
   ): Promise<StudioMatch[]> {
     const rows = await this.db.query(
       `
-      select m.id, m.title, m.venue, m.mode, m.practice, m.archived, m.overs, m.phase, m.starts_at as "startsAt", m.created_at as "createdAt", m.result, m.innings, m.last_seq as seq,
+      select m.id, m.title, m.venue, m.mode, m.practice, m.listing, m.archived, m.overs, m.phase, m.starts_at as "startsAt", m.created_at as "createdAt", m.result, m.innings, m.last_seq as seq,
         coalesce(${teamSql("h")}, ${teamSql("bt")}) as home, coalesce(${teamSql("a")}, ${teamSql("bw")}) as away, bt.short as batting,
-        coalesce(i.runs, 0) as runs, coalesce(i.wickets, 0) as wickets, coalesce(i.legal_balls, 0) as "legalBalls", i.target, u.name as "createdBy",
+        coalesce(i.runs, 0) as runs, coalesce(i.wickets, 0) as wickets, coalesce(i.legal_balls, 0) as "legalBalls", i.target, ${nameFor("u")} as "createdBy",
         (select coalesce(sum(p.fans), 0)::int from krikbuzz.presence p where p.match_id = m.id and p.at > now() - interval '30 seconds') as watching,
         jsonb_build_object('score', ${mayScore}, 'manage', ${mayManage}) as can
       from krikbuzz.matches m
@@ -34,7 +34,7 @@ export class StudioMatches {
       left join krikbuzz.innings i on i.match_id = m.id and i.fixture = m.fixture and i.innings = m.innings
       left join krikbuzz.teams bt on bt.id = i.batting_team left join krikbuzz.teams bw on bw.id = i.bowling_team
       left join krikbuzz.users u on u.id = m.created_by
-      where m.archived = $3 and (not m.practice or $1 = 'owner' or m.created_by = $2) and ($1 <> 'fan' or ${mayScore})
+      where m.archived = $3 and (not m.practice or $1 = 'owner' or m.created_by = $2) and ${maySee}
         and (not $4 or m.phase <> 'finished')
       order by m.mode = 'auto' desc, array_position(array['live', 'innings_over', 'scheduled', 'finished'], m.phase), coalesce(m.starts_at, m.created_at) desc
       limit 100`,
@@ -43,12 +43,12 @@ export class StudioMatches {
     return rows as StudioMatch[];
   }
 
-  private async sides(home: unknown, away: unknown) {
+  private async sides(user: User, home: unknown, away: unknown) {
     if (home === away) throw new HttpError(400, "Choose two different teams.");
     const teams = await this.db.query(
       `select t.id, t.name, t.short, (select count(*)::int from krikbuzz.players p where p.team_id = t.id and p.active) as players
-      from krikbuzz.teams t where t.id in ($1, $2)`,
-      [home, away],
+      from krikbuzz.teams t where t.id in ($3, $4) and ${mayUse}`,
+      [user.role, user.id, home, away],
     );
     if (teams.length !== 2) throw new HttpError(400, "Choose both teams.");
     const thin = teams.find((t) => t.players < 2);
@@ -58,15 +58,16 @@ export class StudioMatches {
 
   async create(user: User, body: any): Promise<{ id: string }> {
     const practice = body.practice === true;
-    if (user.role === "fan" && !practice)
-      throw new HttpError(403, "Only an admin can create a match. You can start a practice match.");
+    // An admin's match is public unless they say otherwise. With the shared login it's the other way round.
+    const listed = user.role !== "fan" && !user.shared ? body.listed !== false : body.listed === true;
+    const listing = !listed ? "link" : user.role === "fan" ? "asked" : "public";
     await this.limit(
       `studio:match:${user.id}`,
       20,
       3_600_000,
       "That's 20 new matches in an hour. Take a break, then carry on.",
     );
-    const teams = await this.sides(body.home, body.away);
+    const teams = await this.sides(user, body.home, body.away);
     const title = words(body.title ?? (practice ? "Practice match" : ""), 60, "a title");
     const venue = words(body.venue ?? "", 80, "the venue", true);
     const overs = whole(body.overs, 1, 50, "Overs");
@@ -78,11 +79,11 @@ export class StudioMatches {
         : whole(body.bowlerLimit, 1, 50, "Overs per bowler");
     const startsAt = moment(body.startsAt);
     const short = (t: any) => t.short.toLowerCase().replace(/[^a-z0-9]/g, "") || "team";
-    const id = `${short(teams[body.home])}-${short(teams[body.away])}-${randomBytes(3).toString("hex")}`;
+    const id = `${short(teams[body.home])}-${short(teams[body.away])}-${randomBytes(5).toString("hex")}`;
     await this.db.query(
-      `insert into krikbuzz.matches (id, title, venue, overs, bowler_limit, mode, phase, practice, home_team, away_team, starts_at, created_by)
-      values ($1, $2, $3, $4, $5, 'manual', 'scheduled', $6, $7, $8, $9, $10)`,
-      [id, title, venue, overs, limit, practice, body.home, body.away, startsAt, user.id],
+      `insert into krikbuzz.matches (id, title, venue, overs, bowler_limit, mode, phase, practice, listing, home_team, away_team, starts_at, created_by)
+      values ($1, $2, $3, $4, $5, 'manual', 'scheduled', $6, $7, $8, $9, $10, $11)`,
+      [id, title, venue, overs, limit, practice, practice ? "link" : listing, body.home, body.away, startsAt, user.id],
     );
     // The first eleven names are a fair guess at the side. The scorer can change it until the first ball.
     await this.db.query(
@@ -144,6 +145,29 @@ export class StudioMatches {
     return { ok: true };
   }
 
+  /** The public list is on the home page, so a fan asks for a place there and an admin gives it. */
+  async setListing(user: User, id: string, listed: unknown) {
+    const m = await matchAccess(this.db, user, id, "view");
+    if (m.practice) throw new HttpError(409, "A practice match is only for people with its link.");
+    if (user.role === "fan" && !m.manage)
+      throw new HttpError(403, "Only the person who created this match can change that.");
+    if (isGuest(user) && !m.manage && listed !== true && m.listing === "public")
+      throw new HttpError(403, "This is a shared test login. It can't take somebody's match off the page.");
+    const listing = listed !== true ? "link" : user.role === "fan" ? "asked" : "public";
+    // Asking again doesn't take down a match that is already up.
+    const [now] = await this.db.query(
+      "update krikbuzz.matches set listing = case when listing = 'public' and $2 = 'asked' then listing else $2 end where id = $1 returning listing",
+      [id, listing],
+    );
+    const said = {
+      asked: `Asked for a place on the public list for ${m.title}`,
+      public: `Put ${m.title} on the public list`,
+      link: `Took ${m.title} off the public list`,
+    };
+    await audit(this.db, user, "listing", id, said[listing]);
+    return { listing: now!.listing as string };
+  }
+
   async restore(user: User, id: string) {
     const [m] = await this.db.query(
       `update krikbuzz.matches m set archived = false where m.id = $3 and m.archived and ${mayManage} returning title`,
@@ -195,14 +219,20 @@ export class StudioMatches {
 
   async desk(user: User, id: string): Promise<DeskReply> {
     const m = await matchAccess(this.db, user, id, "view");
-    const [desk, scorers] = await Promise.all([
+    const [desk, [row], scorers] = await Promise.all([
       this.read(id, 400),
+      this.db.query("select listing from krikbuzz.matches where id = $1", [id]),
       this.db.query(
         "select u.id, u.name from krikbuzz.match_scorers s join krikbuzz.users u on u.id = s.user_id where s.match_id = $1 order by s.added_at",
         [id],
       ),
     ]);
-    return { desk, can: { score: m.score, manage: m.manage }, scorers: scorers as DeskReply["scorers"] };
+    return {
+      desk,
+      can: { score: m.score, manage: m.manage },
+      listing: row!.listing,
+      scorers: scorers as DeskReply["scorers"],
+    };
   }
 
   /** Plays the presses in order and stops at the first one refused. Returns the desk as it now stands, either way. */

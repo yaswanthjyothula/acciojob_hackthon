@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { StudioMatch, StudioTeam } from "../../../shared/studio.ts";
-import { api, type ApiError } from "../../lib/api.ts";
+import { api, refreshSession, type ApiError } from "../../lib/api.ts";
 import { toast, useLoad, useSession } from "../../lib/hooks.ts";
 import { go, Link } from "../../lib/nav.tsx";
 import { share } from "../../lib/share.ts";
@@ -17,7 +17,8 @@ export function Matches({ making }: { making: boolean }) {
     `/studio/matches${archived ? "?archived=1" : ""}`,
     8000,
   );
-  if (making) return <NewMatch admin={s.user.role !== "fan"} />;
+  const admin = s.user.role !== "fan";
+  if (making) return <NewMatch admin={admin} show={admin && !s.user.shared} />;
   const act = async (run: () => Promise<unknown>, said: string) => {
     try {
       await run();
@@ -27,13 +28,16 @@ export function Matches({ making }: { making: boolean }) {
       toast((e as ApiError).message, "bad");
     }
   };
+  const setListed = (m: StudioMatch, listed: boolean, said: string) =>
+    void act(() => api("POST", `/studio/matches/${m.id}/listing`, { listed }), said);
+  /** Matches whose creators would like to be on the public list. Only an admin can say yes. */
+  const waiting = (m: StudioMatch) => admin && !archived && m.listing === "asked";
+  const rest = data?.matches.filter((m) => !waiting(m)) ?? [];
   const groups: [string, StudioMatch[]][] = [
-    [
-      "On now",
-      data?.matches.filter((m) => m.phase === "live" || m.phase === "innings_over" || m.phase === "match_over") ?? [],
-    ],
-    ["Coming up", data?.matches.filter((m) => m.phase === "scheduled") ?? []],
-    ["Finished", data?.matches.filter((m) => m.phase === "finished") ?? []],
+    ["Asking for a place on the Matches page", data?.matches.filter(waiting) ?? []],
+    ["On now", rest.filter((m) => m.phase === "live" || m.phase === "innings_over" || m.phase === "match_over")],
+    ["Coming up", rest.filter((m) => m.phase === "scheduled")],
+    ["Finished", rest.filter((m) => m.phase === "finished")],
   ];
   return (
     <>
@@ -72,6 +76,26 @@ export function Matches({ making }: { making: boolean }) {
                     <MatchRow
                       key={m.id}
                       m={m}
+                      foot={
+                        waiting(m) && (
+                          <>
+                            <button
+                              type="button"
+                              className="btn primary small"
+                              onClick={() => setListed(m, true, `${m.title} is on the Matches page.`)}
+                            >
+                              Put it on the page
+                            </button>
+                            <button
+                              type="button"
+                              className="btn quiet small"
+                              onClick={() => setListed(m, false, `${m.title} stays with people who have the link.`)}
+                            >
+                              Not now
+                            </button>
+                          </>
+                        )
+                      }
                       actions={
                         m.mode === "manual" && (
                           <Menu label={`More for ${m.title}`} className="icon-btn" button={<Icon name="more" />}>
@@ -88,6 +112,19 @@ export function Matches({ making }: { making: boolean }) {
                               >
                                 <Icon name="share" />
                                 Share
+                              </button>
+                            )}
+                            {admin && !archived && !m.practice && !waiting(m) && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  m.listing === "public"
+                                    ? setListed(m, false, `${m.title} is off the Matches page.`)
+                                    : setListed(m, true, `${m.title} is on the Matches page.`)
+                                }
+                              >
+                                <Icon name={m.listing === "public" ? "close" : "live"} />
+                                {m.listing === "public" ? "Take it off the Matches page" : "Put it on the Matches page"}
                               </button>
                             )}
                             {m.can.manage &&
@@ -134,14 +171,16 @@ export function Matches({ making }: { making: boolean }) {
   );
 }
 
-function NewMatch({ admin }: { admin: boolean }) {
+function NewMatch({ admin, show }: { admin: boolean; show: boolean }) {
   const { data, error, reload } = useLoad<{ teams: StudioTeam[] }>("/studio/teams");
-  const [home, setHome] = useState("");
-  const [away, setAway] = useState("");
+  // Somebody who left to add a team comes back with it picked.
+  const [home, setHome] = useState(() => new URLSearchParams(location.search).get("home") ?? "");
+  const [away, setAway] = useState(() => new URLSearchParams(location.search).get("away") ?? "");
   const [overs, setOvers] = useState(20);
   const [problem, setProblem] = useState("");
   const [busy, setBusy] = useState(false);
-  const [practice, setPractice] = useState(!admin);
+  const [practice, setPractice] = useState(false);
+  const [listed, setListed] = useState(show);
   const pick = (id: string) => {
     if (home === id) return setHome("");
     if (away === id) return setAway("");
@@ -163,10 +202,12 @@ function NewMatch({ admin }: { admin: boolean }) {
         away,
         overs,
         practice,
+        listed,
         title: String(f.get("title") || "") || (practice ? undefined : `${h!.short} v ${a!.short}`),
         venue: f.get("venue"),
         startsAt: at ? new Date(at).toISOString() : null,
       });
+      await refreshSession(); // the first match gives an account its own place in Studio
       await go(`/studio/match/${id}`);
     } catch (err) {
       setProblem((err as ApiError).message);
@@ -198,13 +239,11 @@ function NewMatch({ admin }: { admin: boolean }) {
                 <small>{t.players.length < 2 ? "Needs players" : plural(t.players.length, "player")}</small>
               </button>
             ))}
-            {admin && (
-              <Link className="tile team add" href="/studio/teams/new">
-                <Icon name="plus" />
-                <strong>Add a team</strong>
-                <small>Paste your list</small>
-              </Link>
-            )}
+            <Link className="tile team add" href={`/studio/teams/new?for=match${home ? `&home=${home}` : ""}`}>
+              <Icon name="plus" />
+              <strong>Add a team</strong>
+              <small>Paste your list</small>
+            </Link>
           </div>
         )}
       </fieldset>
@@ -249,17 +288,33 @@ function NewMatch({ admin }: { admin: boolean }) {
           <small>Leave empty to start now.</small>
         </label>
       </div>
-      <label className="check">
-        <input type="checkbox" checked={practice} disabled={!admin} onChange={(e) => setPractice(e.target.checked)} />
-        <span>
-          Practice match
-          <small>
-            {admin
-              ? "Only people with the link can see it, and it is archived after two days."
-              : "Your account can start practice matches. Only people with the link can see them, and they are archived after two days."}
-          </small>
-        </span>
-      </label>
+      <fieldset className="choose">
+        <legend>Who can find it?</legend>
+        <p className="hint">Anyone you send the link to can watch, whatever you choose here.</p>
+        <label className="check">
+          <input
+            type="checkbox"
+            checked={listed && !practice}
+            disabled={practice}
+            onChange={(e) => setListed(e.target.checked)}
+          />
+          <span>
+            {admin ? "Show it on the Matches page" : "Ask for a place on the Matches page"}
+            <small>
+              {admin
+                ? "Everyone who visits the site can find it there."
+                : "Everyone can find it there. An admin has a look first."}
+            </small>
+          </span>
+        </label>
+        <label className="check">
+          <input type="checkbox" checked={practice} onChange={(e) => setPractice(e.target.checked)} />
+          <span>
+            This is only for practice
+            <small>The simulator can bowl for you, and the match is archived after two days.</small>
+          </span>
+        </label>
+      </fieldset>
       {problem && (
         <p className="error" role="alert">
           {problem}

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import type { Desk } from "../../../shared/desk.ts";
 import type { DeskReply, Scorer } from "../../../shared/studio.ts";
 import { api, download, type ApiError } from "../../lib/api.ts";
-import { toast } from "../../lib/hooks.ts";
+import { toast, useSession } from "../../lib/hooks.ts";
 import { go } from "../../lib/nav.tsx";
 import { copy, share, whatsApp } from "../../lib/share.ts";
 import { Icon } from "../../ui/icons.tsx";
@@ -13,6 +13,58 @@ import type { DeskStore, Press } from "./store.ts";
 
 type Open = "share" | "scorers" | "revise" | "close" | "abandon" | "archive" | "limit" | null;
 
+/** Whether strangers can find the match too. The link works either way. */
+function Listing({
+  now,
+  admin,
+  busy,
+  onSet,
+}: {
+  now: DeskReply["listing"];
+  admin: boolean;
+  busy: boolean;
+  onSet(listed: boolean, said: string): void;
+}) {
+  const [text, button, listed, said] =
+    now === "public"
+      ? ([
+          "Anyone can find this match on our Matches page.",
+          "Take it off",
+          false,
+          "Only people with the link can find it now.",
+        ] as const)
+      : admin
+        ? ([
+            now === "asked"
+              ? "The person who made this match would like it on the Matches page."
+              : "Only people with the link can find this match.",
+            "Put it on the Matches page",
+            true,
+            "It's on the Matches page now.",
+          ] as const)
+        : now === "asked"
+          ? ([
+              "You asked for a place on our Matches page. An admin has a look first.",
+              "Never mind",
+              false,
+              "Only people with the link can find it.",
+            ] as const)
+          : ([
+              "Only people with the link can find this match. It can be on our Matches page too.",
+              "Ask for a place",
+              true,
+              "We've asked. An admin has a look first.",
+            ] as const);
+  return (
+    <div className="listing">
+      <p>{text}</p>
+      <button type="button" className="btn quiet small" disabled={busy} onClick={() => onSet(listed, said)}>
+        {button}
+      </button>
+    </div>
+  );
+}
+
 /** Everything a scorer needs a few times in a match, kept off the pad. */
 export function Options({
   desk,
@@ -20,6 +72,7 @@ export function Options({
   press,
   can,
   scorers,
+  listing,
   sharing,
   setSharing,
 }: {
@@ -28,9 +81,11 @@ export function Options({
   press(p: Press): Promise<boolean>;
   can: { score: boolean; manage: boolean };
   scorers: Scorer[];
+  listing: DeskReply["listing"];
   sharing: boolean;
   setSharing(on: boolean): void;
 }) {
+  const admin = useSession()?.user.role !== "fan";
   const [open, setOpen] = useState<Open>(null);
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState(false);
@@ -157,6 +212,16 @@ export function Options({
               More
             </button>
           </div>
+          {manual && !desk.practice && (admin || can.manage) && (
+            <Listing
+              now={listing}
+              admin={admin}
+              busy={busy}
+              onSet={(listed, said) =>
+                void people(() => api("POST", `/studio/matches/${desk.id}/listing`, { listed }), said)
+              }
+            />
+          )}
           <details className="fold">
             <summary>Put the score on a video stream</summary>
             <p className="hint">

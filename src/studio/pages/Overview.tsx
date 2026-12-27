@@ -47,7 +47,7 @@ export const State = ({ m }: { m: StudioMatch }) => {
 export const scoreOf = (m: StudioMatch) => (m.phase === "scheduled" ? null : `${m.runs}/${m.wickets}`);
 
 /** One match as a row: who, where it stands, and the one thing to do next. */
-export function MatchRow({ m, actions }: { m: StudioMatch; actions?: React.ReactNode }) {
+export function MatchRow({ m, actions, foot }: { m: StudioMatch; actions?: React.ReactNode; foot?: React.ReactNode }) {
   const next = !m.can.score ? "Watch" : m.phase === "scheduled" ? "Set up" : m.phase === "finished" ? "Open" : "Score";
   return (
     <li className="match-row">
@@ -60,7 +60,15 @@ export function MatchRow({ m, actions }: { m: StudioMatch; actions?: React.React
         <span className="hint">
           {m.home?.name} v {m.away?.name}
           {m.venue ? `, ${m.venue}` : ""}
-          {m.practice ? ". Practice" : ""}
+          {m.practice
+            ? ". Practice"
+            : m.listing === "link"
+              ? ". Only with the link"
+              : m.listing === "asked"
+                ? foot
+                  ? `. Made by ${m.createdBy ?? "a deleted account"}`
+                  : ". Waiting for a place on the Matches page"
+                : ""}
         </span>
       </div>
       <div className="match-now">
@@ -98,6 +106,7 @@ export function MatchRow({ m, actions }: { m: StudioMatch; actions?: React.React
         )}
         {actions}
       </span>
+      {foot && <div className="row match-ask">{foot}</div>}
     </li>
   );
 }
@@ -107,7 +116,6 @@ export function Overview() {
   const { data, error, reload } = useLoad<Data>("/studio/overview", 5000);
   const [busy, setBusy] = useState(false);
   if (error && !data) return <Trouble message={error.message} again={reload} />;
-  const admin = s.user.role !== "fan";
   const t = data?.today;
   const facts: [string, number | undefined, IconName][] = [
     ["watching now", data?.watching, "eye"],
@@ -137,12 +145,10 @@ export function Overview() {
           <Icon name="play" />
           Practice match
         </button>
-        {admin && (
-          <Link className="btn primary" href="/studio/matches/new">
-            <Icon name="plus" />
-            New match
-          </Link>
-        )}
+        <Link className="btn primary" href="/studio/matches/new">
+          <Icon name="plus" />
+          New match
+        </Link>
       </PageHead>
       <section aria-labelledby="on-now">
         <h2 id="on-now">On now</h2>
@@ -155,23 +161,25 @@ export function Overview() {
             ))}
           </ul>
         ) : (
-          <p className="empty">Nothing is on. Start a practice match to try the desk.</p>
+          <p className="empty">Nothing is on. Create a match, or start a practice match to try the desk.</p>
         )}
       </section>
-      <section aria-labelledby="today">
-        <h2 id="today">The last 24 hours</h2>
-        <dl className="facts">
-          {facts.map(([label, n, icon]) => (
-            <div key={label}>
-              <dt>
-                <Icon name={icon} />
-                {label}
-              </dt>
-              <dd className="num">{n === undefined ? "–" : n.toLocaleString("en-IN")}</dd>
-            </div>
-          ))}
-        </dl>
-      </section>
+      {s.user.role !== "fan" && (
+        <section aria-labelledby="today">
+          <h2 id="today">The last 24 hours</h2>
+          <dl className="facts">
+            {facts.map(([label, n, icon]) => (
+              <div key={label}>
+                <dt>
+                  <Icon name={icon} />
+                  {label}
+                </dt>
+                <dd className="num">{n === undefined ? "–" : n.toLocaleString("en-IN")}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       <section aria-labelledby="lately">
         <h2 id="lately">Latest changes</h2>
         {data &&
@@ -198,6 +206,7 @@ const ICON: Record<string, IconName> = {
   lineup: "users",
   scorer: "user",
   team: "shirt",
+  listing: "live",
   role: "shield",
   mute: "chat",
   chat: "chat",
@@ -216,22 +225,29 @@ const ICON: Record<string, IconName> = {
   hook: "hook",
   inbox: "inbox",
 };
+/** What was done, with the match as a link: in the sentence when it is named there, and after it otherwise. */
+function Said({ a }: { a: Entry }) {
+  const text =
+    a.action === "toss" ? `recorded the toss: ${a.detail}` : a.detail.charAt(0).toLowerCase() + a.detail.slice(1);
+  if (!a.match || !a.matchId) return <>{text}</>;
+  const at = text.indexOf(a.match);
+  return (
+    <>
+      {at < 0 ? `${text} ` : text.slice(0, at)}
+      <Link className="link" href={`/studio/match/${a.matchId}`}>
+        {a.match}
+      </Link>
+      {at < 0 ? "" : text.slice(at + a.match.length)}
+    </>
+  );
+}
 const Entries = ({ list }: { list: Entry[] }) => (
   <ul className="entries">
     {list.map((a) => (
       <li key={a.id}>
         <Icon name={ICON[a.action] ?? "clock"} />
         <p>
-          <strong>{a.who}</strong>{" "}
-          {a.action === "toss" ? <>recorded the toss: {a.detail}</> : a.detail[0]!.toLowerCase() + a.detail.slice(1)}
-          {a.match && a.matchId && (
-            <>
-              {" "}
-              <Link className="link" href={`/studio/match/${a.matchId}`}>
-                {a.match}
-              </Link>
-            </>
-          )}
+          <strong>{a.who}</strong> <Said a={a} />
         </p>
         <time dateTime={a.at} title={`${dateText(a.at, true)}, ${timeText(a.at)}`}>
           {agoText(a.at)}

@@ -34,8 +34,8 @@ export default function Integration({ tool }: { tool: string }) {
           <p className="lede">{i.intro}</p>
           <div className="row">
             {inStudio ? (
-              <Link className="btn primary big" href={session?.user.studio ? "/studio/connections" : "/signup"}>
-                {session?.user.studio ? "Connect it in Studio" : "Sign up to connect it"}
+              <Link className="btn primary big" href={session ? "/studio/connections" : "/signup"}>
+                {session ? "Connect it in Studio" : "Sign up to connect it"}
               </Link>
             ) : (
               <a className="btn primary big" href="#steps">

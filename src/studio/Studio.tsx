@@ -26,30 +26,30 @@ interface Section {
   path: string;
   name: string;
   icon: IconName;
-  /** Who may open it. */
-  for: "scorer" | "admin";
+  /** Who may open it. Anyone with an account sees their own matches and teams there. */
+  for: "anyone" | "admin";
   page(rest: string[]): ReactNode;
 }
 /** Every page of Studio, in menu order. The server checks the same roles again on each request. */
 const SECTIONS: Section[] = [
-  { path: "", name: "Overview", icon: "home", for: "scorer", page: () => <Overview /> },
+  { path: "", name: "Overview", icon: "home", for: "anyone", page: () => <Overview /> },
   {
     path: "matches",
     name: "Matches",
     icon: "card",
-    for: "scorer",
+    for: "anyone",
     page: ([what]) => <Matches making={what === "new"} />,
   },
-  { path: "teams", name: "Teams", icon: "shirt", for: "scorer", page: ([id]) => <Teams id={id} /> },
+  { path: "teams", name: "Teams", icon: "shirt", for: "anyone", page: ([id]) => <Teams id={id} /> },
   { path: "chat", name: "Chat", icon: "chat", for: "admin", page: () => <Chat /> },
   { path: "people", name: "People", icon: "users", for: "admin", page: () => <People /> },
   { path: "inbox", name: "Inbox", icon: "inbox", for: "admin", page: () => <Inbox /> },
-  { path: "connections", name: "Connections", icon: "hook", for: "scorer", page: () => <Connections /> },
+  { path: "connections", name: "Connections", icon: "hook", for: "anyone", page: () => <Connections /> },
   { path: "data", name: "Data", icon: "database", for: "admin", page: ([table]) => <Data table={table} /> },
-  { path: "activity", name: "Activity", icon: "clock", for: "scorer", page: () => <Activity /> },
+  { path: "activity", name: "Activity", icon: "clock", for: "anyone", page: () => <Activity /> },
   { path: "health", name: "Health", icon: "pulse", for: "admin", page: () => <Health /> },
 ];
-const may = (role: Role, s: Section) => s.for === "scorer" || role !== "fan";
+const may = (role: Role, s: Section) => s.for === "anyone" || role !== "fan";
 
 export default function Studio({ path }: { path: string }) {
   const s = useSession();
@@ -62,7 +62,7 @@ export default function Studio({ path }: { path: string }) {
   const here = SECTIONS.find((x) => x.path === first);
   useTitle(`${desk ? "Scoring desk" : (here?.name ?? "Studio")} | Krikbuzz Studio`);
   if (!s) return <Door />;
-  if (!s.user.studio) return <NoDesk name={s.user.name} />;
+  if (!s.user.studio && here?.path === "") return <Welcome name={s.user.name} />;
   const links = SECTIONS.filter((x) => may(s.user.role, x));
   const nav = (close?: () => void) => (
     <ul>
@@ -162,8 +162,8 @@ function Door() {
   );
 }
 
-/** A fan who hasn't scored anything yet. One press gives them a desk to try. */
-function NoDesk({ name }: { name: string }) {
+/** Somebody who hasn't scored anything yet. Two ways in: their own match, or one that is ready to go. */
+function Welcome({ name }: { name: string }) {
   const [busy, setBusy] = useState(false);
   return (
     <main className="door one" id="content">
@@ -172,15 +172,18 @@ function NoDesk({ name }: { name: string }) {
           <Ball3 />
           Krikbuzz Studio
         </Link>
-        <h1>Hello {name.split(" ")[0]}. Want to score one?</h1>
+        <h1>Hello {name.split(" ")[0]}. Whose match is it?</h1>
         <p className="lede">
-          Start a practice match and you're at the scoring desk in a few seconds, with two full teams, the toss done and
-          the openers in. It gets its own live page to send to friends, and tidies itself away after two days.
+          Add your two teams, pick the overs and send one link to everyone. They see each ball as you score it, and the
+          scorecard is kept for good. It's free.
         </p>
         <div className="row">
+          <Link className="btn primary big" href="/studio/matches/new">
+            Create a match
+          </Link>
           <button
             type="button"
-            className="btn primary big"
+            className="btn quiet big"
             disabled={busy}
             onClick={async () => {
               setBusy(true);
@@ -190,16 +193,10 @@ function NoDesk({ name }: { name: string }) {
           >
             {busy ? "Setting up" : "Start a practice match"}
           </button>
-          <Link className="btn quiet big" href="/match/demo">
-            Back to the live match
-          </Link>
         </div>
         <p className="hint">
-          To run real matches for a club or league,{" "}
-          <Link className="link" href="/support#ask">
-            write to us
-          </Link>{" "}
-          and the owner will open that up for you.
+          A practice match has two full teams, the toss done and the openers in, so you're scoring in a few seconds. It
+          tidies itself away after two days.
         </p>
       </div>
     </main>

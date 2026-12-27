@@ -80,7 +80,7 @@ export async function calendar(db: Db, site: string) {
   const rows =
     await db.query(`select m.id, m.title, m.venue, m.overs, m.starts_at, m.created_at, h.name as home, a.name as away from krikbuzz.matches m
     join krikbuzz.teams h on h.id = m.home_team join krikbuzz.teams a on a.id = m.away_team
-    where m.starts_at > now() - interval '30 days' and not m.practice and not m.archived order by m.starts_at limit 200`);
+    where m.starts_at > now() - interval '30 days' and not m.practice and m.listing = 'public' and not m.archived order by m.starts_at limit 200`);
   const entries = rows.map((m) => ({
     id: `${m.id}@${new URL(site).host}`,
     title: m.title,

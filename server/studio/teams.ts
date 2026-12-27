@@ -5,7 +5,7 @@ import type { User } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
 import type { Limit } from "../core/http.ts";
-import { audit } from "./access.ts";
+import { audit, mayUse } from "./access.ts";
 import { words } from "./input.ts";
 
 const ROLES = ["bat", "wk", "ar", "bowl"];
@@ -26,7 +26,7 @@ export class Teams {
         (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'name', p.name, 'role', p.role, 'style', p.bowl_style, 'captain', false, 'keeper', p.role = 'wk',
           'matches', (select count(*) from krikbuzz.lineups l where l.player_id = p.id)) order by p.bat_order, p.id), '[]')
           from krikbuzz.players p where p.team_id = t.id and p.active) as players
-      from krikbuzz.teams t order by t.created_by is null, t.created_at desc, t.name`,
+      from krikbuzz.teams t where ${mayUse} order by t.created_by is null, t.created_at desc, t.name`,
       [user.role, user.id],
     )) as unknown as StudioTeam[];
   }

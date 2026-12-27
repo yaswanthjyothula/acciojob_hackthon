@@ -59,18 +59,163 @@ describe("studio", () => {
   }, 30_000);
   afterAll(() => s.close());
 
-  it("keeps fans and strangers out of every page", async () => {
+  it("keeps strangers out, and shows a fan nothing that belongs to somebody else", async () => {
     const id = await make();
     const pages = ["overview", "matches", "teams", "people", "chat", "data", "health", "activity", `matches/${id}`];
     for (const p of pages) {
       expect((await call("GET", `/api/studio/${p}`)).status, p).toBe(401);
-      expect([403, 404], p).toContain((await call("GET", `/api/studio/${p}`, undefined, fan)).status);
       expect((await call("GET", `/api/studio/${p}`, undefined, admin)).status, p).toBe(200);
     }
+    for (const p of ["people", "chat", "data", "health"])
+      expect((await call("GET", `/api/studio/${p}`, undefined, fan)).status, p).toBe(403);
+    expect((await call("GET", `/api/studio/matches/${id}`, undefined, fan)).status).toBe(404);
     expect((await press(id, { kind: "toss", winner: "mum", choice: "bowl" }, fan)).status).toBe(404);
+    const over = (await call("GET", "/api/studio/overview", undefined, fan)).body;
+    expect(over).toMatchObject({ matches: [], activity: [], today: null });
+    expect((await call("GET", "/api/studio/matches", undefined, fan)).body.matches).toEqual([]);
+
+    const theirs = (
+      await call(
+        "POST",
+        "/api/studio/teams",
+        { name: "Admin XI", short: "ADM", colour: "#3ddc97", players: [{ name: "A" }, { name: "B" }] },
+        admin,
+      )
+    ).body.id;
+    const seen = (await call("GET", "/api/studio/teams", undefined, fan)).body.teams;
+    expect(seen.map((t: any) => t.builtIn)).toEqual([true, true, true, true]);
+    const borrowed = await call(
+      "POST",
+      "/api/studio/matches",
+      { home: theirs, away: "mum", overs: 5, title: "x" },
+      fan,
+    );
+    expect(borrowed).toMatchObject({ status: 400, body: { error: "Choose both teams." } });
     expect(
-      (await call("POST", "/api/studio/matches", { home: "hyd", away: "mum", overs: 5, title: "x" }, fan)).status,
+      (await call("PATCH", `/api/studio/teams/${theirs}`, { name: "Mine", short: "ADM", colour: "#3ddc97" }, fan))
+        .status,
     ).toBe(403);
+  });
+
+  it("lets anybody run their own match, with their own teams and scorers", async () => {
+    const me = await person();
+    const side = async (name: string, short: string) =>
+      (
+        await call(
+          "POST",
+          "/api/studio/teams",
+          { name, short, colour: "#3ddc97", players: ["One", "Two", "Three"].map((x) => ({ name: `${x} ${short}` })) },
+          me.token,
+        )
+      ).body.id as string;
+    const [home, away] = [await side("Lane Lions", "LAN"), await side("Park Panthers", "PAR")];
+    const { status, body } = await call(
+      "POST",
+      "/api/studio/matches",
+      { title: "Street final", home, away, overs: 2 },
+      me.token,
+    );
+    expect(status).toBe(200);
+    const id = body.id as string;
+
+    // The link works for anyone, and nothing else gives the match away.
+    expect((await call("GET", `/api/matches/${id}`)).body.match).toMatchObject({
+      title: "Street final",
+      practice: false,
+    });
+    const listed = async () => (await call("GET", "/api/matches")).body.matches.some((m: any) => m.id === id);
+    expect(await listed()).toBe(false);
+    expect((await call("GET", "/api/site/facts")).body.teams.map((t: any) => t.name)).not.toContain("Lane Lions");
+
+    // They are the scorer of it, and can add another.
+    const d = await desk(id, me.token);
+    const [bat, field] = [d.squads[home]!, d.squads[away]!];
+    await press(id, { kind: "toss", winner: home, choice: "bat" }, me.token);
+    await press(id, { kind: "start", striker: bat[0]!.id, nonStriker: bat[1]!.id, bowler: field[2]!.id }, me.token);
+    expect((await press(id, { kind: "ball", ball: { bat: 4 } }, me.token)).body.desk.score.runs).toBe(4);
+    const friend = await person();
+    await call("POST", `/api/studio/matches/${id}/scorers`, { email: friend.email }, me.token);
+    expect((await press(id, { kind: "ball", ball: { bat: 1 } }, friend.token)).body.desk.score.runs).toBe(5);
+
+    // Only an admin can put it in front of everybody.
+    const list = (listed: boolean, token: string) =>
+      call("POST", `/api/studio/matches/${id}/listing`, { listed }, token);
+    expect((await list(true, friend.token)).status).toBe(403);
+    expect((await list(true, fan)).status).toBe(404);
+    expect((await list(true, me.token)).body).toEqual({ listing: "asked" });
+    expect(await listed()).toBe(false);
+    const asked = (await call("GET", "/api/studio/matches", undefined, other)).body.matches;
+    expect(asked.find((m: any) => m.id === id)).toMatchObject({
+      listing: "asked",
+      createdBy: "fan " + me.email.match(/\d+/)![0],
+    });
+    expect((await list(true, other)).body).toEqual({ listing: "public" });
+    expect(await listed()).toBe(true);
+    expect((await call("GET", "/api/site/facts")).body.teams.map((t: any) => t.name)).toContain("Lane Lions");
+    expect((await list(true, me.token)).body).toEqual({ listing: "public" }); // asking again doesn't take it down
+    expect((await list(false, me.token)).body).toEqual({ listing: "link" });
+    expect(await listed()).toBe(false);
+
+    const practice = (await call("POST", "/api/studio/practice", {}, me.token)).body.id;
+    expect((await call("POST", `/api/studio/matches/${practice}/listing`, { listed: true }, other)).status).toBe(409);
+  });
+
+  it("shows the public test admin nothing that isn't public anyway", async () => {
+    const guest = await person("admin");
+    await db.query("update krikbuzz.users set shared = true where id = $1", [guest.id]);
+    const me = await person();
+    await db.query("update krikbuzz.users set name = 'Quiet Organiser' where id = $1", [me.id]);
+    const team = (
+      await call(
+        "POST",
+        "/api/studio/teams",
+        {
+          name: "Family Eleven",
+          short: "FAM",
+          colour: "#22aa66",
+          players: [{ name: "Little Asha" }, { name: "Ravi" }],
+        },
+        me.token,
+      )
+    ).body.id;
+    const hidden = await make(me.token, { title: "Family match", home: team });
+    const asked = await make(me.token, { title: "Street final", listed: true });
+    await call("POST", `/api/matches/${hidden}/chat`, { text: "Only for cousins" }, fan);
+    await call("POST", `/api/matches/${hidden}/ask`, { question: "How did cousin Ravi do?" });
+    await call("POST", "/api/site/support", {
+      email: "someone@test.dev",
+      name: "Private Person",
+      message: "My phone is 1",
+    });
+
+    const pages = async (token: string) => {
+      const tables = (await call("GET", "/api/studio/data", undefined, token)).body.tables.map((t: any) => t.name);
+      const paths = ["overview", "matches", "teams", "activity", "people", "chat", "health", "inbox"];
+      const all = [...paths, "people?search=quiet", ...tables.map((t: string) => `data/${t}`)];
+      return Promise.all(all.map(async (p) => [p, await call("GET", `/api/studio/${p}`, undefined, token)] as const));
+    };
+    const secrets = [hidden, "Family", "Little Asha", "Quiet Organiser", "cousin", "Private Person", "My phone"];
+    for (const [page, { status, body }] of await pages(guest.token)) {
+      expect(status, page).toBe(200);
+      for (const s of secrets) expect(JSON.stringify(body), `${page}: ${s}`).not.toContain(s);
+    }
+    const trusted = JSON.stringify((await pages(admin)).map(([, r]) => r.body));
+    for (const s of secrets) expect(trusted).toContain(s); // so the check above can't pass by accident
+    for (const p of [hidden, `${hidden}/export`])
+      expect((await call("GET", `/api/studio/matches/${p}`, undefined, guest.token)).status).toBe(404);
+
+    // What it makes itself isn't put in front of everybody, unless whoever is using it says so.
+    const listing = async (over: object) =>
+      (await call("GET", `/api/studio/matches/${await make(guest.token, over)}`, undefined, guest.token)).body.listing;
+    expect([await listing({}), await listing({ listed: true })]).toEqual(["link", "public"]);
+
+    // It can answer somebody who asks for a place, but not take down what is up.
+    const list = (listed: boolean) => call("POST", `/api/studio/matches/${asked}/listing`, { listed }, guest.token);
+    expect((await list(true)).body.listing).toBe("public");
+    expect((await list(false)).status).toBe(403);
+    const { items } = (await call("GET", "/api/studio/inbox", undefined, guest.token)).body;
+    expect(items[0]).toMatchObject({ sealed: true, email: "s•••@test.dev" });
+    expect((await call("POST", `/api/studio/inbox/${items[0].id}`, { done: true }, guest.token)).status).toBe(403);
   });
 
   it("takes a match from an idea to a ball on every fan's screen", async () => {

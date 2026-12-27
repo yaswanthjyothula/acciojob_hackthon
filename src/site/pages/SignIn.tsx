@@ -38,7 +38,7 @@ const FirstSteps = ({ name }: { name: string }) => (
       <Link href="/studio">
         <Icon name="card" />
         <strong>Score a match</strong>
-        <span>Start a practice match with teams that are ready to go. Nobody else sees it.</span>
+        <span>Add your two teams and send everyone one link. Or try the desk on a practice match first.</span>
       </Link>
     </div>
   </CardLayout>

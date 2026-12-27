@@ -8,6 +8,8 @@ export interface StudioMatch {
   venue: string;
   mode: "auto" | "manual";
   practice: boolean;
+  /** Who can find it: only people with the link, the same while an admin decides, or everyone. */
+  listing: "link" | "asked" | "public";
   archived: boolean;
   overs: number;
   phase: Desk["phase"];
@@ -34,6 +36,7 @@ export interface Scorer {
 export interface DeskReply {
   desk: Desk;
   can: { score: boolean; manage: boolean };
+  listing: StudioMatch["listing"];
   scorers: Scorer[];
 }
 /** `done` lists the presses that counted. If one was refused, those after it were not tried. */
@@ -57,7 +60,8 @@ export interface StudioTeam extends Team {
 export interface Overview {
   matches: StudioMatch[];
   watching: number;
-  today: {
+  /** The last 24 hours on the whole site. Only for admins. */
+  today: null | {
     balls: number;
     scored: number;
     predictions: number;

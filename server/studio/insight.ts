@@ -5,6 +5,7 @@ import { providersReady } from "../ai/llm.ts";
 import { answersToday } from "../ai/meter.ts";
 import { poolUrl, type Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
+import { isGuest, OPEN_MATCHES, publicName, TEST_LOGINS } from "./access.ts";
 import type { StudioMatches } from "./matches.ts";
 import { mask } from "./people.ts";
 
@@ -255,6 +256,17 @@ const TABLES: Record<string, Kept> = {
   },
 };
 
+/** The rows of a table that the public test admin may read: matches anybody could find, and what was done with a test login. */
+function openRows(name: string): string {
+  const teams = `(select t.id from krikbuzz.teams t where t.created_by is null or t.created_by in ${TEST_LOGINS}
+    or exists (select 1 from krikbuzz.matches m where t.id in (m.home_team, m.away_team) and m.id in ${OPEN_MATCHES}))`;
+  if (name === "matches") return `id in ${OPEN_MATCHES}`;
+  if (name === "teams") return `id in ${teams}`;
+  if (name === "players") return `team_id in ${teams}`;
+  if (name === "audit") return `user_id in ${TEST_LOGINS}`;
+  return "Match" in TABLES[name]!.show ? `match_id in ${OPEN_MATCHES}` : "true";
+}
+
 function store() {
   const url = poolUrl();
   if (!url) return { store: "Postgres, in memory on this computer", region: null };
@@ -282,8 +294,8 @@ export class Insight {
     (await this.db.query(
       `
     select a.id, a.at, a.user_name as who, a.action, a.match_id as "matchId", m.title as match, a.detail from krikbuzz.audit a left join krikbuzz.matches m on m.id = a.match_id
-    where a.id < $1 and ($2::text is null or a.match_id = $2) and ($4 <> 'fan' or a.user_id = $5) order by a.id desc limit $3`,
-      [before, match, limit, user.role, user.id],
+    where a.id < $1 and ($2::text is null or a.match_id = $2) and (a.user_id = $4 or ${user.role === "fan" ? "false" : isGuest(user) ? `a.user_id in ${TEST_LOGINS}` : "true"}) order by a.id desc limit $3`,
+      [before, match, limit, user.id],
     )) as Activity[];
 
   async overview(user: User): Promise<Overview> {
@@ -300,6 +312,9 @@ export class Insight {
         (select count(*)::int from krikbuzz.users where created_at > now() - interval '24 hours') as accounts`),
       this.activity(user, undefined, null, 8),
     ]);
+    // Numbers about the whole site are for the people who run it.
+    if (user.role === "fan")
+      return { matches, watching: matches.reduce((n, m) => n + m.watching, 0), today: null, activity };
     return { matches, watching: watching.fans, today: today as Overview["today"], activity };
   }
 
@@ -326,9 +341,11 @@ export class Insight {
   async rows(user: User, name: string) {
     if (!Object.hasOwn(TABLES, name)) throw new HttpError(404, "There is no such table.");
     const t = TABLES[name]!;
-    const columns = Object.keys(t.show);
+    const guest = isGuest(user);
+    const show = guest && name === "users" ? { ...t.show, Name: publicName("users") } : t.show;
+    const columns = Object.keys(show);
     const rows = await this.db.query(
-      `select ${columns.map((c) => `${t.show[c]} as "${c}"`).join(", ")} from krikbuzz.${name} order by ${t.at ? `${t.at} desc nulls last` : "1"} limit 25`,
+      `select ${columns.map((c) => `${show[c]} as "${c}"`).join(", ")} from krikbuzz.${name} where ${guest ? openRows(name) : "true"} order by ${t.at ? `${t.at} desc nulls last` : "1"} limit 25`,
     );
     return {
       ...t,
@@ -339,7 +356,7 @@ export class Insight {
     };
   }
 
-  async health(): Promise<Health> {
+  async health(user: User): Promise<Health> {
     const [watching, [beat], features, questions, today, [written]] = await Promise.all([
       this.watching(),
       // The gap between each demo ball and the one before it, over the last ten minutes.
@@ -351,7 +368,8 @@ export class Insight {
         .query(`select feature, sum(calls)::int as calls, sum(failed)::int as failed, sum(rejected)::int as rejected, coalesce(sum(ms) / nullif(sum(calls), 0), 0)::int as "averageMs"
         from krikbuzz.ai_stats where hour > now() - interval '24 hours' group by feature order by feature`),
       this.db.query(
-        `select id, at, match_id as "matchId", question, answer, refused, source, ms from krikbuzz.ask_log order by id desc limit 30`,
+        `select id, at, match_id as "matchId", question, answer, refused, source, ms from krikbuzz.ask_log
+        where ${isGuest(user) ? `match_id in ${OPEN_MATCHES}` : "true"} order by id desc limit 30`,
       ),
       answersToday(this.db, "commentary"),
       this.db

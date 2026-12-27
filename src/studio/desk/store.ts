@@ -28,6 +28,7 @@ export interface DeskState {
   view: Desk | null;
   can: { score: boolean; manage: boolean };
   scorers: Scorer[];
+  listing: DeskReply["listing"];
   link: "saved" | "sending" | "offline";
   /** Presses the server hasn't confirmed. */
   waiting: number;
@@ -84,6 +85,7 @@ const START: DeskState = {
   view: null,
   can: { score: false, manage: false },
   scorers: [],
+  listing: "link",
   link: "saved",
   waiting: 0,
   refused: null,
@@ -175,6 +177,7 @@ export class DeskStore {
         status: "ready",
         can: r.can,
         scorers: r.scorers,
+        listing: r.listing,
         link: this.queue.length ? this.state.link : "saved",
       });
       this.save();
@@ -354,7 +357,11 @@ export class DeskStore {
     try {
       const r = await run();
       if (r.desk) this.base = this.base ? withHistory(this.base, r.desk) : r.desk;
-      this.set({ ...(r.can ? { can: r.can } : {}), ...(r.scorers ? { scorers: r.scorers } : {}) });
+      this.set({
+        ...(r.can ? { can: r.can } : {}),
+        ...(r.scorers ? { scorers: r.scorers } : {}),
+        ...(r.listing ? { listing: r.listing } : {}),
+      });
       this.save();
       return null;
     } catch (err) {
