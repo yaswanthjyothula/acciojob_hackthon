@@ -1,6 +1,6 @@
 /* Lines of lettering, each stretched to the same width. The page that shows them sets the size. */
 .headline {
-  line-height: 0.87;
+  line-height: 0.98;
   letter-spacing: -0.018em;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
