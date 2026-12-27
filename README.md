@@ -2,7 +2,9 @@
 
 Live cricket, from both sides of the score. Fans watch every ball land on a 3D ground, call the next over, chat, and ask the match anything. Scorers get **Studio**, a scoring desk that knows the laws of cricket and keeps working with no signal.
 
-**Live link:** _added on deploy_
+**Live link: https://krikbuzz-in.vercel.app**
+
+Go straight to [the live match](https://krikbuzz-in.vercel.app/match/demo), or to [the login page](https://krikbuzz-in.vercel.app/login), where one press signs you in as the test fan or the test admin.
 
 | Read this | To find out |
 |---|---|
@@ -15,10 +17,10 @@ Live cricket, from both sides of the score. Fans watch every ball land on a 3D g
 
 ## Try it in three minutes
 
-1. Open `/match/demo`. A ball is bowled every 2.5 seconds, day and night, with nobody at the controls.
+1. Open [the live match](https://krikbuzz-in.vercel.app/match/demo). A ball is bowled every 2.5 seconds, day and night, with nobody at the controls.
 2. Turn your network off for ten seconds, then on. The balls you missed arrive first, in order, then the live ones.
 3. Log in as the fan. Call the next over, send a message, and ask "Who has hit the most sixes?" Then ask who will win the toss next week, and it will refuse.
-4. Open `/studio` as the admin and start a practice match. Score a ball, then watch the desk tell you how fast fans saw it.
+4. Open [Studio](https://krikbuzz-in.vercel.app/studio) as the admin and start a practice match. Score a ball, then watch the desk tell you how fast fans saw it.
 
 ## Test logins
 
@@ -71,15 +73,15 @@ The site logs in to the database as `krikbuzz_app`, which can reach the cricket 
 |---|---|---|---|---|
 | M1 | Sign up, log in, fan and admin roles enforced on the server | Done | [auth.ts](server/core/auth.ts) | "nobody can sign up as an admin", "losing the admin role takes effect at once" |
 | M2 | Every delivery stored with a sequence number, scoreboard right to the ball | Done | [006_scoring_desk.sql](db/migrations/006_scoring_desk.sql) | "stored totals match a recount of the balls" |
-| M3 | Every ball within a second, and missed balls replayed before live ones | Done | [hub.ts](server/realtime/hub.ts) | [realtime.test.ts](tests/integration/realtime.test.ts), `npm run load` |
+| M3 | Every ball within a second, and missed balls replayed before live ones | Done | [hub.ts](server/realtime/hub.ts) | [realtime.test.ts](tests/integration/realtime.test.ts). `npm run load` with 50 fans on the live site: half the balls within 19 ms, the slowest 209 ms, nothing missing |
 | M4 | One prediction per fan per over, locked when it starts, 10 and 3 points, live leaderboard | Done | [004_rules.sql](db/migrations/004_rules.sql) | "one per over, locked once it starts, scored after it" |
 | M5 | Live chat, 5 messages in 10 seconds, abuse blocked with 422 | Done | [moderation.ts](server/ai/moderation.ts) | "even when they arrive together" |
 | M6 | AI commentary that never holds up a ball, and grounded "Ask the match" | Done | [server/ai](server/ai) | "throws away a model answer that invents a number" |
 | M7 | Phone layout, loading, empty and error states, keyboard and screen reader | Done | [src/fan/match](src/fan/match) | Checked with axe on phone and desktop |
 | G1 | Fan-out over more than one instance with Redis pub/sub | Done, tested in CI. Without `REDIS_URL`, Postgres does the same job | [redis-bus.ts](server/realtime/redis-bus.ts) | [redis.test.ts](tests/integration/redis.test.ts) |
 | G2 | Innings summary with three highlights | Done | [summary.ts](server/ai/summary.ts) | "written once, with three highlights" |
-| Bonus | Push notifications for wickets | Done | [push.ts](server/fan/push.ts) | A real alert arrived 0.9 seconds after the wicket |
-| Bonus | Installable app, scorecard works offline | Done | [sw.js](src/sw.js) | Opened with the network off |
+| Bonus | Push notifications for wickets | Done | [push.ts](server/fan/push.ts) | On the live site, a real alert arrived 0.4 seconds after the wicket |
+| Bonus | Installable app, scorecard works offline | Done | [sw.js](src/sw.js) | The live site opened with the network off |
 | Bonus | Voice "Ask the match" | Done where the browser has speech recognition | [device.ts](src/lib/device.ts) | |
 
 ### Beyond the brief
@@ -133,3 +135,4 @@ Things that went wrong on the way, and what caught them:
 | Every arrival told every fan the new headcount, so 3,000 fans took 57 seconds to get in | Running the load test with a bigger crowd | The count goes out once a second. The same crowd now gets in within a second |
 | The score in the page header could be a ball behind the scoreboard | Comparing the two 60 times during a match | Both read one shared score |
 | Wicket alerts never fired on a laptop, because only Supabase made the call | Waiting for a real alert | `npm run dev` makes the same call |
+| Offline mode and alerts were dead on the live site. The service worker's list named three files the build had dropped, and one missing file is enough to stop it installing. A local server hid this by answering every unknown address with the home page | Testing the live link in a real browser, not only the laptop | The list is read from the finished folder, and `npm run verify` fetches every file on it |
