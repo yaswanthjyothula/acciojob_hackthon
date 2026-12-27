@@ -125,7 +125,10 @@ describe("an instance with no line to the database", () => {
     const deaf = createServer({ db, bus, llm: noLlm });
     await new Promise<void>((r) => deaf.server.listen(0, "127.0.0.1", r));
     const other = await startServer(lite, db);
-    const chat = (id: number) => other.bus.publish({ k: "chat", m: "demo", message: { id, text: `Message ${id}` } });
+    const chat = (id: number) => {
+      const message = { id, userId: "1", name: "Asha", text: `Message ${id}`, at: new Date().toISOString() };
+      return other.bus.publish({ k: "chat", m: "demo", message });
+    };
     await chat(1); // before anybody came
 
     const fan = new Fan(`ws://127.0.0.1:${(deaf.server.address() as any).port}/ws?matchId=demo`);

@@ -138,8 +138,8 @@ describe("studio", () => {
     expect((await press(id, { kind: "ball", ball: { bat: 1 } }, friend.token)).body.desk.score.runs).toBe(5);
 
     // Only an admin can put it in front of everybody.
-    const list = (listed: boolean, token: string) =>
-      call("POST", `/api/studio/matches/${id}/listing`, { listed }, token);
+    const list = (to: boolean, token: string) =>
+      call("POST", `/api/studio/matches/${id}/listing`, { listed: to }, token);
     expect((await list(true, friend.token)).status).toBe(403);
     expect((await list(true, fan)).status).toBe(404);
     expect((await list(true, me.token)).body).toEqual({ listing: "asked" });
@@ -197,10 +197,10 @@ describe("studio", () => {
     const secrets = [hidden, "Family", "Little Asha", "Quiet Organiser", "cousin", "Private Person", "My phone"];
     for (const [page, { status, body }] of await pages(guest.token)) {
       expect(status, page).toBe(200);
-      for (const s of secrets) expect(JSON.stringify(body), `${page}: ${s}`).not.toContain(s);
+      for (const secret of secrets) expect(JSON.stringify(body), `${page}: ${secret}`).not.toContain(secret);
     }
     const trusted = JSON.stringify((await pages(admin)).map(([, r]) => r.body));
-    for (const s of secrets) expect(trusted).toContain(s); // so the check above can't pass by accident
+    for (const secret of secrets) expect(trusted).toContain(secret); // so the check above can't pass by accident
     for (const p of [hidden, `${hidden}/export`])
       expect((await call("GET", `/api/studio/matches/${p}`, undefined, guest.token)).status).toBe(404);
 
@@ -567,9 +567,9 @@ describe("studio", () => {
       )[0];
 
     it("takes a team off the list, and keeps its name where a scorecard needs it", async () => {
-      const [me, other] = [await person(), await person()];
+      const [me, stranger] = [await person(), await person()];
       const spare = await side(me.token, "Made by mistake", "OOP");
-      expect((await call("DELETE", `/api/studio/teams/${spare}`, undefined, other.token)).status).toBe(403);
+      expect((await call("DELETE", `/api/studio/teams/${spare}`, undefined, stranger.token)).status).toBe(403);
       expect((await call("DELETE", `/api/studio/teams/${spare}`, undefined, me.token)).body).toEqual({ deleted: true });
       expect(await db.query("select 1 from krikbuzz.players where team_id = $1", [spare])).toEqual([]);
       expect((await call("DELETE", `/api/studio/teams/${spare}`, undefined, me.token)).status).toBe(404);
@@ -590,13 +590,13 @@ describe("studio", () => {
     });
 
     it("deletes a match with everything in it, once it is archived", async () => {
-      const [me, other] = [await person(), await person()];
+      const [me, stranger] = [await person(), await person()];
       const m = await played(me.token, "Park");
       const gone = (token: string) => call("DELETE", `/api/studio/matches/${m.id}`, undefined, token);
       expect((await gone(me.token)).status).toBe(404); // not archived yet
       await press(m.id, { kind: "abandon", reason: "Rain" }, me.token);
       await call("PATCH", `/api/studio/matches/${m.id}`, { archived: true }, me.token);
-      expect((await gone(other.token)).status).toBe(404);
+      expect((await gone(stranger.token)).status).toBe(404);
       await call("DELETE", `/api/studio/teams/${m.home}`, undefined, me.token);
       expect((await db.query("select retired from krikbuzz.teams where id = $1", [m.home]))[0]).toEqual({
         retired: true,
@@ -604,7 +604,7 @@ describe("studio", () => {
 
       expect((await gone(me.token)).body).toEqual({ deleted: true });
       expect(await left(m.id)).toEqual({ matches: 0, balls: 0, innings: 0, audit: 0 });
-      // The team that was only kept for this scorecard has gone with it. The other one is still in use.
+      // The team that was only kept for this scorecard has gone with it. The stranger one is still in use.
       expect(
         (await db.query("select id from krikbuzz.teams where id = any ($1)", [[m.home, m.away]])).map((t) => t.id),
       ).toEqual([m.away]);

@@ -1,5 +1,5 @@
 import type { Desk } from "./desk.ts";
-import type { Bucket, Role, SquadPlayer, Team } from "./types.ts";
+import type { Role, SquadPlayer, Team } from "./types.ts";
 
 /** What Studio's screens receive. The matching queries live in server/studio. */
 export interface StudioMatch {
@@ -154,21 +154,5 @@ export interface Health {
     refused: boolean;
     source: string;
     ms: number;
-  }[];
-}
-export interface MyHistory {
-  stats: { predictions: number; points: number; exact: number; matches: number };
-  predictions: {
-    id: number;
-    matchId: string;
-    title: string;
-    team: string | null;
-    innings: number;
-    over: number;
-    bucket: Bucket;
-    status: string;
-    actualRuns: number | null;
-    points: number;
-    at: string;
   }[];
 }

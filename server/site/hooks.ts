@@ -4,10 +4,11 @@ import { request } from "node:https";
 import { BlockList, isIP } from "node:net";
 import { ballWords, chase } from "../../shared/cricket.ts";
 import { HOOK_EVENTS, type Delivery, type Hook, type HookKind } from "../../shared/site.ts";
-import type { Ball, Snapshot, User } from "../../shared/types.ts";
-import type { Db } from "../core/db.ts";
-import { HttpError } from "../core/errors.ts";
-import type { Matches } from "../fan/matches.ts";
+import type { Ball, MatchInfo, Snapshot, User } from "../../shared/types.ts";
+import type { Db, Row } from "../core/db.ts";
+import { HttpError, reason } from "../core/errors.ts";
+import type { Body } from "../core/http.ts";
+import { toBall, type Matches } from "../fan/matches.ts";
 import { audit, matchAccess } from "../studio/access.ts";
 
 const HOSTS: Record<HookKind, RegExp> = {
@@ -20,32 +21,33 @@ const MOST = 10;
 /** Minutes until each new try: about 20 hours in all. */
 const RETRY = [1, 5, 30, 120, 360, 720];
 
-// We send requests to addresses that strangers type in, so nothing inside our own network may be reached.
+/** We send requests to addresses that strangers type in, so nothing inside a private network may be reached. */
 const inside = new BlockList();
-for (const [net, bits] of [
-  ["0.0.0.0", 8],
-  ["10.0.0.0", 8],
-  ["100.64.0.0", 10],
-  ["127.0.0.0", 8],
-  ["169.254.0.0", 16],
-  ["172.16.0.0", 12],
-  ["192.0.0.0", 24],
-  ["192.168.0.0", 16],
-  ["198.18.0.0", 15],
-  ["224.0.0.0", 3],
-] as const)
-  inside.addSubnet(net, bits, "ipv4");
-for (const [net, bits] of [
-  ["::", 128],
-  ["::1", 128],
-  ["fc00::", 7],
-  ["fe80::", 10],
-  ["ff00::", 8],
-  ["64:ff9b::", 96],
-] as const)
-  inside.addSubnet(net, bits, "ipv6");
+const PRIVATE = [
+  ["ipv4", "0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24"],
+  ["ipv4", "192.168.0.0/16 198.18.0.0/15 224.0.0.0/3"],
+  ["ipv6", "::/128 ::1/128 fc00::/7 fe80::/10 ff00::/8 64:ff9b::/96"],
+] as const;
+for (const [family, ranges] of PRIVATE)
+  for (const range of ranges.split(" ")) {
+    const [address, bits] = range.split("/");
+    inside.addSubnet(address!, Number(bits), family);
+  }
 export const isInside = (ip: string) => inside.check(ip, isIP(ip) === 6 ? "ipv6" : "ipv4");
 
+/** What a program receives. Slack and Discord get only the sentence and the link. */
+interface Message {
+  id: string;
+  event: string;
+  at: string;
+  text: string;
+  match: Pick<MatchInfo, "id" | "title" | "status" | "score" | "result"> & {
+    url: string;
+    batting: string;
+    bowling: string;
+  };
+  ball: Record<string, unknown> | null;
+}
 export interface Answer {
   code: number;
   text: string;
@@ -90,10 +92,19 @@ export const post: Send = (url, body, headers) =>
       .end(body);
   });
 
-const hide = (url: string) => {
-  const u = new URL(url);
-  return `${u.origin}/…${url.slice(-4)}`;
-};
+const hide = (url: string) => `${new URL(url).origin}/…${url.slice(-4)}`;
+const nameOf = (kind: string) => (kind === "webhook" ? "a webhook" : kind[0]!.toUpperCase() + kind.slice(1));
+
+/** What each kind of app expects to be sent. */
+function bodyFor(kind: HookKind, message: Message) {
+  const { text, match } = message;
+  if (kind === "slack") {
+    const safe = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return { text: `${safe} <${match.url}|Open the match>` };
+  }
+  if (kind === "discord") return { content: `${text}\n${match.url}`, allowed_mentions: { parse: [] } };
+  return message;
+}
 
 export class Hooks {
   constructor(
@@ -115,7 +126,7 @@ export class Hooks {
     return rows.map((r) => ({ ...r, url: hide(r.url) })) as Hook[];
   }
 
-  async create(user: User, body: any) {
+  async create(user: User, body: Body) {
     const kind = (Object.hasOwn(HOSTS, String(body.kind)) ? body.kind : "webhook") as HookKind;
     let url: URL;
     try {
@@ -130,9 +141,10 @@ export class Hooks {
         400,
         kind === "webhook"
           ? "Use a public address with a name, like https://example.com/cricket."
-          : `That isn't a ${kind[0]!.toUpperCase() + kind.slice(1)} webhook address.`,
+          : `That isn't a ${nameOf(kind)} webhook address.`,
       );
-    const events = Array.isArray(body.events) ? HOOK_EVENTS.filter((e) => body.events.includes(e)) : [];
+    const asked: unknown[] = Array.isArray(body.events) ? body.events : [];
+    const events = HOOK_EVENTS.filter((e) => asked.includes(e));
     if (!events.length) throw new HttpError(400, "Choose at least one event.");
     const match = body.matchId ? await matchAccess(this.db, user, String(body.matchId), "score") : null;
     const secret = `whsec_${randomBytes(24).toString("base64url")}`;
@@ -142,13 +154,7 @@ export class Hooks {
       [user.id, kind, url.href, secret, match?.id ?? null, events],
     );
     if (!row) throw new HttpError(409, `You have ${MOST} connections. Disconnect one you no longer use.`);
-    await audit(
-      this.db,
-      user,
-      "hook",
-      match?.id ?? null,
-      `Connected ${kind === "webhook" ? "a webhook" : kind[0]!.toUpperCase() + kind.slice(1)}`,
-    );
+    await audit(this.db, user, "hook", match?.id ?? null, `Connected ${nameOf(kind)}`);
     return { id: row.id as string, secret };
   }
   private async mine(user: User, id: string) {
@@ -162,13 +168,7 @@ export class Hooks {
   async remove(user: User, id: string) {
     const h = await this.mine(user, id);
     await this.db.query("delete from krikbuzz.hooks where id = $1", [h.id]);
-    await audit(
-      this.db,
-      user,
-      "hook",
-      null,
-      `Disconnected ${h.kind === "webhook" ? "a webhook" : h.kind[0].toUpperCase() + h.kind.slice(1)}`,
-    );
+    await audit(this.db, user, "hook", null, `Disconnected ${nameOf(h.kind)}`);
     return { ok: true };
   }
   async history(user: User, id: string): Promise<Delivery[]> {
@@ -200,34 +200,23 @@ export class Hooks {
     await Promise.all(due.map((d) => this.one(d)));
     return due.length;
   }
-  private async one(d: Record<string, any>) {
+  private async one(d: Row) {
     const start = Date.now();
     let answer: Answer;
     try {
       const message = await this.message(d);
       if (!message) return void (await this.db.query("delete from krikbuzz.deliveries where id = $1", [d.id])); // the scorer took that ball back
-      const body = JSON.stringify(
-        d.kind === "slack"
-          ? {
-              text:
-                message.text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;") +
-                ` <${message.match.url}|Open the match>`,
-            }
-          : d.kind === "discord"
-            ? { content: `${message.text}\n${message.match.url}`, allowed_mentions: { parse: [] } }
-            : message,
-      );
+      const body = JSON.stringify(bodyFor(d.kind, message));
       const t = Math.floor(start / 1000);
       const v1 = createHmac("sha256", d.secret).update(`${t}.${body}`).digest("hex");
+      const signed = d.kind === "webhook" || d.kind === "zapier";
       answer = await this.send(
         d.url,
         body,
-        d.kind === "webhook" || d.kind === "zapier"
-          ? { "krikbuzz-signature": `t=${t},v1=${v1}`, "krikbuzz-event": d.event }
-          : {},
+        signed ? { "krikbuzz-signature": `t=${t},v1=${v1}`, "krikbuzz-event": d.event } : {},
       );
-    } catch (err: any) {
-      answer = { code: 0, text: err.message ?? "Couldn't connect" };
+    } catch (err) {
+      answer = { code: 0, text: reason(err) || "Couldn't connect" };
     }
     const ok = answer.code >= 200 && answer.code < 300;
     const over = d.event === "test" || d.tries > RETRY.length;
@@ -244,30 +233,26 @@ export class Hooks {
     );
   }
 
-  /** The same facts for every app. Slack and Discord get the sentence; programs get everything. */
-  private async message(d: Record<string, any>) {
+  /** The ball an event is about, unless the scorer has taken it back. */
+  private async ball(matchId: string, seq: number): Promise<Ball | null> {
+    const [row] = await this.db.query(
+      "select krikbuzz.ball_json(b) as b from krikbuzz.balls b where match_id = $1 and seq = $2 and kind = 'ball' and not undone",
+      [matchId, seq],
+    );
+    return row ? toBall(row.b) : null;
+  }
+
+  /** The same facts for every app. Null when there is nothing left to tell. */
+  private async message(d: Row): Promise<Message | null> {
     const [site] = await this.db.query("select value from krikbuzz.config where key = 'site_url'");
-    const snap: Snapshot = await this.matches.snapshot(d.match_id);
+    const snap = await this.matches.snapshot(d.match_id);
     const m = snap.match;
-    const ball =
-      d.seq && (d.event === "wicket" || d.event === "over")
-        ? ((await this.matches.ballsAfter(d.match_id, d.seq - 1, 1))[0] ?? null)
-        : null;
-    if (
-      (d.event === "wicket" || d.event === "over") &&
-      (!ball ||
-        ball.type === "undo" ||
-        (
-          await this.db.query("select 1 from krikbuzz.balls where match_id = $1 and seq = $2 and undone", [
-            d.match_id,
-            d.seq,
-          ])
-        ).length)
-    )
-      return null;
+    const aboutBall = d.event === "wicket" || d.event === "over";
+    const ball = aboutBall ? await this.ball(d.match_id, d.seq) : null;
+    if (aboutBall && !ball) return null;
     return {
       id: `evt_${d.id}`,
-      event: d.event as string,
+      event: d.event,
       at: new Date(d.at).toISOString(),
       text: say(d.event, snap, ball),
       match: {
@@ -293,6 +278,7 @@ export class Hooks {
   }
 }
 
+/** The event in one sentence. */
 export function say(event: string, { match: m, innings }: Snapshot, b: Ball | null): string {
   const s = b?.score ?? m.score;
   const at = `${b?.batting ?? m.batting.short} ${s.runs}/${s.wickets} (${s.overs})`;

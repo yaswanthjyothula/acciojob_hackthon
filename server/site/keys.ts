@@ -3,8 +3,9 @@ import type { ApiKey } from "../../shared/site.ts";
 import type { User } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
+import type { Body } from "../core/http.ts";
+import { words } from "../core/input.ts";
 import { audit } from "../studio/access.ts";
-import { words } from "../studio/input.ts";
 
 const hash = (key: string) => createHash("sha256").update(key).digest("hex");
 export const looksLikeKey = (token: string) => token.startsWith("kb_");
@@ -29,7 +30,7 @@ export class Keys {
       [user.id],
     )) as unknown as ApiKey[];
 
-  async create(user: User, body: any) {
+  async create(user: User, body: Body) {
     const name = words(body.name, 40, "what the key is for");
     const key = `kb_${randomBytes(24).toString("base64url")}`;
     const [row] = await this.db.query(

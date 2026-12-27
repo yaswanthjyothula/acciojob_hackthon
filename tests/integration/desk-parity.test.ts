@@ -25,7 +25,10 @@ function randomBall(d: Desk, r: () => number): Outcome {
       o.bat = pick([0, 1, 2]);
       o.out = pick(["striker", "non_striker"] as const);
     }
-    if (r() < 0.15) ((o.extra = pick(["wide", "noball"] as const)), (o.extras = 1));
+    if (r() < 0.15) {
+      o.extra = pick(["wide", "noball"] as const);
+      o.extras = 1;
+    }
   }
   if (o.wicket && r() < 0.6)
     o.nextBatter = pick(r() < 0.9 && canComeIn(d).length ? canComeIn(d) : side(d, d.batting)).id;

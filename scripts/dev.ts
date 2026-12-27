@@ -45,7 +45,7 @@ if (poolUrl()) {
 
 createServer({ db, bus }).server.listen(API);
 if (lite) {
-  // On Supabase the database makes these calls. See the migrations with "supabase" in their name.
+  // On Supabase the database makes these calls. See db/migrations/008_supabase.sql.
   const [{ value: secret }] = (await db.query("select value from krikbuzz.config where key = 'hook_secret'")) as [
     { value: string },
   ];

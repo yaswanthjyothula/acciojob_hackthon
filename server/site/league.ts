@@ -4,7 +4,7 @@ import type { Db } from "../core/db.ts";
 import { teamSql } from "../fan/matches.ts";
 
 /** Four sides, and everybody meets everybody twice. */
-export const SEASON = 12;
+const SEASON = 12;
 type Played = Pick<LeagueResult, "first" | "second">;
 
 /**

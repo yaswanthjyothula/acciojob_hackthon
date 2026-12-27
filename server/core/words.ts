@@ -15,7 +15,7 @@ const PHRASES = [
   /\bi (hate|will find|will beat) (you|u)\b/,
 ];
 
-export function normalise(text: string) {
+function normalise(text: string) {
   return text
     .toLowerCase()
     .normalize("NFKD")

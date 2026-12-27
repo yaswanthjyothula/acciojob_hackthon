@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { WebSocket } from "ws";
 import type { Ball, ServerEvent } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
+import { reason } from "../core/errors.ts";
 import { REPLAY_LIMIT, toBall, type Matches } from "../fan/matches.ts";
 import type { Bus, BusEvent } from "./bus.ts";
 
@@ -33,7 +34,7 @@ const MAX_BUFFER = 1_000_000;
 const CHEER_MS = 500;
 const CHEERS_PER_BATCH = 4;
 
-export interface HubHooks {
+interface HubHooks {
   onBall?(ball: Ball): void;
   /** A match has its first fan on this instance. */
   onWatch?(matchId: string): void;
@@ -76,7 +77,7 @@ export class Hub {
         setInterval(() => void this.reconcile(), 1000),
         setInterval(() => this.heartbeat(), 25_000),
         setInterval(() => this.countFans(), 1000),
-        setInterval(() => this.eachRoom((m, room) => room.clients.size && void this.sharePresence(m, room)), 10_000),
+        setInterval(() => this.repeatPresence(), 10_000),
         setInterval(() => this.shareCheers(), CHEER_MS),
       ];
       await this.bus.start((e) => this.onEvent(e));
@@ -143,12 +144,12 @@ export class Hub {
       }
     });
     ws.on("error", () => ws.terminate());
-    const left = new Promise<void>((done) =>
+    const left = new Promise<void>((resolve) =>
       ws.on("close", () => {
         const room = this.rooms.get(matchId);
         if (room?.clients.delete(client)) this.count(room);
-        if (this.clientCount) done();
-        else void this.windDown().then(done);
+        if (this.clientCount) resolve();
+        else void this.windDown().then(resolve);
       }),
     );
     this.stayAwake(left);
@@ -260,18 +261,13 @@ export class Hub {
       case "chat-hidden":
         this.broadcast(room, { type: "chat-hidden", id: e.id });
         break;
-      case "over":
-        this.broadcast(room, {
-          type: "over",
-          fixture: e.fixture,
-          innings: e.innings,
-          over: e.over,
-          runs: e.runs,
-          bucket: e.bucket,
-        });
+      case "over": {
+        const { fixture, innings, over, runs, bucket } = e;
+        this.broadcast(room, { type: "over", fixture, innings, over, runs, bucket });
         break;
+      }
       case "innings":
-        this.broadcast(room, { type: "innings", fixture: e.fixture, innings: e.innings, result: e.result ?? null });
+        this.broadcast(room, { type: "innings", fixture: e.fixture, innings: e.innings, result: e.result });
         this.hooks.onInnings?.(e.m, e.fixture, e.innings);
         break;
       case "summary":
@@ -305,8 +301,8 @@ export class Hub {
           for (const ball of page) if (ball.seq === room.last + 1) this.pushBall(room, ball);
           if (page.length < 500) return;
         }
-      } catch (err: any) {
-        console.error("could not fill a gap, will retry:", err.message);
+      } catch (err) {
+        console.error("could not fill a gap, will retry:", reason(err));
       } finally {
         room.filling = undefined;
       }
@@ -328,8 +324,8 @@ export class Hub {
           for (const c of room.clients) c.ws.close(4404, "No such match");
         } else if (m.last_seq > room.last) await this.fill(id, room);
         else if (m.late) await this.db.query("select krikbuzz.tick($1)", [id]);
-      } catch (err: any) {
-        console.error("reconcile failed:", err.message);
+      } catch (err) {
+        console.error("reconcile failed:", reason(err));
       }
     }
   }
@@ -354,10 +350,6 @@ export class Hub {
     return n;
   }
 
-  private eachRoom(run: (matchId: string, room: Room) => void) {
-    for (const [m, room] of this.rooms) run(m, room);
-  }
-
   private count(room: Room) {
     room.moved = true;
     room.fans.set(this.id, { n: room.clients.size, at: Date.now() });
@@ -365,16 +357,20 @@ export class Hub {
 
   /** Once a second at most. Telling everyone about each arrival would drown a big room in its own headcount. */
   private countFans() {
-    this.eachRoom((m, room) => {
+    for (const [m, room] of this.rooms) {
       if (room.moved) void this.sharePresence(m, room);
       const fans = this.fans(room);
-      if (fans === room.told) return;
+      if (fans === room.told) continue;
       room.told = fans;
       this.broadcast(room, { type: "presence", fans });
-    });
+    }
   }
 
-  /** Repeated every 10 seconds, so an instance that vanished stops counting after 30. */
+  /** Every 10 seconds, so an instance that vanished stops counting after 30. */
+  private repeatPresence() {
+    for (const [m, room] of this.rooms) if (room.clients.size) void this.sharePresence(m, room);
+  }
+
   private async sharePresence(m: string, room: Room) {
     this.count(room);
     room.moved = false;

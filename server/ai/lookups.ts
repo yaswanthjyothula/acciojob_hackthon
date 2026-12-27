@@ -41,8 +41,8 @@ export function findPlayer(d: MatchData, said: string | undefined) {
       .split(" ")
       .filter((part) => words.has(part)).length;
   for (const need of [2, 1]) {
-    const hits = d.squads.filter((p) => matched(p) >= need);
-    if (hits.length) return hits.length === 1 ? hits[0]! : null;
+    const found = d.squads.filter((p) => matched(p) >= need);
+    if (found.length) return found.length === 1 ? found[0]! : null;
   }
   return null;
 }
@@ -298,7 +298,7 @@ export const LOOKUPS: Record<string, { about: string; run: Lookup }> = {
   last_wicket: {
     about: "the most recent wicket",
     run: (d) => {
-      const w = d.balls.filter((b) => b.isWicket).at(-1);
+      const w = d.balls.findLast((b) => b.isWicket);
       if (!w) return "No wicket has fallen yet.";
       const row = d.innings.flatMap((i) => i.batters).find((b) => b.id === w.out!.id)!; // in a run out this may not be the batter who faced
       return `${row.name} was the last to go, ${w.wicketKind} for ${row.runs} off ${row.balls}, with ${w.batting} on ${w.score.runs}/${w.score.wickets}. The bowler was ${w.bowler.name}.`;

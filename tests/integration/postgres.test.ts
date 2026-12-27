@@ -40,7 +40,10 @@ it.skipIf(!url)(
     await db.query("select pg_terminate_backend(pid) from pg_stat_activity where query = 'listen krikbuzz'");
     await until(() => instances.every((i) => !i.bus.healthy));
     let said = 0;
-    const chat = () => instances[0]!.bus.publish({ k: "chat", m: "demo", message: { id: ++said } });
+    const chat = () => {
+      const message = { id: ++said, userId: "1", name: "Asha", text: "Hello", at: new Date().toISOString() };
+      return instances[0]!.bus.publish({ k: "chat", m: "demo", message });
+    };
     const chats = (f: Fan) => f.events.filter((e) => e.type === "chat").map((e) => e.message.id);
     await bowl(db, 3); // nobody is listening, so these are found by looking
     await chat();

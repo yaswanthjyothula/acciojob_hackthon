@@ -1,3 +1,5 @@
+import { reason } from "../core/errors.ts";
+
 /**
  * A tiny client for any OpenAI-compatible chat API. Each provider offers several models. They are
  * tried best first. One that is busy, retired or out of quota is rested, so the next call goes straight
@@ -79,7 +81,8 @@ function modelsOf(p: Provider, lane: Lane, key: string): Promise<string[]> {
         signal: AbortSignal.timeout(4 * SECOND),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status} for the list of models`);
-      return p.choose(((await res.json()) as any).data.map((m: any) => String(m.id).replace(/^models\//, "")));
+      const { data } = (await res.json()) as { data: { id: string }[] };
+      return p.choose(data.map((m) => m.id.replace(/^models\//, "")));
     })();
     list.catch(() => lists.delete(p.name));
     lists.set(p.name, list);
@@ -98,7 +101,9 @@ export interface AskOptions {
   maxTokens?: number;
   timeoutMs?: number;
 }
-export type Llm = (o: AskOptions) => Promise<any | null>;
+/** What a model answered, as JSON. It could hold anything, so whoever asked checks every part before using it. */
+export type Reply = Record<string, unknown>;
+export type Llm = (o: AskOptions) => Promise<Reply | null>;
 
 class Refused extends Error {
   constructor(
@@ -151,8 +156,9 @@ async function callModel(
     const text = await res.text();
     throw new Refused(res.status, waitFor(res, text), text.replace(/\s+/g, " ").slice(0, 160));
   }
-  const text: string = ((await res.json()) as any).choices?.[0]?.message?.content ?? "";
-  return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
+  const { choices } = (await res.json()) as { choices?: { message?: { content?: string } }[] };
+  const said = choices?.[0]?.message?.content ?? "";
+  return JSON.parse(said.slice(said.indexOf("{"), said.lastIndexOf("}") + 1)) as Reply;
 }
 
 /** The models that may be asked right now, best first. */
@@ -163,9 +169,9 @@ async function* candidates(lane: Lane) {
     let models: string[] = [];
     try {
       models = await modelsOf(p, lane, key);
-    } catch (err: any) {
+    } catch (err) {
       rest(p.name, MINUTE);
-      console.error(`AI provider ${p.name}:`, err.message);
+      console.error(`AI provider ${p.name}:`, reason(err));
     }
     for (const model of models)
       if (!resting(p.name) && !resting(`${p.name}/${model}`)) yield { p, key, model, id: `${p.name}/${model}` };
@@ -177,7 +183,7 @@ const SLOW = Symbol("slow");
 export const askJson: Llm = async (o) => {
   const deadline = Date.now() + (o.timeoutMs ?? 4 * SECOND);
   const answered = new AbortController(); // stops the slower ones
-  const asked: Promise<any>[] = [];
+  const asked: Promise<Reply>[] = [];
   const answer = () => Promise.any(asked).catch(() => undefined); // undefined when every one of them failed
   for await (const { p, key, model, id } of candidates(o.lane)) {
     const left = deadline - Date.now();
@@ -197,7 +203,10 @@ export const askJson: Llm = async (o) => {
     // Most answers take about a second. After a head start, ask the next model as well.
     const headStart = Math.min(3 * SECOND, Math.round(left * 0.5));
     let timer: NodeJS.Timeout | undefined;
-    const got = await Promise.race([answer(), new Promise((r) => (timer = setTimeout(r, headStart, SLOW)))]);
+    const got = await Promise.race([
+      answer(),
+      new Promise<typeof SLOW>((r) => (timer = setTimeout(r, headStart, SLOW))),
+    ]);
     clearTimeout(timer);
     if (got === SLOW) rest(id, 30 * SECOND);
     else if (got !== undefined) {

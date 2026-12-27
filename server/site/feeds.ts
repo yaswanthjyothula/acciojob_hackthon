@@ -1,78 +1,30 @@
-import { calendarFile } from "./ical.ts";
 import type { Snapshot } from "../../shared/types.ts";
+import { toCsv } from "../core/csv.ts";
 import type { Db } from "../core/db.ts";
+import { calendarFile } from "./ical.ts";
 
 /** Text files that other apps read on their own: a spreadsheet formula and a calendar subscription. */
-const cell = (v: unknown) => {
-  const t = v == null ? "" : String(v);
-  return `"${(/^[=+@-]/.test(t) && Number.isNaN(Number(t)) ? `'${t}` : t).replace(/"/g, '""')}"`;
-};
+const COLUMNS = "innings,team,kind,player,out,runs,balls,fours,sixes,strike_rate,overs,maidens,wickets,economy";
 
-export function scorecardCsv({ innings }: Snapshot) {
-  const rows: unknown[][] = [
-    [
-      "innings",
-      "team",
-      "kind",
-      "player",
-      "out",
-      "runs",
-      "balls",
-      "fours",
-      "sixes",
-      "strike_rate",
-      "overs",
-      "maidens",
-      "wickets",
-      "economy",
-    ],
-  ];
-  for (const c of innings) {
-    for (const b of c.batters)
-      rows.push([
-        c.innings,
-        c.batting.name,
-        "batting",
-        b.name,
-        b.out ?? "not out",
-        b.runs,
-        b.balls,
-        b.fours,
-        b.sixes,
-        b.strikeRate,
-      ]);
-    for (const b of c.bowlers)
-      rows.push([
-        c.innings,
-        c.bowling.name,
-        "bowling",
-        b.name,
-        "",
-        b.runs,
-        "",
-        "",
-        "",
-        "",
-        b.overs,
-        b.maidens,
-        b.wickets,
-        b.economy,
-      ]);
-    rows.push([
-      c.innings,
-      c.batting.name,
-      "total",
-      "",
-      `${c.score.wickets} wickets`,
-      c.score.runs,
-      "",
-      "",
-      "",
-      "",
-      c.score.overs,
-    ]);
+/** One line for each batter, each bowler and each total. */
+export function scorecardCsv(snapshot: Snapshot) {
+  const rows: Record<string, unknown>[] = [];
+  for (const { innings, batting, bowling, batters, bowlers, score } of snapshot.innings) {
+    for (const b of batters)
+      rows.push({
+        ...b,
+        innings,
+        team: batting.name,
+        kind: "batting",
+        player: b.name,
+        out: b.out ?? "not out",
+        strike_rate: b.strikeRate,
+      });
+    for (const b of bowlers) rows.push({ ...b, innings, team: bowling.name, kind: "bowling", player: b.name });
+    const out = `${score.wickets} wickets`;
+    rows.push({ innings, team: batting.name, kind: "total", out, runs: score.runs, overs: score.overs });
   }
-  return rows.map((r) => r.map(cell).join(",")).join("\r\n");
+  return toCsv(COLUMNS, rows);
 }
 
 /** Every listed match with a date, for a calendar app that keeps itself up to date. */
@@ -88,8 +40,8 @@ export async function calendar(db: Db, site: string) {
     place: m.venue || undefined,
     url: `${site}/match/${m.id}`,
     start: m.starts_at,
-    minutes: m.overs * 9 + 20,
-    made: m.created_at, // an innings takes about four and a half minutes an over, and there are two
+    minutes: m.overs * 9 + 20, // an innings takes about four and a half minutes an over, and there are two
+    made: m.created_at,
   }));
   return calendarFile(entries, ["X-WR-CALNAME:Krikbuzz Live", "REFRESH-INTERVAL;VALUE=DURATION:PT1H"]);
 }

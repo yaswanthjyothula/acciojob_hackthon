@@ -1,52 +1,20 @@
 /** Checks that text a model wrote contains nothing the data did not. */
 
-const WORDS: Record<string, number> = {
-  zero: 0,
-  duck: 0,
-  two: 2,
-  couple: 2,
-  brace: 2,
-  three: 3,
-  four: 4,
-  five: 5,
-  six: 6,
-  seven: 7,
-  eight: 8,
-  nine: 9,
-  ten: 10,
-  eleven: 11,
-  twelve: 12,
-  thirteen: 13,
-  fourteen: 14,
-  fifteen: 15,
-  sixteen: 16,
-  seventeen: 17,
-  eighteen: 18,
-  nineteen: 19,
-  twenty: 20,
-  thirty: 30,
-  forty: 40,
-  fifty: 50,
-  sixty: 60,
-  seventy: 70,
-  eighty: 80,
-  ninety: 90,
-  hundred: 100,
-  century: 100,
-  fourth: 4,
-  fifth: 5,
-  sixth: 6,
-  seventh: 7,
-  eighth: 8,
-  ninth: 9,
-  tenth: 10,
-  second: 2,
-  third: 3,
-  hattrick: 3,
-};
-
 const UNITS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const TEENS = "ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
 const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const ORDINALS = ["second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
+
+const worth = (words: string[], value: (at: number) => number) => words.map((word, at) => [word, value(at)] as const);
+/** What each word stands for. "One" and "first" are left out, because "what a good one" counts nothing. */
+const WORDS = new Map<string, number>([
+  ...worth(UNITS.slice(1), (at) => at + 2),
+  ...worth(TEENS, (at) => at + 10),
+  ...worth(TENS, (at) => (at + 2) * 10),
+  ...worth(ORDINALS, (at) => at + 2),
+  ...Object.entries({ zero: 0, duck: 0, couple: 2, brace: 2, hattrick: 3, hundred: 100, century: 100 }),
+]);
+
 const unit = `(${UNITS.join("|")})`;
 const ten = `(${TENS.join("|")})`;
 const units = (word = "") => UNITS.indexOf(word) + 1;
@@ -74,8 +42,9 @@ export function numbersIn(text: string): number[] {
   );
   const out = [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
   for (const w of t.match(/[a-z]+/g) ?? []) {
-    const n = WORDS[w] ?? WORDS[w.replace(/s$/, "")] ?? WORDS[w.replace(/es$/, "")] ?? WORDS[w.replace(/ies$/, "y")];
-    if (n !== undefined) out.push(n);
+    // "Fours", "sixes" and "fifties" too.
+    const one = [w, w.replace(/s$/, ""), w.replace(/es$/, ""), w.replace(/ies$/, "y")].find((x) => WORDS.has(x));
+    if (one) out.push(WORDS.get(one)!);
   }
   return out;
 }

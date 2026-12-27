@@ -74,22 +74,19 @@ export async function summarise(
   });
   const lines: unknown[] = [reply?.headline, ...(Array.isArray(reply?.highlights) ? reply.highlights : [])];
   const roster = [...card.batters, ...card.bowlers].map((p) => p.name);
-  const good =
-    lines.length === 4 &&
-    lines.every(
-      (l) =>
-        typeof l === "string" &&
-        l.length > 5 &&
-        l.length < 200 &&
-        numbersGrounded(l.replace(/\bhighlights?\b/g, ""), facts) &&
-        namesGrounded(
-          l,
-          roster,
-          roster.filter((n) => facts.includes(n)),
-        ),
-    );
+  const known = roster.filter((name) => facts.includes(name));
+  const [headline, ...highlights] = lines.filter(
+    (line): line is string =>
+      typeof line === "string" &&
+      line.length > 5 &&
+      line.length < 200 &&
+      numbersGrounded(line.replace(/\bhighlights?\b/g, ""), facts) &&
+      namesGrounded(line, roster, known),
+  );
+  // One line that fails the check spoils the set, and then the words written by code stay.
+  const good = lines.length === 4 && headline && highlights.length === 3;
   if (reply && !good) await rejected(db, "summary", 1);
-  const summary: Summary = good ? { headline: reply.headline, highlights: reply.highlights, source: "ai" } : plain;
+  const summary: Summary = good ? { headline, highlights, source: "ai" } : plain;
   await db.query(
     `update krikbuzz.summaries set headline = $4, highlights = $5::jsonb, source = $6
     where match_id = $1 and fixture = $2 and innings = $3`,

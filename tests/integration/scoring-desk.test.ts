@@ -11,8 +11,8 @@ describe("scoring desk engine", () => {
   let m: Awaited<ReturnType<typeof deskMatch>>;
   let n = 0;
   const ball = (o: object = {}) => m.act({ kind: "ball", ball: o });
-  const many = async (n: number, o: object = {}) => {
-    for (let i = 0; i < n; i++) await ball(o);
+  const many = async (times: number, o: object = {}) => {
+    for (let i = 0; i < times; i++) await ball(o);
   };
   const undo = () => m.act({ kind: "undo" });
   const bowler = (player: string) => m.act({ kind: "bowler", player });
@@ -162,11 +162,13 @@ describe("scoring desk engine", () => {
 
   it("undoing the ball that ended an innings reopens it, and its predictions", async () => {
     const u = await fan();
-    for (const [n, p] of ["mum-8", "mum-9", "mum-10", "mum-11", "mum-7"].entries()) {
-      if (n) await bowler(p);
-      if (n === 4) expect(await predict(u, 1, 5)).toBe("ok");
-      await many(n === 4 ? 5 : 6, { bat: 2 });
+    for (const p of ["mum-8", "mum-9", "mum-10", "mum-11"]) {
+      if (p !== "mum-8") await bowler(p);
+      await many(6, { bat: 2 });
     }
+    await bowler("mum-7");
+    expect(await predict(u, 1, 5)).toBe("ok");
+    await many(5, { bat: 2 });
     const before = await state();
     await ball({ bat: 2 });
     expect((await m.desk()).phase).toBe("innings_over");
@@ -191,7 +193,7 @@ describe("scoring desk engine", () => {
     await ball({ bat: 6 });
     await ball({ bat: 1 });
     expect(await m.desk()).toMatchObject({ phase: "finished", result: "Mumbai Monsoon won by 10 wickets" });
-    await expect(ball({ bat: 1 })).rejects.toThrow();
+    await expect(ball({ bat: 1 })).rejects.toThrow("Start the innings before scoring a ball.");
     await undo();
     expect((await m.desk()).phase).toBe("live");
   });

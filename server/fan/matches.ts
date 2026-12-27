@@ -1,5 +1,6 @@
 import { autoCommentary } from "../../shared/auto-commentary.ts";
 import { oversText, runRate, standing } from "../../shared/cricket.ts";
+import type { DeskBall } from "../../shared/desk.ts";
 import type {
   Ball,
   InningsCard,
@@ -14,12 +15,11 @@ import type {
 } from "../../shared/types.ts";
 import type { MatchData } from "../ai/lookups.ts";
 import { plainSummary } from "../ai/summary.ts";
-import type { Db } from "../core/db.ts";
+import type { Db, Row } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
 
 /** Turns the database's ball into the public one: every ball always has a commentary line. */
-export function toBall(raw: any): Ball {
-  const { aiCommentary, commentaryBy, ...ball } = raw;
+export function toBall({ aiCommentary, commentaryBy, ...ball }: DeskBall): Ball {
   if (ball.type === "undo")
     return {
       ...ball,
@@ -33,7 +33,7 @@ export function toBall(raw: any): Ball {
   };
 }
 
-const score = (r: any): Score => ({
+const score = (r: Row): Score => ({
   runs: r.runs ?? 0,
   wickets: r.wickets ?? 0,
   legalBalls: r.legal_balls ?? 0,
@@ -66,7 +66,7 @@ const INFO = `
   left join krikbuzz.teams ft on ft.id = f.batting_team
   cross join lateral krikbuzz.next_over(m) n`;
 
-function toInfo(m: any): MatchInfo {
+function toInfo(m: Row): MatchInfo {
   const status: MatchStatus = m.mode === "auto" ? "live" : STATUS[m.phase]!; // the demo's breaks last one ball
   // The simulator has no home side, so the one that batted first stands in.
   const home: Team = m.home ?? (m.innings === 2 ? m.bowl_team : m.bat) ?? NOBODY;
@@ -128,7 +128,7 @@ export class Matches {
   }
 
   /** The demo first, then whatever is happening now, next and lately. Only what an admin has put on the public list. */
-  async list(): Promise<{ matches: MatchInfo[]; results: any[] }> {
+  async list(): Promise<{ matches: MatchInfo[]; results: Row[] }> {
     const [rows, results] = await Promise.all([
       this.db.query(`${INFO} where not m.archived and not m.practice and m.listing = 'public'
         order by m.id <> 'demo', array_position(array['live', 'innings_over', 'scheduled', 'finished'], m.phase),

@@ -3,7 +3,7 @@ import { SignJWT, jwtVerify } from "jose";
 import type { Auth } from "./auth.ts";
 import { HttpError } from "./errors.ts";
 
-type Get = (url: string) => Promise<any>;
+type Get = <T>(url: string) => Promise<T>;
 interface Provider {
   name: string;
   authorize: string;
@@ -20,7 +20,9 @@ const PROVIDERS: Record<string, Provider> = {
     token: "https://oauth2.googleapis.com/token",
     scope: "openid email profile",
     async who(get) {
-      const u = await get("https://openidconnect.googleapis.com/v1/userinfo");
+      const u = await get<{ email: string; email_verified: boolean; name?: string }>(
+        "https://openidconnect.googleapis.com/v1/userinfo",
+      );
       return u.email_verified ? { email: u.email, name: u.name ?? "" } : null;
     },
   },
@@ -31,10 +33,10 @@ const PROVIDERS: Record<string, Provider> = {
     scope: "read:user user:email",
     async who(get) {
       const [u, emails] = await Promise.all([
-        get("https://api.github.com/user"),
-        get("https://api.github.com/user/emails"),
+        get<{ login: string; name: string | null }>("https://api.github.com/user"),
+        get<{ email: string; primary: boolean; verified: boolean }[]>("https://api.github.com/user/emails"),
       ]);
-      const main = emails.find((e: any) => e.primary && e.verified);
+      const main = emails.find((e) => e.primary && e.verified);
       return main ? { email: main.email, name: u.name || u.login } : null;
     },
   },
@@ -95,16 +97,16 @@ export class OAuth {
     );
     if (!q.code || !verifier || claim?.p !== id || claim.n !== challenge(verifier))
       throw new HttpError(400, `The ${p.name} login didn't finish. Try again.`);
-    const call = async (url: string, init: RequestInit = {}) => {
+    const call = async <T>(url: string, init: RequestInit = {}) => {
       const r = await this.web(url, {
         ...init,
         headers: { accept: "application/json", "user-agent": "Krikbuzz-Live", ...init.headers },
         signal: AbortSignal.timeout(8000),
       });
       if (!r.ok) throw new HttpError(502, `${p.name} didn't answer properly. Try again.`);
-      return r.json() as any;
+      return (await r.json()) as T;
     };
-    const { access_token } = await call(p.token, {
+    const { access_token } = await call<{ access_token?: string }>(p.token, {
       method: "POST",
       body: new URLSearchParams({
         grant_type: "authorization_code",

@@ -4,9 +4,10 @@ import type { User } from "../../shared/types.ts";
 import type { Auth } from "../core/auth.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
+import type { Body } from "../core/http.ts";
+import { whole } from "../core/input.ts";
 import { mask } from "../studio/people.ts";
 import { audit, isGuest, TEST_LOGINS } from "../studio/access.ts";
-import { whole } from "../studio/input.ts";
 
 const FROM_TEST_LOGIN = `r.email in (select email from krikbuzz.users where id in ${TEST_LOGINS})`;
 const bad = (message: string): never => {
@@ -29,7 +30,7 @@ export class Requests {
     private auth: Auth,
   ) {}
 
-  async send(kind: RequestKind, b: any) {
+  async send(kind: RequestKind, b: Body) {
     const email = address(b.email);
     const name = text(b.name, 80, "your name", kind !== "support");
     const detail =
@@ -94,7 +95,7 @@ export class Requests {
     ]);
     return { email, product: row?.product ?? false, changelog: row?.changelog ?? false };
   }
-  async choose(user: User | null, b: any) {
+  async choose(user: User | null, b: Body) {
     const email = await this.whose(user, b.token);
     if (!email) throw new HttpError(401, "Log in to change your choices.");
     await this.db.query(
@@ -105,7 +106,7 @@ export class Requests {
     return this.choices(user, b.token);
   }
   /** Anyone may stop emails to an address. Only its owner can start them. The answer never says whether we know it. */
-  async stop(b: any) {
+  async stop(b: Body) {
     await this.db.query(
       "update krikbuzz.email_choices set product = false, changelog = false, at = now() where email = $1",
       [address(b.email)],

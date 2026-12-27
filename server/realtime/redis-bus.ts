@@ -50,7 +50,7 @@ export class RedisBus implements Bus {
         this.relaying = false;
         await this.source.stop();
       }
-    } else if (await this.pub.set(LOCK, this.id, { NX: true, PX: LEASE_MS } as any)) {
+    } else if (await this.pub.set(LOCK, this.id, { condition: "NX", expiration: { type: "PX", value: LEASE_MS } })) {
       this.relaying = true;
       await this.source.start((e) => void this.publish(e).catch((err) => console.error("relay:", err.message)));
     }

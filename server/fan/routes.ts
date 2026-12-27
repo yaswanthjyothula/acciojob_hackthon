@@ -6,6 +6,7 @@ import { caughtBy } from "../ai/moderation.ts";
 import type { Deps } from "../app.ts";
 import { HttpError } from "../core/errors.ts";
 import { bearer, body, clientIp, fromDatabase, param, query } from "../core/http.ts";
+import { oneOf, whole } from "../core/input.ts";
 
 /** The endpoints every fan uses. Their paths and shapes are fixed by the required contract. */
 export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
@@ -27,10 +28,10 @@ export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
 
   r.post("/matches/:id/predictions", async (req, res) => {
     const user = await auth.require(bearer(req));
-    const { innings, over, bucket } = body(req);
-    if (innings !== 1 && innings !== 2) throw new HttpError(400, "innings must be 1 or 2.");
-    if (!Number.isInteger(over) || over < 0 || over > 1000) throw new HttpError(400, "over must be a whole number.");
-    if (!BUCKETS.includes(bucket)) throw new HttpError(400, "bucket must be 0-5, 6-10 or 11+.");
+    const sent = body(req);
+    const innings = whole(sent.innings, 1, 2, "innings");
+    const over = whole(sent.over, 0, 1000, "over");
+    const bucket = oneOf(sent.bucket, BUCKETS, "bucket");
     const [row] = await db.query("select krikbuzz.predict($1, $2, $3, $4, $5) as r", [
       param(req),
       user.id,
@@ -94,7 +95,7 @@ export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
       returning id, user_id as "userId", user_name as name, text, created_at as at`,
       [param(req), user.id, user.name, text],
     );
-    await bus.publish({ k: "chat", m: param(req), message });
+    await bus.publish({ k: "chat", m: param(req), message: message! });
     res.status(201).json({ message });
   });
 
@@ -125,8 +126,7 @@ export function fanRoutes({ db, matches, auth, bus, push, llm, limit }: Deps) {
   r.post("/matches/:id/simulate", async (req, res) => {
     const admin = await auth.require(bearer(req), "admin");
     await limit(`simulate:${admin.id}`, 30, 60_000, "That's a lot of extra balls. Wait a minute, then try again.");
-    const n = body(req).balls ?? 1; // an empty body means one ball
-    if (!Number.isInteger(n) || n < 1 || n > 12) throw new HttpError(400, "balls must be from 1 to 12.");
+    const n = whole(body(req).balls ?? 1, 1, 12, "balls"); // an empty body means one ball
     if ((await matches.row(param(req))).mode !== "auto")
       throw new HttpError(409, "A person is scoring this match. Only the demo can be simulated.");
     const balls = [];

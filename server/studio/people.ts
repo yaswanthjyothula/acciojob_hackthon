@@ -3,9 +3,9 @@ import type { Role, User } from "../../shared/types.ts";
 import type { Auth } from "../core/auth.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
+import { whole } from "../core/input.ts";
 import type { Bus } from "../realtime/bus.ts";
 import { audit, maySee, nameFor } from "./access.ts";
-import { whole } from "./input.ts";
 
 export const mask = (email: string) => email.replace(/^(.).*(@.*)$/, "$1•••$2");
 const HOUR = 60;

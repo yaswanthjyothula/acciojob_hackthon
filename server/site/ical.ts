@@ -2,7 +2,7 @@
  * Calendar files in the format every calendar app reads (iCalendar, RFC 5545).
  */
 type When = string | number | Date;
-export interface CalendarEntry {
+interface CalendarEntry {
   id: string;
   title: string;
   about: string;

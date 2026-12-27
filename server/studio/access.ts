@@ -10,7 +10,7 @@ import { HttpError } from "../core/errors.ts";
  *   anyone  makes teams and matches, and scores and manages their own. Others see them through the link
  *   scorer  whoever the creator of a match has added to it: scores that match and changes nothing else
  */
-export interface Access {
+interface Access {
   id: string;
   title: string;
   mode: string;

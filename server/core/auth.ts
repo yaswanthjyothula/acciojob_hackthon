@@ -1,10 +1,11 @@
 import { createHash, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { SignJWT, jwtVerify } from "jose";
+import { errors, SignJWT, jwtVerify } from "jose";
 import type { Role, User } from "../../shared/types.ts";
 import { keyOwner, looksLikeKey } from "../site/keys.ts";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
+import type { Body } from "./http.ts";
 import { newRecoveryCodes, newSecret, recoveryHash, stepOf } from "./two-factor.ts";
 import { brokenRules } from "./words.ts";
 
@@ -15,7 +16,7 @@ export async function hashPassword(password: string) {
   return `scrypt$${salt.toString("base64")}$${(await scrypt(password, salt, 32)).toString("base64")}`;
 }
 
-export async function checkPassword(password: string, stored: string) {
+async function checkPassword(password: string, stored: string) {
   const [, salt, hash] = stored.split("$");
   const want = Buffer.from(hash ?? "", "base64");
   const got = await scrypt(password, Buffer.from(salt ?? "", "base64"), 32);
@@ -75,12 +76,12 @@ export class Auth {
     return name;
   }
 
-  async signup(body: any) {
-    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+  async signup(body: Body) {
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200)
       throw new HttpError(400, "Enter a valid email address.");
-    const password = this.password(body?.password);
-    const name = this.name(body?.name);
+    const password = this.password(body.password);
+    const name = this.name(body.name);
     // The role is never read from the request. Everyone who signs up is a fan.
     const [row] = await this.db.query(
       "insert into krikbuzz.users (email, name, password_hash) values ($1, $2, $3) on conflict (email) do nothing returning id",
@@ -91,9 +92,9 @@ export class Auth {
   }
 
   /** Wrong guesses are counted per email and address, so a stranger can't lock the real owner out. */
-  async login(body: any, ip = "local") {
-    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
-    const password = typeof body?.password === "string" ? body.password.slice(0, 200) : "";
+  async login(body: Body, ip = "local") {
+    const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
+    const password = typeof body.password === "string" ? body.password.slice(0, 200) : "";
     if (!email || !password) throw new HttpError(400, "Enter your email and password.");
     const bucket = `login:${ip}:${email}`;
     const [found] = await this.db.query(
@@ -188,8 +189,8 @@ export class Auth {
       uri: `otpauth://totp/${encodeURIComponent(`Krikbuzz Live:${user.email}`)}?secret=${secret}&issuer=${encodeURIComponent("Krikbuzz Live")}`,
     };
   }
-  async startTwoFactor(user: User, body: any) {
-    if ((await this.security(user)).twoFactor || !(await this.codeWorks(user.id, body?.code)))
+  async startTwoFactor(user: User, body: Body) {
+    if ((await this.security(user)).twoFactor || !(await this.codeWorks(user.id, body.code)))
       throw new HttpError(400, "That code isn't right. Check your phone's clock, then use the next code.");
     const codes = newRecoveryCodes();
     await this.db.query("update krikbuzz.users set totp_on = true, recovery = $2 where id = $1", [
@@ -198,8 +199,8 @@ export class Auth {
     ]);
     return { codes };
   }
-  async stopTwoFactor(user: User, body: any) {
-    if (!(await this.codeWorks(user.id, body?.code)))
+  async stopTwoFactor(user: User, body: Body) {
+    if (!(await this.codeWorks(user.id, body.code)))
       throw new HttpError(400, "That code isn't right, or it was already used. Wait for the next one.");
     await this.db.query(
       "update krikbuzz.users set totp_on = false, totp_secret = null, recovery = '{}' where id = $1",
@@ -228,8 +229,8 @@ export class Auth {
       if (!row || row.v !== payload.v) return null;
       const { v: _, ...user } = row;
       return user;
-    } catch (err: any) {
-      if (err?.code?.startsWith?.("ERR_J")) return null;
+    } catch (err) {
+      if (err instanceof errors.JOSEError) return null; // forged, damaged or out of date
       throw err;
     }
   }
@@ -260,9 +261,9 @@ export class Auth {
       throw new HttpError(400, "That isn't your current password.");
   }
   /** Logs out every other device. The caller gets a fresh token. */
-  async changePassword(user: User, body: any) {
-    const next = this.password(body?.password);
-    await this.confirm(user, body?.current);
+  async changePassword(user: User, body: Body) {
+    const next = this.password(body.password);
+    await this.confirm(user, body.current);
     return this.setPassword(user.id, next);
   }
   private async setPassword(id: string, password: string) {
@@ -274,8 +275,8 @@ export class Auth {
   }
 
   /** What they made goes with the account: calls, messages, teams, and matches that aren't on the public page. */
-  async remove(user: User, body: any) {
-    await this.confirm(user, body?.password);
+  async remove(user: User, body: Body) {
+    await this.confirm(user, body.password);
     if (user.role === "owner")
       throw new HttpError(409, "The owner's account can't be deleted. Make someone else the owner first.");
     await this.db.query("select krikbuzz.forget($1)", [user.id]);
@@ -293,9 +294,9 @@ export class Auth {
       .setExpirationTime("1h")
       .sign(await this.key());
   }
-  async reset(body: any) {
-    const password = this.password(body?.password);
-    const claim = await jwtVerify(String(body?.token ?? ""), await this.key(), {
+  async reset(body: Body) {
+    const password = this.password(body.password);
+    const claim = await jwtVerify(String(body.token ?? ""), await this.key(), {
       algorithms: ["HS256"],
       audience: "reset",
     }).then(

@@ -1,10 +1,11 @@
 import { where } from "../../shared/auto-commentary.ts";
 import type { Ball } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
+import { reason } from "../core/errors.ts";
 import { toBall } from "../fan/matches.ts";
 import type { Bus } from "../realtime/bus.ts";
 import { namesGrounded, numbersGrounded } from "./guard.ts";
-import type { Llm } from "./llm.ts";
+import type { Llm, Reply } from "./llm.ts";
 import { answersToday, rejected } from "./meter.ts";
 
 const SYSTEM = `You are a warm, quick-witted Indian cricket commentator writing for a live feed.
@@ -194,7 +195,7 @@ export class Commentator {
         maxTokens: 1800,
         timeoutMs: 12 * SECOND,
       });
-      const lines: any[] = Array.isArray(reply?.lines) ? reply.lines : [];
+      const lines: Reply[] = Array.isArray(reply?.lines) ? reply.lines : [];
       const items = lines.flatMap((l) => {
         const ball = balls.get(Number(l?.seq));
         return ball && acceptable(l.text, ball, roster) ? [{ seq: ball.seq, text: l.text.trim() as string }] : [];
@@ -212,8 +213,8 @@ export class Commentator {
       if (balls.size) await this.leave(matchId, [...balls.keys()]);
       else d.misses = 0;
       return items.length;
-    } catch (err: any) {
-      console.error("commentary skipped:", err.message);
+    } catch (err) {
+      console.error("commentary skipped:", reason(err));
       return 0;
     } finally {
       d.busy = false;

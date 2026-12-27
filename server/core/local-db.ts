@@ -16,6 +16,6 @@ export async function migrate(run: (sql: string) => Promise<unknown>) {
 export async function openLocalDb(copy?: Blob) {
   const lite = new PGlite(copy ? { loadDataDir: copy } : {});
   if (!copy) await migrate((sql) => lite.exec(sql));
-  const db: Db = { query: async (text, params) => (await lite.query(text, params as any[])).rows as any };
+  const db: Db = { query: async <T>(text: string, params?: unknown[]) => (await lite.query<T>(text, params)).rows };
   return { lite, db };
 }

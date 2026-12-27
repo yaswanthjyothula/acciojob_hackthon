@@ -1,5 +1,5 @@
 import { namesGrounded, numbersGrounded } from "./guard.ts";
-import type { Llm } from "./llm.ts";
+import type { Llm, Reply } from "./llm.ts";
 import { findPlayer, LOOKUPS, type Args, type MatchData } from "./lookups.ts";
 
 export interface Answer {
@@ -112,17 +112,18 @@ export async function answer(question: string, d: MatchData, llm: Llm): Promise<
     maxTokens: 500,
     timeoutMs: 4000,
   });
-  const wanted: any[] = Array.isArray(plan?.lookups) ? plan.lookups.slice(0, 3) : route(question, d);
+  const wanted: Reply[] = Array.isArray(plan?.lookups) ? plan.lookups.slice(0, 3) : route(question, d);
   const source = plan ? "ai" : "data";
   const facts: string[] = [];
   for (const w of wanted) {
     const args: Args = {
       player: typeof w.player === "string" ? w.player : undefined,
       against: typeof w.against === "string" ? w.against : undefined,
-      over: Number.isInteger(w.over) ? w.over : undefined,
+      over: Number.isInteger(w.over) ? (w.over as number) : undefined,
       innings: w.innings === 1 || w.innings === 2 ? w.innings : undefined,
     };
-    const text = Object.hasOwn(LOOKUPS, w.query) ? LOOKUPS[w.query]!.run(d, args) : null;
+    const query = String(w.query);
+    const text = Object.hasOwn(LOOKUPS, query) ? LOOKUPS[query]!.run(d, args) : null;
     if (text && !facts.includes(text)) facts.push(text);
   }
   if (!facts.length) return { answer: REFUSAL, grounded: true, refused: true, source };

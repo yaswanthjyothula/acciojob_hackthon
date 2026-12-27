@@ -3,8 +3,11 @@ import type { Request } from "express";
 import type { Db } from "./db.ts";
 import { HttpError } from "./errors.ts";
 
+/** What a request sent. Nothing in it can be trusted until it has been checked. */
+export type Body = Record<string, unknown>;
+
 /** Small readers for a request, so every route treats missing and odd input the same way. */
-export const body = (req: Request): any =>
+export const body = (req: Request): Body =>
   req.body && typeof req.body === "object" && !Array.isArray(req.body) ? req.body : {};
 export const param = (req: Request, name = "id") => String(req.params[name]);
 export const query = (req: Request, name: string) =>

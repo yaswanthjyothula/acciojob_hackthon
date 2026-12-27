@@ -4,14 +4,16 @@ import type { StudioTeam } from "../../shared/studio.ts";
 import type { User } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
-import type { Limit } from "../core/http.ts";
+import type { Body, Limit } from "../core/http.ts";
+import { words } from "../core/input.ts";
 import { audit, mayUse } from "./access.ts";
-import { words } from "./input.ts";
 
-const ROLES = ["bat", "wk", "ar", "bowl"];
+/** What each role is called, and how well it bats and bowls when the simulator plays a practice match. */
+const SKILL = { bat: [72, 0], wk: [70, 0], ar: [62, 62], bowl: [28, 74] } as const;
+type PlayerRole = keyof typeof SKILL;
+const roleOf = (v: unknown) => (typeof v === "string" && Object.hasOwn(SKILL, v) ? (v as PlayerRole) : null);
+const styleOf = (v: unknown) => (v === "pace" || v === "spin" ? v : null);
 const newId = (kind: string) => `${kind}-${randomBytes(5).toString("hex")}`;
-/** Skill only matters when the simulator bowls a practice match. */
-const SKILL: Record<string, [number, number]> = { bat: [72, 0], wk: [70, 0], ar: [62, 62], bowl: [28, 74] };
 
 export class Teams {
   constructor(
@@ -46,15 +48,16 @@ export class Teams {
       );
     return t;
   }
-  private fields(body: any) {
+  private fields(body: Body) {
     const short = words(body.short, 4, "a short name").toUpperCase();
     if (!/^[A-Z0-9]{2,4}$/.test(short))
       throw new HttpError(400, "The short name is 2 to 4 letters or numbers, like HYM.");
-    if (!/^#[0-9a-f]{6}$/i.test(body.colour)) throw new HttpError(400, "Choose a kit colour.");
-    return [words(body.name, 40, "a team name"), short, body.colour.toLowerCase()];
+    const colour = String(body.colour).toLowerCase();
+    if (!/^#[0-9a-f]{6}$/.test(colour)) throw new HttpError(400, "Choose a kit colour.");
+    return [words(body.name, 40, "a team name"), short, colour];
   }
 
-  async create(user: User, body: any) {
+  async create(user: User, body: Body) {
     await this.limit(
       `studio:team:${user.id}`,
       20,
@@ -71,7 +74,7 @@ export class Teams {
     if (Array.isArray(body.players) && body.players.length) await this.addPlayers(user, id, body);
     return { id };
   }
-  async edit(user: User, id: string, body: any) {
+  async edit(user: User, id: string, body: Body) {
     await this.own(user, id);
     const fields = this.fields(body);
     await this.db.query("update krikbuzz.teams set name = $2, short = $3, colour = $4 where id = $1", [id, ...fields]);
@@ -92,34 +95,28 @@ export class Teams {
     return { deleted: true };
   }
 
-  async addPlayers(user: User, id: string, body: any) {
+  async addPlayers(user: User, id: string, body: Body) {
     const team = await this.own(user, id);
-    const list = (Array.isArray(body.players) ? body.players : []).slice(0, SQUAD_LIMIT).map((p: any) => ({
-      id: newId("p"),
-      name: words(p?.name, 40, "every player's name"),
-      role: ROLES.includes(p?.role) ? p.role : "bat",
-      style: p?.style === "pace" || p?.style === "spin" ? p.style : null,
-    }));
+    const sent: (Body | null)[] = Array.isArray(body.players) ? body.players.slice(0, SQUAD_LIMIT) : [];
+    const list = sent.map((p) => {
+      const role = roleOf(p?.role) ?? "bat";
+      const [bat, bowl] = SKILL[role];
+      const name = words(p?.name, 40, "every player's name");
+      return { id: newId("p"), name, role, style: styleOf(p?.style), bat, bowl };
+    });
     if (!list.length) throw new HttpError(400, "Add at least one player.");
-    const [{ n }] = (await this.db.query(
-      "select count(*)::int as n from krikbuzz.players where team_id = $1 and active",
+    const [squad] = await this.db.query(
+      "select count(*)::int as size from krikbuzz.players where team_id = $1 and active",
       [id],
-    )) as [{ n: number }];
-    if (n + list.length > SQUAD_LIMIT)
-      throw new HttpError(400, `A squad can have ${SQUAD_LIMIT} players. This one has ${n}.`);
+    );
+    if (squad!.size + list.length > SQUAD_LIMIT)
+      throw new HttpError(400, `A squad can have ${SQUAD_LIMIT} players. This one has ${squad!.size}.`);
     await this.db.query(
       `insert into krikbuzz.players (id, team_id, name, role, bowl_style, bat_skill, bowl_skill, bat_order)
-      select x.id, $1, x.name, x.role, x.style, x.bat, x.bowl, (select coalesce(max(bat_order), 0) from krikbuzz.players where team_id = $1) + x.n
-      from unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::int[], $7::int[]) with ordinality x (id, name, role, style, bat, bowl, n)`,
-      [
-        id,
-        list.map((p: any) => p.id),
-        list.map((p: any) => p.name),
-        list.map((p: any) => p.role),
-        list.map((p: any) => p.style),
-        list.map((p: any) => SKILL[p.role]![0]),
-        list.map((p: any) => SKILL[p.role]![1]),
-      ],
+      select p->>'id', $1, p->>'name', p->>'role', p->>'style', (p->>'bat')::int, (p->>'bowl')::int,
+        (select coalesce(max(bat_order), 0) from krikbuzz.players where team_id = $1) + n
+      from jsonb_array_elements($2::jsonb) with ordinality as v (p, n)`,
+      [id, JSON.stringify(list)],
     );
     await audit(
       this.db,
@@ -136,12 +133,11 @@ export class Teams {
     if (!p) throw new HttpError(404, "There is no such player.");
     return { p, team: await this.own(user, p.team_id) };
   }
-  async editPlayer(user: User, id: string, body: any) {
+  async editPlayer(user: User, id: string, body: Body) {
     const { p, team } = await this.player(user, id);
     const name = words(body.name ?? p.name, 40, "the player's name");
-    const role = ROLES.includes(body.role) ? body.role : p.role;
-    const style =
-      body.style === undefined ? p.bowl_style : body.style === "pace" || body.style === "spin" ? body.style : null;
+    const role = roleOf(body.role) ?? p.role;
+    const style = body.style === undefined ? p.bowl_style : styleOf(body.style);
     await this.db.query("update krikbuzz.players set name = $2, role = $3, bowl_style = $4 where id = $1", [
       id,
       name,
@@ -174,7 +170,7 @@ export class Teams {
     await audit(this.db, user, "team", null, `Removed ${p.name} from ${team.name}`);
     return { ok: true };
   }
-  async order(user: User, id: string, body: any) {
+  async order(user: User, id: string, body: Body) {
     await this.own(user, id);
     const ids: string[] = Array.isArray(body.players) ? body.players.map(String) : [];
     const now = await this.db.query("select id from krikbuzz.players where team_id = $1 and active", [id]);

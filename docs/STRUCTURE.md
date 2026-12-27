@@ -10,7 +10,7 @@ krikbuzz-live/
 ├── server/                    THE BACKEND (Node, Express, ws)
 │   ├── index.ts               Puts Express and the WebSocket server on one port
 │   ├── app.ts                 The HTTP API: shared rules, then the routes of each audience
-│   ├── core/                  Used by everything: database, accounts, errors, rate limits, word rules
+│   ├── core/                  Used by everything: database, accounts, errors, rate limits, checks on what a request sends
 │   ├── realtime/              Every ball to every fan, in order. Works over Postgres or Redis
 │   ├── ai/                    Commentary, "Ask the match", moderation, summaries, and the checks on all four
 │   ├── fan/                   Routes for fans: matches, balls, predictions, chat, ask, alerts, their account

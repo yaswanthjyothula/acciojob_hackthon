@@ -6,8 +6,11 @@ import { chooseBus } from "../server/realtime/choose-bus.ts";
  * Vercel puts an instance to sleep when its last request ends, open connections and all. This makes it wait for
  * one more thing. It is what waitUntil() in @vercel/functions does, without the 24 packages that come with it.
  */
-const stayAwake = (work: Promise<void>) =>
-  (globalThis as any)[Symbol.for("@vercel/request-context")]?.get?.()?.waitUntil?.(work);
+const stayAwake = (work: Promise<void>) => {
+  const vercel = Reflect.get(globalThis, Symbol.for("@vercel/request-context")) as
+    { get?(): { waitUntil?(work: Promise<void>): void } | undefined } | undefined;
+  vercel?.get?.()?.waitUntil?.(work);
+};
 
 const db = openDb();
 export default createServer({ db, bus: chooseBus(db), stayAwake }).server;

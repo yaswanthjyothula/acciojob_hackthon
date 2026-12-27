@@ -1,7 +1,8 @@
 import * as webpush from "web-push";
 import type { Ball } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
-import { HttpError } from "../core/errors.ts";
+import { HttpError, reason } from "../core/errors.ts";
+import type { Body } from "../core/http.ts";
 
 // We make requests to whatever endpoint a browser registers, so only real push services are accepted.
 const SERVICES = /(^|\.)(googleapis\.com|push\.services\.mozilla\.com|notify\.windows\.com|push\.apple\.com)$/;
@@ -27,15 +28,10 @@ export class Push {
 
   publicKey = async () => (await this.vapid()).publicKey;
 
-  async subscribe(matchId: string, body: any) {
-    const { endpoint, keys } = body?.subscription ?? {};
-    let host = "";
-    try {
-      const u = new URL(endpoint);
-      if (u.protocol === "https:" && !u.port) host = u.hostname;
-    } catch {
-      /* handled below */
-    }
+  async subscribe(matchId: string, body: Body) {
+    const { endpoint, keys } = (body.subscription ?? {}) as { endpoint?: unknown; keys?: Body };
+    const url = URL.parse(String(endpoint));
+    const host = url?.protocol === "https:" && !url.port ? url.hostname : "";
     if (!SERVICES.test(host) || typeof keys?.p256dh !== "string" || typeof keys?.auth !== "string")
       throw new HttpError(400, "This browser's notification details aren't valid.");
     // Alerts last for this match only: the one being played, or the next one if it hasn't started.
@@ -49,9 +45,9 @@ export class Push {
     return { subscribed: true, fixture: row.fixture };
   }
 
-  async unsubscribe(matchId: string, body: any) {
+  async unsubscribe(matchId: string, body: Body) {
     await this.db.query("delete from krikbuzz.push_subscriptions where endpoint = $1 and match_id = $2", [
-      String(body?.endpoint ?? ""),
+      String(body.endpoint ?? ""),
       matchId,
     ]);
     return { subscribed: false };
@@ -82,11 +78,12 @@ export class Push {
             timeout: 5000,
           });
           return 1;
-        } catch (err: any) {
+        } catch (err) {
+          const status = err instanceof webpush.WebPushError ? err.statusCode : 0;
           // This browser has gone for good, so forget it in every match.
-          if (err.statusCode === 404 || err.statusCode === 410)
+          if (status === 404 || status === 410)
             await this.db.query("delete from krikbuzz.push_subscriptions where endpoint = $1", [s.endpoint]);
-          else console.error("push failed:", err.statusCode ?? err.message);
+          else console.error("push failed:", status || reason(err));
           return 0;
         }
       }),

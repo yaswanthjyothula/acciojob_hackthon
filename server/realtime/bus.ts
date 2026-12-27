@@ -1,12 +1,26 @@
-import pg from "pg";
+import { Client } from "pg";
+import type { DeskBall } from "../../shared/desk.ts";
+import type { Bucket, ChatMessage, Summary } from "../../shared/types.ts";
 import { clientConfig, type Db } from "../core/db.ts";
+import { reason } from "../core/errors.ts";
 
-/** A message every server instance should hear. `m` is the match id. */
-export interface BusEvent {
-  k: string;
-  m: string;
-  [key: string]: any;
-}
+/**
+ * A message every server instance should hear: what kind it is, and which match it is about.
+ * The database sends the first five itself, in the same transaction as the change they describe.
+ */
+export type BusEvent = { m: string; /** Its number, if it was announced through the database. */ no?: number } & (
+  | { k: "ball"; b: DeskBall }
+  | { k: "edit"; b: DeskBall }
+  | { k: "match" }
+  | { k: "over"; fixture: number; innings: number; over: number; runs: number; bucket: Bucket }
+  | { k: "innings"; fixture: number; innings: number; result: string | null }
+  | { k: "summary"; fixture: number; innings: number; summary: Summary }
+  | { k: "commentary"; items: { seq: number; text: string }[] }
+  | { k: "chat"; message: ChatMessage }
+  | { k: "chat-hidden"; id: number }
+  | { k: "cheer"; n: number }
+  | { k: "presence"; from: string; n: number }
+);
 
 export interface Bus {
   /** False while this instance can't listen. It then hears everything a little later, by reading. */
@@ -31,7 +45,7 @@ const LOOK_BACK = 100;
  */
 export class PgBus implements Bus {
   healthy = false;
-  private client?: pg.Client;
+  private client?: Client;
   /** Goes up with every start and stop, so work left over from an earlier start can tell that it is over. */
   private session = 0;
   private retry?: NodeJS.Timeout;
@@ -65,7 +79,7 @@ export class PgBus implements Bus {
   private async connect(session: number, delay: number): Promise<void> {
     const over = () => session !== this.session;
     if (over()) return;
-    const client = new pg.Client({ ...clientConfig(this.url), keepAlive: true });
+    const client = new Client({ ...clientConfig(this.url), keepAlive: true });
     let lost = false;
     const again = () => {
       if (lost) return;
@@ -89,8 +103,8 @@ export class PgBus implements Bus {
       this.healthy = true;
       await this.reading;
       await this.read(); // what was announced before the line was open
-    } catch (err: any) {
-      if (delay === 500) console.error("could not listen, reading the announcements instead:", err.message);
+    } catch (err) {
+      if (delay === 500) console.error("could not listen, reading the announcements instead:", reason(err));
       again();
     }
   }
@@ -134,8 +148,8 @@ export class PgBus implements Bus {
       for (const r of missed) this.pass({ ...r.event, no: r.id });
       // A line can look open long after it has died. Then this is the first sign of it.
       if (this.healthy && missed.some((r) => r.old)) this.redial();
-    } catch (err: any) {
-      console.error("could not read the announcements, will retry:", err.message);
+    } catch (err) {
+      console.error("could not read the announcements, will retry:", reason(err));
     }
   }
 
