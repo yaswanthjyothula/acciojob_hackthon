@@ -9,6 +9,7 @@ const NAMES: Record<string, string> = {
   moderation: "Chat moderation",
   summary: "Innings summaries",
 };
+const PROVIDERS: Record<string, string> = { groq: "Groq", gemini: "Gemini", gateway: "Vercel AI Gateway" };
 const secs = (ms: number | null) => (ms === null ? "–" : `${(ms / 1000).toFixed(1)} s`);
 
 /** Is the demo still beating, is the feed connected, and is the AI behaving? */
@@ -64,7 +65,7 @@ export default function Health() {
         <h2>AI, last 24 hours</h2>
         <p className="hint">
           {ai.providers.length
-            ? `Using ${ai.providers.join(", then ")}. `
+            ? `Using ${ai.providers.map((p) => PROVIDERS[p] ?? p).join(", then ")}. `
             : "No AI key is set, so the built-in writer does this work. "}
           A line is rejected when it holds a number, a name or a place the ball data doesn't, and is written again.
         </p>

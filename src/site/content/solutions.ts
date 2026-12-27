@@ -102,7 +102,7 @@ export const SOLUTIONS: Solution[] = [
       { when: "Afterwards", what: "Download the results, or have them sent to Slack or a sheet as they happen." },
     ],
     metrics: ["reach", "fans", "missed"],
-    cta: { label: "Watch the demo", href: "/match/demo" },
+    cta: { label: "Sign up free", href: "/signup" },
   },
   {
     slug: "developers",

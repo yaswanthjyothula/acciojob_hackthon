@@ -268,6 +268,9 @@ canvas {
   letter-spacing: -0.01em;
   text-decoration: none;
   white-space: nowrap;
+  /* Easy to hit with a thumb, without moving anything. */
+  padding-block: 10px;
+  margin-block: -10px;
 }
 .wordmark svg {
   width: 25px;
