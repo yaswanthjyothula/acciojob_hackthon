@@ -8,16 +8,16 @@ In Supabase, open **SQL Editor** and run the files in `db/migrations` in number 
 
 | File | What it adds |
 |---|---|
-| `001_schema` | Tables. Everything lives in a schema of its own, `krikbuzz`, so another app can share the project |
-| `002_seed` | Four invented teams, the `demo` match, and the secret that signs logins, made at random |
-| `003_engine`, `004_rules` | Bowling a ball, predictions, points, rate limits |
-| `005_supabase_always_on` | The timer that keeps the demo match going with nobody watching |
-| `006_scoring_desk` | Scoring by hand: undo, rain, free hits, retired hurt |
-| `007_site`, `008_supabase_site` | Status checks, webhooks, the Inbox, and their timers |
-| `009_no_bookings`, `010_fresh_lines` | Two later changes |
-| `011_supabase_app_login` | A login for the website that can reach the `krikbuzz` tables and nothing else. It has no password yet |
-| `012_own_matches` | Whether a match is on the public list, or only for people with its link |
-| `013_delete_for_good` | Deleting a team, an archived match, or an account with what it made |
+| `001_tables` | Every table. They live in a schema of their own, `krikbuzz`, so another app can share the project |
+| `002_seed` | Four invented teams, the `demo` match, and the secrets that sign logins and internal calls, made at random |
+| `003_scoring` | The laws of cricket. Every ball is scored by `record_ball`, whoever sent it |
+| `004_simulator` | The demo. It decides what each ball does, then scores it the same way |
+| `005_scoring_desk` | Scoring by hand: undo, rain, free hits, retired hurt |
+| `006_fans` | Predictions and rate limits |
+| `007_website` | Webhooks, status checks, deleting for good, and tidying up |
+| `008_supabase` | The timers that keep the demo going with nobody watching, and a login for the website that can reach the `krikbuzz` tables and nothing else. It has no password yet |
+
+To change something later, add a file with the next number. Never edit one that a live database has already run.
 
 Check that the match is running. Run this twice, a few seconds apart. The number goes up:
 

@@ -25,7 +25,7 @@ krikbuzz-live/
 │   ├── roster.ts              Reads a pasted team sheet
 │   └── studio.ts, site.ts     What Studio and the public pages receive
 │
-├── db/migrations/             The database, one numbered step at a time. 003 to 006 are the match engine
+├── db/migrations/             The database, in the order it is built. 003_scoring.sql holds the laws of cricket
 │
 ├── src/                       THE WEBSITE (React, Vite, three.js)
 │   ├── main.tsx               Starts the app

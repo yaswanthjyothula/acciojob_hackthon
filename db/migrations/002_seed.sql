@@ -1,9 +1,9 @@
 -- Invented teams and players, so no real person is credited with a made-up stat.
-insert into krikbuzz.teams (id, name, short, colour) values
-  ('hyd', 'Hyderabad Meteors', 'HYM', '#ff8a3d'),
-  ('mum', 'Mumbai Monsoon', 'MUM', '#4aa8ff'),
-  ('che', 'Chennai Cyclones', 'CHC', '#ffd23f'),
-  ('kol', 'Kolkata Comets', 'KOC', '#b98cff');
+insert into krikbuzz.teams (id, name, short, colour, built_in) values
+  ('hyd', 'Hyderabad Meteors', 'HYM', '#ff8a3d', true),
+  ('mum', 'Mumbai Monsoon', 'MUM', '#4aa8ff', true),
+  ('che', 'Chennai Cyclones', 'CHC', '#ffd23f', true),
+  ('kol', 'Kolkata Comets', 'KOC', '#b98cff', true);
 
 insert into krikbuzz.players (id, team_id, bat_order, name, role, bat_skill, bowl_skill, bowl_style)
 select t || '-' || n, t, n, name, role, bat, bowl, style

@@ -73,9 +73,9 @@ The site logs in to the database as `krikbuzz_app`, which can reach the cricket 
 | | Requirement | Status | Code | Proof |
 |---|---|---|---|---|
 | M1 | Sign up, log in, fan and admin roles enforced on the server | Done | [auth.ts](server/core/auth.ts) | "nobody can sign up as an admin", "losing the admin role takes effect at once" |
-| M2 | Every delivery stored with a sequence number, scoreboard right to the ball | Done | [006_scoring_desk.sql](db/migrations/006_scoring_desk.sql) | "stored totals match a recount of the balls" |
+| M2 | Every delivery stored with a sequence number, scoreboard right to the ball | Done | [003_scoring.sql](db/migrations/003_scoring.sql) | "stored totals match a recount of the balls" |
 | M3 | Every ball within a second, and missed balls replayed before live ones | Done | [hub.ts](server/realtime/hub.ts) | [realtime.test.ts](tests/integration/realtime.test.ts). `npm run load` with 50 fans on the live site: half the balls within 19 ms, the slowest 209 ms, nothing missing |
-| M4 | One prediction per fan per over, locked when it starts, 10 and 3 points, live leaderboard | Done | [004_rules.sql](db/migrations/004_rules.sql) | "one per over, locked once it starts, scored after it" |
+| M4 | One prediction per fan per over, locked when it starts, 10 and 3 points, live leaderboard | Done | [006_fans.sql](db/migrations/006_fans.sql) | "one per over, locked once it starts, scored after it" |
 | M5 | Live chat, 5 messages in 10 seconds, abuse blocked with 422 | Done | [moderation.ts](server/ai/moderation.ts) | "even when they arrive together" |
 | M6 | AI commentary that never holds up a ball, and grounded "Ask the match" | Done | [server/ai](server/ai) | "throws away a model answer that invents a number" |
 | M7 | Phone layout, loading, empty and error states, keyboard and screen reader | Done | [src/fan/match](src/fan/match) | Checked with axe on phone and desktop |
