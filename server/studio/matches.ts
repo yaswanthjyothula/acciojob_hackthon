@@ -12,6 +12,9 @@ import { actions, detail, moment, whole, words } from "./input.ts";
 const SIDE = 11;
 
 /** Creating, preparing and scoring matches. */
+/** A fifth of the innings is the usual limit. A small side needs a higher one, or it would run out of bowlers. */
+const usualLimit = (overs: number, smallest: number) => Math.max(Math.ceil(overs / 5), Math.ceil(overs / smallest));
+
 export class StudioMatches {
   constructor(
     private db: Db,
@@ -72,11 +75,8 @@ export class StudioMatches {
     const venue = words(body.venue ?? "", 80, "the venue", true);
     const overs = whole(body.overs, 1, 50, "Overs");
     const smallest = Math.min(SIDE, ...Object.values(teams).map((t: any) => t.players));
-    // A fifth of the innings is the usual limit. A small side needs a higher one, or it would run out of bowlers.
     const limit =
-      body.bowlerLimit == null
-        ? Math.max(Math.ceil(overs / 5), Math.ceil(overs / smallest))
-        : whole(body.bowlerLimit, 1, 50, "Overs per bowler");
+      body.bowlerLimit == null ? usualLimit(overs, smallest) : whole(body.bowlerLimit, 1, 50, "Overs per bowler");
     const startsAt = moment(body.startsAt);
     const short = (t: any) => t.short.toLowerCase().replace(/[^a-z0-9]/g, "") || "team";
     const id = `${short(teams[body.home])}-${short(teams[body.away])}-${randomBytes(5).toString("hex")}`;
@@ -122,8 +122,14 @@ export class StudioMatches {
     if (body.startsAt !== undefined) set.starts_at = moment(body.startsAt);
     if (body.bowlerLimit !== undefined) set.bowler_limit = whole(body.bowlerLimit, 1, 50, "Overs per bowler");
     if (body.overs !== undefined) {
-      if (m.phase !== "scheduled") throw new HttpError(409, "The match has started. Use Revise overs at the desk.");
-      set.overs = whole(body.overs, 1, 50, "Overs");
+      if (m.phase !== "scheduled")
+        throw new HttpError(409, "The match has started. Use Rain in the match options to change the overs.");
+      const overs = (set.overs = whole(body.overs, 1, 50, "Overs"));
+      const [side] = await this.db.query(
+        "select min(n)::int as smallest from (select count(*) as n from krikbuzz.lineups where match_id = $1 group by team_id) x",
+        [id],
+      );
+      set.bowler_limit ??= usualLimit(overs, side?.smallest || SIDE);
     }
     if (body.archived !== undefined) set.archived = body.archived === true;
     const names = Object.keys(set);

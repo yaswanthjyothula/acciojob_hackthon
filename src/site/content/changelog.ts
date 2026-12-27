@@ -24,7 +24,10 @@ export const RELEASES: Release[] = [
         "New",
         "Every finished match keeps its page, with both scorecards and the charts. Before, it was gone as soon as the next match began.",
       ],
-      ["New", "Delete a team you don't need, or an archived match with everything in it."],
+      [
+        "New",
+        "Correct a match's title, ground, start time and overs after you've made it. Delete a team you don't need, or an archived match with everything in it.",
+      ],
       ["Improved", "A browser that can't draw in 3D gets a picture of the ground instead of an empty space."],
       [
         "Fixed",

@@ -154,7 +154,7 @@ A token lasts 7 days. Your role is read from the database on every call, so losi
 | `GET /api/studio/matches/:id` | Its scorers | The desk: who bats, who may bowl, this over, the log |
 | `POST /api/studio/matches/:id/score` | Its scorers | Plays 1 to 60 actions in order |
 | `PATCH /api/studio/matches/:id/balls/:seq` | Its scorers | Adds direction, speed, length or your own commentary to a ball |
-| `PATCH /api/studio/matches/:id` | Its creator | `{ "archived": true }` takes it off every list. `POST …/restore` brings it back |
+| `PATCH /api/studio/matches/:id` | Its creator | Changes `title`, `venue`, `startsAt`, `overs` (before the start) or `bowlerLimit`. `{ "archived": true }` takes the match off every list, and `POST …/restore` brings it back |
 | `DELETE /api/studio/matches/:id` | Its creator | Deletes an archived match for good, with every ball in it |
 | `GET /api/studio/matches/:id/export?format=csv` | Its scorers | Every ball that stands. Or `json` |
 

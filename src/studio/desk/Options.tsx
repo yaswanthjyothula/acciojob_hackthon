@@ -11,7 +11,13 @@ import { Qr } from "../../ui/Qr.tsx";
 import { Sheet } from "../../ui/Sheet.tsx";
 import type { DeskStore, Press } from "./store.ts";
 
-type Open = "share" | "scorers" | "revise" | "close" | "abandon" | "archive" | "limit" | null;
+type Open = "share" | "details" | "scorers" | "revise" | "close" | "abandon" | "archive" | "limit" | null;
+
+/** A moment as a date field wants it: on this device's clock, and without a time zone. */
+const onThisClock = (iso: string) => {
+  const at = new Date(iso);
+  return new Date(at.getTime() - at.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+};
 
 /** Whether strangers can find the match too. The link works either way. */
 function Listing({
@@ -122,6 +128,33 @@ export function Options({
       if (!no) setEmail("");
     });
 
+  /** Changes the match itself rather than the score, then shows what the server made of it. */
+  const change = (what: Record<string, unknown>, said: string) =>
+    void once(async () => {
+      const no = await store.change(async () => {
+        await api("PATCH", `/studio/matches/${desk.id}`, what);
+        return api<DeskReply>("GET", `/studio/matches/${desk.id}`);
+      });
+      toast(no ?? said, no ? "bad" : "good");
+      if (!no) close();
+    });
+
+  function details(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const at = String(f.get("startsAt") ?? "");
+    const overs = Number(f.get("overs"));
+    change(
+      {
+        title: f.get("title"),
+        venue: f.get("venue"),
+        ...(desk.phase === "scheduled" && { startsAt: at ? new Date(at).toISOString() : null }),
+        ...(overs && overs !== desk.overs && { overs }),
+      },
+      "Saved. Fans see it already.",
+    );
+  }
+
   function revise(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
@@ -135,6 +168,12 @@ export function Options({
           <Icon name="share" />
           Share the match
         </button>
+        {can.manage && manual && (
+          <button type="button" onClick={() => setOpen("details")}>
+            <Icon name="pencil" />
+            Edit details
+          </button>
+        )}
         {can.manage && manual && (
           <button type="button" onClick={() => setOpen("scorers")}>
             <Icon name="users" />
@@ -298,6 +337,40 @@ export function Options({
         </Sheet>
       )}
 
+      {show === "details" && (
+        <Sheet title="Match details" onClose={close}>
+          <form className="stack" onSubmit={details}>
+            <label className="field">
+              Title
+              <input name="title" required maxLength={60} defaultValue={title} />
+            </label>
+            <label className="field">
+              Ground
+              <input name="venue" maxLength={80} placeholder="Optional" defaultValue={desk.venue} />
+            </label>
+            {desk.phase === "scheduled" && (
+              <div className="two-fields">
+                <label className="field">
+                  Starts
+                  <input
+                    name="startsAt"
+                    type="datetime-local"
+                    defaultValue={desk.startsAt ? onThisClock(desk.startsAt) : ""}
+                  />
+                </label>
+                <label className="field">
+                  Overs a side
+                  <input name="overs" type="number" min={1} max={50} required defaultValue={desk.overs} />
+                </label>
+              </div>
+            )}
+            <button className="btn primary big" disabled={busy}>
+              Save
+            </button>
+          </form>
+        </Sheet>
+      )}
+
       {show === "revise" && (
         <Sheet title="Change overs or target" onClose={close}>
           <form className="stack" onSubmit={revise}>
@@ -310,6 +383,10 @@ export function Options({
             <label className="field">
               Overs a side
               <input name="overs" type="number" min={1} max={50} required defaultValue={desk.overs} />
+              <small>
+                Each bowler may still bowl {desk.bowlerLimit}. If your rules lower that too, change it under Overs for
+                each bowler.
+              </small>
             </label>
             {desk.innings === 2 && (
               <label className="field">
@@ -332,14 +409,7 @@ export function Options({
             onSubmit={(e) => {
               e.preventDefault();
               const n = Number(new FormData(e.currentTarget).get("n"));
-              void once(async () => {
-                const no = await store.change(async () => {
-                  await api("PATCH", `/studio/matches/${desk.id}`, { bowlerLimit: n });
-                  return api<DeskReply>("GET", `/studio/matches/${desk.id}`);
-                });
-                toast(no ?? `Each bowler may bowl ${n}.`, no ? "bad" : "good");
-                if (!no) close();
-              });
+              change({ bowlerLimit: n }, `Each bowler may bowl ${n}.`);
             }}
           >
             <label className="field">

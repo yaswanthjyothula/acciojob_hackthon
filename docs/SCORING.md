@@ -56,6 +56,7 @@ The menu at the top right has the rarer ones:
 
 | It happened | Do this |
 |---|---|
+| Wrong title, ground or start time | **Edit details**, in the menu. The number of overs is there too, until the match starts |
 | Rain | **Rain: change overs or target**. Set the new number of overs, and the target if the umpires gave one |
 | The innings ended early | **End this innings**. **Reopen the innings** takes that back |
 | The match is off | **Abandon the match** |

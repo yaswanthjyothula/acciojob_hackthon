@@ -284,6 +284,20 @@ describe("studio", () => {
     expect((await press(id, { kind: "ball", ball: {} }, owner)).status).toBe(200);
   });
 
+  it("corrects the details of a match, with a fair share of the overs for each bowler", async () => {
+    const id = await make(admin, { overs: 5 });
+    expect((await desk(id)).bowlerLimit).toBe(1);
+    const startsAt = "2027-01-10T04:30:00.000Z";
+    const fixed = { title: "Sunday final, replayed", venue: "Uppal", startsAt, overs: 20 };
+    expect((await call("PATCH", `/api/studio/matches/${id}`, fixed, admin)).status).toBe(200);
+    expect(await desk(id)).toMatchObject({ title: fixed.title, venue: "Uppal", overs: 20, bowlerLimit: 4 });
+    expect((await call("GET", `/api/matches/${id}`)).body.match).toMatchObject(fixed);
+    await begin(id);
+    expect((await call("PATCH", `/api/studio/matches/${id}`, { overs: 10 }, admin)).status).toBe(409);
+    expect((await call("PATCH", `/api/studio/matches/${id}`, { title: "Final" }, admin)).status).toBe(200);
+    expect((await desk(id)).title).toBe("Final");
+  });
+
   it("counts a repeated press once, and refuses one made on an old desk", async () => {
     const id = await make();
     await begin(id);
