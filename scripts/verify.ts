@@ -261,15 +261,23 @@ await check("Only an admin can simulate", async () => {
 console.log("\nBonus");
 await check("The app can be installed, opened offline, and send wicket alerts", async () => {
   const app = (await call("GET", "/app.webmanifest")).body;
-  const worker = await call("GET", "/sw.js");
+  const worker = String((await call("GET", "/sw.js")).body);
   const { key } = (await call("GET", "/api/push/key")).body;
   must(app.icons?.length, "no app manifest");
+  must(key, "no key for alerts");
   must(
-    worker.status === 200 && String(worker.body).includes("push"),
+    worker.includes("push"),
     "no service worker (on a laptop only the built site has one: npm run build, then npm run preview)",
   );
-  must(key, "no key for alerts");
-  return "manifest, service worker and alert key are there";
+  // A browser refuses the whole worker if a single file on its list is missing.
+  const files: string[] = JSON.parse(worker.match(/const FILES = (\[.*?\])/)![1]!);
+  const found = await Promise.all(files.map((file) => fetch(base + file, { method: "HEAD" })));
+  const lost = files.filter((file, i) => {
+    const page = found[i]!.headers.get("content-type")?.includes("html"); // some servers answer an unknown address with the home page
+    return !found[i]!.ok || (page && file !== "/");
+  });
+  must(!lost.length, `the service worker can't install, because these are missing: ${lost.join(", ")}`);
+  return `manifest and alert key are there, and so are all ${files.length} files the app keeps for offline use`;
 });
 
 room.close();
