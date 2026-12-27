@@ -4,7 +4,14 @@ Live cricket, from both sides of the score. Fans watch every ball land on a 3D g
 
 **Live link:** _added on deploy_
 
-[Architecture and trade-offs](ARCHITECTURE.md) | [Folder map](docs/STRUCTURE.md) | [Build plan](docs/PLAN.md)
+| Read this | To find out |
+|---|---|
+| [ARCHITECTURE.md](ARCHITECTURE.md) | How it works, the data model, the trade-offs, and what breaks first at 100,000 fans |
+| [docs/API.md](docs/API.md) | Every call and every message on the live feed |
+| [docs/SCORING.md](docs/SCORING.md) | How to score a match from the boundary |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | How to put it live, and what to do when something is wrong |
+| [docs/STRUCTURE.md](docs/STRUCTURE.md) | What is in each folder, and the file behind each page |
+| [docs/PLAN.md](docs/PLAN.md) | The build plan |
 
 ## Try it in three minutes
 
@@ -39,6 +46,7 @@ This starts a real Postgres inside the Node process, runs the same migrations as
 | `npm run test:contract` | The required endpoints and rules only |
 | `npm run verify -- <url>` | The brief, line by line, checked from the outside against any running copy of the site. Prints the evidence for each |
 | `npm run load -- <url> [fans] [seconds]` | 50 live fans by default, 10 of whom drop off and come back |
+| `npm run secrets` | Sends the live site its secrets without showing them. See [docs/DEPLOY.md](docs/DEPLOY.md) |
 | `npm run format:check`, `npm run typecheck`, `npm run build` | What CI runs before the tests |
 | `npm run preview` | The production build on port 4173, with the live security headers. Needs `npm run dev` for its API |
 
@@ -46,10 +54,16 @@ To use real services, copy [.env.example](.env.example) to `.env` and fill in wh
 
 ### Deploy
 
-1. On Supabase, run the files in `db/migrations` in order. `005` starts the simulator with `pg_cron`, and `008` starts the status checks and webhooks.
-2. Import the repository on Vercel. Set `DATABASE_URL` (port 6543) and `DATABASE_URL_SESSION` (port 5432), and one AI key if you have one.
-3. Tell the database where the site is, so it can send alerts and check itself:
-   `insert into krikbuzz.config values ('site_url', 'https://your-app.vercel.app') on conflict (key) do update set value = excluded.value;`
+Run the files in `db/migrations` on Supabase in number order, then:
+
+```sh
+npx vercel login
+npx vercel link
+npm run secrets -- postgres://krikbuzz_app.<project ref>@<pooler host>/postgres
+npx vercel --prod
+```
+
+The site logs in to the database as `krikbuzz_app`, which can reach the cricket tables and nothing else. [docs/DEPLOY.md](docs/DEPLOY.md) has every step, each setting, and a table of what to do when something is wrong.
 
 ## Feature status
 
