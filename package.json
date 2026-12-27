@@ -19,6 +19,7 @@
     "test:integration": "vitest run tests/integration",
     "test:contract": "vitest run tests/contract",
     "verify": "tsx scripts/verify.ts",
+    "secrets": "tsx scripts/secrets.ts",
     "load": "tsx scripts/load-test.ts"
   },
   "dependencies": {

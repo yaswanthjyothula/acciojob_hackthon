@@ -5,7 +5,7 @@ The website (`src/`) and the server (`server/`) use the same names, so the code 
 
 ```
 krikbuzz-live/
-├── api/server.ts              Vercel's way in. Three lines: start the server below.
+├── api/server.ts              Vercel's way in. It starts the server below, and tells the database where the site is.
 │
 ├── server/                    THE BACKEND (Node, Express, ws)
 │   ├── index.ts               Puts Express and the WebSocket server on one port
