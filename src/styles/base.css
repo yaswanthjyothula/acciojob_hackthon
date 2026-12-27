@@ -185,6 +185,7 @@ canvas {
   color: var(--kit-ink);
 }
 .btn.kit:hover:not(:disabled) {
+  box-shadow: 0 0 0 4px var(--kit-wash); /* before Safari 16.2 */
   box-shadow: 0 0 0 4px color-mix(in srgb, var(--kit) 40%, transparent);
 }
 .btn.quiet {
@@ -410,6 +411,7 @@ canvas {
 .field :is(input, select, textarea):focus-visible {
   outline: 0;
   border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--kit-wash); /* before Safari 16.2 */
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--kit) 55%, transparent);
   border-radius: 10px;
 }
@@ -713,6 +715,13 @@ pre code {
   padding: 0;
   background: none;
   overflow-wrap: normal;
+}
+/* While a page's code is on its way. As tall as the screen, so the footer doesn't show up and jump. */
+.message.waiting {
+  min-height: 100svh;
+  align-content: start;
+  width: 100%;
+  padding-top: 60px;
 }
 .message {
   min-height: 70svh;
@@ -1078,6 +1087,7 @@ li > .tile {
 }
 .search:focus-within {
   border-color: var(--ink);
+  box-shadow: 0 0 0 3px var(--kit-wash); /* before Safari 16.2 */
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--kit) 55%, transparent);
 }
 .search svg {

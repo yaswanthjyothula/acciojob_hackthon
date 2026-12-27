@@ -104,9 +104,7 @@ export default function TryPad({ live }: { live: LiveState }) {
           ? desk
           : {
               ...desk,
-              bowler: side(desk, desk.bowling)
-                .toReversed()
-                .find((p) => !cannotBowl(desk, p.id))!.id,
+              bowler: [...side(desk, desk.bowling)].reverse().find((p) => !cannotBowl(desk, p.id))!.id,
             };
       return play(d, o);
     });
@@ -171,9 +169,7 @@ export default function TryPad({ live }: { live: LiveState }) {
               ? desk
               : {
                   ...desk,
-                  bowler: side(desk, desk.bowling)
-                    .toReversed()
-                    .find((p) => !cannotBowl(desk, p.id))!.id,
+                  bowler: [...side(desk, desk.bowling)].reverse().find((p) => !cannotBowl(desk, p.id))!.id,
                 }
           }
           extra={out.extra}

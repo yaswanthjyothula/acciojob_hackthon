@@ -14,7 +14,8 @@ const headers = () => {
 
 export default defineConfig({
   plugins: [react(), pages(), serviceWorker()],
-  build: { target: "es2022", chunkSizeWarningLimit: 700 },
+  // Safari 15.4 is the last one an iPhone 6s or 7 gets, and plenty of those are still in use.
+  build: { target: ["es2022", "safari15.4"], chunkSizeWarningLimit: 700 },
   // npm run preview serves the production build against the API that npm run dev starts.
   preview: {
     port: 4173,
