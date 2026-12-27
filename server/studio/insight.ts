@@ -1,6 +1,8 @@
 import type { Activity, DataOverview, DataTable, Health, Overview } from "../../shared/studio.ts";
 import type { User } from "../../shared/types.ts";
+import { dailyCalls } from "../ai/commentary.ts";
 import { providersReady } from "../ai/llm.ts";
+import { answersToday } from "../ai/meter.ts";
 import { poolUrl, type Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
 import type { StudioMatches } from "./matches.ts";
@@ -204,7 +206,7 @@ const TABLES: Record<string, Kept> = {
   },
   requests: {
     label: "Requests",
-    about: "Demo bookings, questions and reports from the public pages. Answer them in the Inbox.",
+    about: "Questions, reports and forgotten passwords from the public pages. Answer them in the Inbox.",
     keep: "180 days",
     at: "at",
     show: { Kind: "kind", Done: "done", Sent: "at" },
@@ -338,7 +340,7 @@ export class Insight {
   }
 
   async health(): Promise<Health> {
-    const [watching, [beat], features, questions] = await Promise.all([
+    const [watching, [beat], features, questions, today, [written]] = await Promise.all([
       this.watching(),
       // The gap between each demo ball and the one before it, over the last ten minutes.
       this.db
@@ -351,6 +353,10 @@ export class Insight {
       this.db.query(
         `select id, at, match_id as "matchId", question, answer, refused, source, ms from krikbuzz.ask_log order by id desc limit 30`,
       ),
+      answersToday(this.db, "commentary"),
+      this.db
+        .query(`select count(*)::int as balls, count(*) filter (where commentary is not null and commentary_source = 'ai')::int as ai
+        from (select * from krikbuzz.balls where match_id = 'demo' and kind = 'ball' order by seq desc limit 100) latest`),
     ]);
     return {
       store: store().store,
@@ -358,7 +364,13 @@ export class Insight {
       instances: watching.instances,
       watching: watching.fans,
       beat: beat as Health["beat"],
-      ai: { providers: providersReady(), features: features as Health["ai"]["features"] },
+      ai: {
+        providers: providersReady(),
+        features: features as Health["ai"]["features"],
+        written: written as Health["ai"]["written"],
+        today,
+        allowed: dailyCalls(),
+      },
       questions: questions as Health["questions"],
     };
   }

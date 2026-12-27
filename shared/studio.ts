@@ -135,6 +135,11 @@ export interface Health {
   ai: {
     providers: string[];
     features: { feature: string; calls: number; failed: number; rejected: number; averageMs: number }[];
+    /** Of the demo's last 100 balls, how many have a line by the AI. */
+    written: { ai: number; balls: number };
+    /** Answers commentary has had since the day's quota began, and how many a day the key is expected to allow. */
+    today: number;
+    allowed: number;
   };
   questions: {
     id: number;
