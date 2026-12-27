@@ -22,9 +22,19 @@ function scramble(password: string) {
 
 function toVercel(name: string, value: string) {
   const add = `npx vercel env add ${name} --environment production --sensitive --force --yes`;
-  const { status } = spawnSync(add, { shell: true, input: value, stdio: ["pipe", "ignore", "inherit"] });
-  if (status !== 0) throw new Error(`Vercel didn't take ${name}. Run "npx vercel login" and "npx vercel link" first.`);
+  const { status, stderr } = spawnSync(add, { shell: true, input: value, encoding: "utf8" });
+  if (status !== 0)
+    throw new Error(`Vercel didn't take ${name}. Are you logged in, and is this folder linked?\n${stderr}`);
   console.log(`  ${name} is on Vercel`);
+}
+
+async function canLogIn(address: string) {
+  const db = openDb(address);
+  try {
+    await db.query("select last_seq from krikbuzz.matches limit 1");
+  } finally {
+    await db.close();
+  }
 }
 
 /** Makes a password for the site's own database login, waits for you to set it, then checks that it works. */
@@ -33,18 +43,24 @@ async function databaseLogin(address: string) {
   const line = `alter role krikbuzz_app login password '${scramble(password)}';`;
   const copied = process.platform === "win32" && spawnSync("clip", { input: line }).status === 0;
   const project = new URL(address).username.split(".")[1];
-  console.log(`1. Open https://supabase.com/dashboard/project/${project}/sql/new`);
-  console.log(`2. Run this line there${copied ? " (it is on your clipboard already)" : ""}:\n\n${line}\n`);
-  const prompt = createInterface({ input: process.stdin, output: process.stdout });
-  await prompt.question("3. Come back and press Enter. ");
-  prompt.close();
+  console.log(`\n1. Open https://supabase.com/dashboard/project/${project}/sql/new`);
+  console.log(
+    `2. Paste this line there and press Run${copied ? " (it is on your clipboard already)" : ""}:\n\n${line}\n`,
+  );
 
   const at = (port: number) => Object.assign(new URL(address), { password, port: String(port) }).href;
-  for (const port of [6543, 5432]) {
-    const db = openDb(at(port));
-    await db.query("select last_seq from krikbuzz.matches limit 1");
-    await db.close();
+  const prompt = createInterface({ input: process.stdin, output: process.stdout });
+  for (let ready = false; !ready;) {
+    await prompt.question("3. Come back here and press Enter. ");
+    try {
+      await canLogIn(at(6543));
+      await canLogIn(at(5432));
+      ready = true;
+    } catch (err: any) {
+      console.log(`The database said no: ${err.message}. Run the line in Supabase, then try again.`);
+    }
   }
+  prompt.close();
   console.log("The login works.");
   toVercel("DATABASE_URL", at(6543));
   toVercel("DATABASE_URL_SESSION", at(5432));
