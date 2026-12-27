@@ -303,8 +303,11 @@ export class Hub {
           "select last_seq, mode = 'auto' and clock_timestamp() > next_ball_at + interval '1200 milliseconds' as late from krikbuzz.matches where id = $1",
           [id],
         );
-        if (m && m.last_seq > room.last) await this.fill(id, room);
-        else if (m?.late) await this.db.query("select krikbuzz.tick($1)", [id]);
+        if (!m) {
+          this.rooms.delete(id); // deleted while people watched
+          for (const c of room.clients) c.ws.close(4404, "No such match");
+        } else if (m.last_seq > room.last) await this.fill(id, room);
+        else if (m.late) await this.db.query("select krikbuzz.tick($1)", [id]);
       } catch (err: any) {
         console.error("reconcile failed:", err.message);
       }

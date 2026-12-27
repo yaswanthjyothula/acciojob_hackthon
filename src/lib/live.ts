@@ -200,7 +200,7 @@ export class LiveMatch {
       this.save();
       this.connect();
     } catch (err) {
-      if (err instanceof ApiError && err.status === 404) return this.set({ status: "missing" });
+      if (err instanceof ApiError && err.status === 404) return this.gone();
       if (!this.running) return;
       this.showSaved();
       this.timer = setTimeout(() => void this.load(), Math.min(15_000, 1000 * 2 ** this.tries++));
@@ -218,8 +218,24 @@ export class LiveMatch {
     ws.onmessage = (m) => {
       if (this.ws === ws) this.receive(JSON.parse(m.data));
     };
-    ws.onclose = () => this.lost(ws);
+    ws.onclose = (e) => (e.code === 4404 && this.ws === ws ? this.gone() : this.lost(ws));
     this.listen(ws);
+  }
+
+  /** There is no such match, or it was taken down while we watched. Nothing to reconnect to, and nothing to keep. */
+  private gone() {
+    [this.timer, this.slow, this.quiet].forEach(clearTimeout);
+    this.slow = undefined;
+    const ws = this.ws;
+    this.ws = undefined;
+    ws?.close();
+    this.loaded = false;
+    this.set({ status: "missing" });
+    try {
+      localStorage.removeItem(this.saveKey());
+    } catch {
+      /* private mode: there was no copy */
+    }
   }
 
   /** Lets go of a socket and plans the next one, without waiting for a dead network to confirm the close. */
@@ -402,8 +418,9 @@ export class LiveMatch {
       // A snapshot can be newer than the socket. Only the socket moves state.seq on, or a ball would be skipped.
       this.set({ match: last, innings: cards, squads: snap.squads });
       this.save();
-    } catch {
-      /* the next ball tries again */
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 404) this.gone();
+      /* otherwise the next ball tries again */
     } finally {
       this.refreshing = false;
       if (this.again) {
