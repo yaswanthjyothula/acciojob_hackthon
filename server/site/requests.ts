@@ -5,9 +5,10 @@ import type { Auth } from "../core/auth.ts";
 import type { Db } from "../core/db.ts";
 import { HttpError } from "../core/errors.ts";
 import { mask } from "../studio/people.ts";
-import { audit } from "../studio/access.ts";
+import { audit, isGuest, TEST_LOGINS } from "../studio/access.ts";
 import { whole } from "../studio/input.ts";
 
+const FROM_TEST_LOGIN = `r.email in (select email from krikbuzz.users where id in ${TEST_LOGINS})`;
 const bad = (message: string): never => {
   throw new HttpError(400, message);
 };
@@ -45,18 +46,25 @@ export class Requests {
 
   async list(user: User, done: boolean): Promise<InboxItem[]> {
     const rows = await this.db.query(
-      `select r.id, r.kind, r.at, r.name, r.email, r.detail, r.done, u.id as "userId" from krikbuzz.requests r
+      `select r.id, r.kind, r.at, r.name, r.email, r.detail, r.done, u.id as "userId", ${FROM_TEST_LOGIN} as test from krikbuzz.requests r
       left join krikbuzz.users u on u.email = r.email and not u.shared where r.done = $1 order by r.id desc limit 100`,
       [done],
     );
-    return rows.map((r) => (user.role === "owner" ? r : { ...r, email: mask(r.email) })) as InboxItem[];
+    return rows.map(({ test, ...r }) => {
+      const item = user.role === "owner" ? r : { ...r, email: mask(r.email) };
+      // Anybody can log in as the test admin, so it sees that a request came, and not what somebody wrote in it.
+      return isGuest(user) && !test ? { ...item, name: "", detail: {}, userId: null, sealed: true } : item;
+    }) as InboxItem[];
   }
   async close(user: User, id: number, done: boolean) {
-    const [r] = await this.db.query("update krikbuzz.requests set done = $2 where id = $1 returning kind", [
-      whole(id, 1, Number.MAX_SAFE_INTEGER, "id"),
-      done,
-    ]);
-    if (!r) throw new HttpError(404, "There is no such request.");
+    const [r] = await this.db.query(
+      `update krikbuzz.requests r set done = $2 where r.id = $1 and ${isGuest(user) ? FROM_TEST_LOGIN : "true"} returning r.kind`,
+      [whole(id, 1, Number.MAX_SAFE_INTEGER, "id"), done],
+    );
+    if (!r)
+      throw isGuest(user)
+        ? new HttpError(403, "This is a shared test login. It can only answer requests that a test login sent.")
+        : new HttpError(404, "There is no such request.");
     await audit(
       this.db,
       user,

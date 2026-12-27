@@ -138,6 +138,11 @@ export const privacy = {
             fine.
           </p>
           <p>
+            Only people with the link can open a match, unless its creator asks for a place on the{" "}
+            <Link href="/matches">Matches page</Link> and gets one. The public test logins can't see matches that are
+            only for people with the link, or what you write to us.
+          </p>
+          <p>
             If your name, or your child's, is on a scorecard and you want it gone,{" "}
             <Link href="/support">write to us</Link> with the link to the match. You don't need an account and you don't
             need a reason.

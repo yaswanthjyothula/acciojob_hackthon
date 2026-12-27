@@ -1,3 +1,5 @@
+import type { Team } from "./types.ts";
+
 /** What the public pages and Studio's Inbox and Connections pages receive. The matching queries live in server/site. */
 export type RequestKind = "support" | "report" | "reset";
 export interface InboxItem {
@@ -9,6 +11,8 @@ export interface InboxItem {
   detail: Record<string, string>;
   done: boolean;
   userId: string | null;
+  /** The public test admin sees that somebody wrote, and not what. */
+  sealed?: boolean;
 }
 
 export interface ApiKey {
@@ -88,4 +92,40 @@ export interface SiteFacts {
 export interface EmailChoices {
   product: boolean;
   changelog: boolean;
+}
+
+export interface LeagueSide {
+  team: Team;
+  runs: number;
+  wickets: number;
+  balls: number;
+}
+export interface LeagueRow {
+  team: Team;
+  played: number;
+  won: number;
+  lost: number;
+  tied: number;
+  points: number;
+  /** Net run rate: runs an over scored, less runs an over given away. */
+  rate: number;
+}
+export interface LeagueResult {
+  fixture: number;
+  /** When the next match began, which is seconds after this one ended. Null until then. */
+  at: string | null;
+  result: string;
+  /** The AI's line about the match, when it wrote one and it checked out. */
+  headline: string | null;
+  first: LeagueSide;
+  second: LeagueSide;
+}
+/** The demo's matches as a league that starts again every twelve matches. */
+export interface League {
+  season: number;
+  played: number;
+  of: number;
+  table: LeagueRow[];
+  champion: { season: number; team: Team } | null;
+  results: LeagueResult[];
 }

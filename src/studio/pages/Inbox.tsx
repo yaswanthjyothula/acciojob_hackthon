@@ -75,8 +75,9 @@ export default function Inbox() {
                       </div>
                     ))}
                   </dl>
+                  {i.sealed && <p>Everybody can use this test login, so it can't open what other people wrote.</p>}
                 </div>
-                <span className="row">
+                <span className="row" hidden={i.sealed}>
                   {i.kind === "reset" && owner && i.userId && (
                     <button type="button" className="btn quiet small" onClick={() => void link(i)}>
                       <Icon name="key" />
