@@ -6,6 +6,7 @@ import { toast, useSession } from "../../lib/hooks.ts";
 import { go } from "../../lib/nav.tsx";
 import { AuthForm, logOut, type AuthMode } from "../../ui/Auth.tsx";
 import { Bones, Link } from "../../ui/bits.tsx";
+import { DemoLogins } from "../../ui/DemoLogins.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { CardLayout } from "../layout/CardLayout.tsx";
 
@@ -43,7 +44,7 @@ const FirstSteps = ({ name }: { name: string }) => (
   </CardLayout>
 );
 
-/** /signup and /login. */
+/** /signup and /login. Your own account on the left, the two demo logins on the right. */
 export default function SignIn({ mode }: { mode: AuthMode }) {
   const session = useSession();
   const [{ token, problem, next }] = useState(arrived);
@@ -84,7 +85,11 @@ export default function SignIn({ mode }: { mode: AuthMode }) {
   if (step === "first" && session) return <FirstSteps name={session.user.name} />;
   if (session)
     return (
-      <CardLayout title="You're logged in" about={`As ${session.user.name}, ${session.user.email}.`}>
+      <CardLayout
+        title="You're logged in"
+        about={`As ${session.user.name}, ${session.user.email}.`}
+        beside={<DemoLogins />}
+      >
         <Link className="btn primary big block" href={next || home(session.user)}>
           Carry on
         </Link>
@@ -107,6 +112,7 @@ export default function SignIn({ mode }: { mode: AuthMode }) {
           ? "Free. Call overs, chat, and score your own matches."
           : "Your points, your calls and your matches are where you left them."
       }
+      beside={<DemoLogins />}
       below={
         <p>
           Only here to watch?{" "}
@@ -117,6 +123,9 @@ export default function SignIn({ mode }: { mode: AuthMode }) {
         </p>
       }
     >
+      <a className="btn kit block demo-jump" href="#demo-logins">
+        Just looking? Use a demo login
+      </a>
       {failed && (
         <p className="error" role="alert">
           {failed}

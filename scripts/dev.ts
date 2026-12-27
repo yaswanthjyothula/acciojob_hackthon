@@ -13,6 +13,7 @@ import { openLocalDb } from "../server/core/local-db.ts";
 import { CHANNEL, type Bus } from "../server/realtime/bus.ts";
 import { chooseBus } from "../server/realtime/choose-bus.ts";
 import { LiteBus } from "../server/realtime/lite-bus.ts";
+import { TEST_LOGINS } from "../shared/test-logins.ts";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
 const API = Number(process.env.API_PORT) || 8787;
@@ -27,16 +28,11 @@ if (poolUrl()) {
   db = local.db;
   lite = local.lite;
   bus = new LiteBus(local.lite, db);
-  for (const role of ["fan", "admin", "owner"]) {
+  const owner = { email: "owner@krikbuzz.test", password: "owner-pass-2026" }; // on this computer only
+  for (const [role, { email, password }] of Object.entries({ ...TEST_LOGINS, owner })) {
     await db.query(
       "insert into krikbuzz.users (email, name, password_hash, role, shared) values ($1, $2, $3, $4, $5)",
-      [
-        `${role}@krikbuzz.test`,
-        `Test ${role[0]!.toUpperCase()}${role.slice(1)}`,
-        await hashPassword(`${role}-pass-2026`),
-        role,
-        role !== "owner",
-      ],
+      [email, `Test ${role[0]!.toUpperCase()}${role.slice(1)}`, await hashPassword(password), role, role !== "owner"],
     );
   }
   await db.query(

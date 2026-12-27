@@ -1,4 +1,4 @@
-/* Short jobs: signing up, a new password, booking a demo, choosing emails, getting help. */
+/* Short jobs: logging in, a new password, choosing emails, getting help. */
 
 .first-steps {
   display: grid;
@@ -55,169 +55,149 @@
   font-weight: 400;
 }
 
-/* Book a demo */
-.demo {
-  background: linear-gradient(var(--kit) 0 420px, #fff 420px);
-  transition: --kit 0.9s;
-}
-.demo-page {
+/* Logging in: your own account on the left, the two demo logins on the right. Stacked on a phone. */
+.card-one {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: clamp(28px, 4vw, 44px);
-  padding-block: clamp(32px, 5vw, 64px) clamp(56px, 8vw, 100px);
-}
-.demo .page-head {
-  color: var(--kit-ink);
-}
-.demo .page-head h1 {
-  font-size: clamp(2.6rem, 7.6vw, 5rem);
-  font-stretch: 82%;
-  letter-spacing: -0.02em;
-}
-.demo .page-head .lede {
-  font-weight: 500;
-}
-.demo .card {
+  justify-items: center;
   width: 100%;
 }
-.demo-form h2 {
-  font-size: 1.5rem;
-}
-.demo-form {
-  gap: 32px clamp(28px, 5vw, 64px);
-}
-.demo-send {
+.card-pair {
   display: grid;
-  gap: 12px;
-  justify-items: start;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 500px);
+  border-radius: 24px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 18px 60px #1b1a4b26;
 }
-.demo-booked {
-  justify-items: start;
+.card-pair .card {
+  width: 100%;
+  align-content: start;
+  border-radius: 0;
+  box-shadow: none;
 }
-.demo-booked > svg {
-  width: 52px;
-  height: 52px;
-  padding: 11px;
-  border-radius: 50%;
-  background: var(--good-wash);
-  color: var(--good);
-}
-.demo-booked h2 {
-  font-size: clamp(1.7rem, 4.4vw, 2.6rem);
-}
-.demo-booked p {
-  max-width: 60ch;
-  overflow-wrap: anywhere;
-}
-.demo-plan {
+.demo-logins {
   display: grid;
   gap: 20px;
+  align-content: start;
+  padding: clamp(24px, 6vw, 38px);
+  background: var(--kit);
+  color: var(--kit-ink);
+  outline: 0;
+  scroll-margin-top: 64px;
+  transition: background 0.9s;
 }
-.demo-plan h2 {
-  font-size: clamp(1.7rem, 3.6vw, 2.4rem);
+.demo-logins h2 {
+  font-size: clamp(1.7rem, 6vw, 2.1rem);
+  margin-bottom: 6px;
 }
-.demo-plan dl {
+.demo-logins ul {
   display: grid;
-  gap: 22px clamp(28px, 4vw, 48px);
+  gap: 14px;
 }
-.demo-plan dt {
-  font: 750 1.2rem/1.3 var(--display);
+.demo-logins li {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--ink);
+  line-height: 1.45;
+  transition:
+    transform 0.18s var(--ease),
+    box-shadow 0.18s;
 }
-.demo-plan dd {
+.demo-logins li:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px #1b1a4b38;
+}
+.demo-logins li > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.demo-logins h3 {
+  font-size: 1.4rem;
+}
+.demo-logins h3 small {
+  margin-left: 4px;
+  font: 500 0.95rem/1.2 var(--body);
+  letter-spacing: 0;
   color: var(--ink-2);
 }
-
-.slot-picker {
-  display: grid;
-  gap: 18px;
+/* The whole card is the button. A button that shrinks when pressed would pull its hit area in from under the finger. */
+.demo-logins li .btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
 }
-.slot-top {
+.demo-logins li .btn:active {
+  transform: none;
+}
+.demo-logins li:active {
+  transform: scale(0.985);
+}
+.demo-peek {
   display: flex;
   align-items: center;
-  min-height: 44px;
+  gap: 8px;
+  min-height: 34px;
+  font-size: 0.94rem;
 }
-.slot-top strong {
-  flex: 1;
-  font-size: 1.05rem;
+.demo-peek b {
+  font: 800 1.36rem/1 var(--display);
 }
-.slot-top button:disabled {
-  opacity: 0.3;
-}
-.slot-days {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 4px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-.slot-days abbr {
-  color: var(--ink-2);
-  font-weight: 600;
-  font-size: 0.86rem;
-  text-decoration: none;
-}
-.slot-days > :is(span, button) {
+.demo-peek kbd {
   display: grid;
   place-items: center;
-  height: 44px;
-  border-radius: 12px;
-  color: var(--ink-3);
+  width: 28px;
+  height: 32px;
+  border-radius: 8px;
+  background: var(--wash);
+  font: 750 0.98rem/1 var(--display);
 }
-.slot-days button {
-  background: var(--kit-wash);
-  color: var(--ink);
-  font-weight: 700;
-  transition: background 0.15s;
+.demo-peek.is-keys {
+  gap: 4px;
 }
-.slot-days button:hover {
+.demo-peek kbd.is-big {
   background: var(--kit);
   color: var(--kit-ink);
 }
-.slot-days button[aria-pressed="true"] {
-  background: var(--ink);
-  color: #fff;
+.demo-peek kbd.is-out {
+  background: var(--pink);
 }
-.slot-times {
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+/* Above the button's edge-to-edge hit area, so it can be selected and copied. */
+.demo-type {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  justify-self: start;
+  font-size: 0.92rem;
+  color: var(--ink-2);
 }
-.slot-times legend {
-  padding: 0;
-  margin-bottom: 10px;
-  font-weight: 650;
+.demo-type span:not(.sr) {
+  user-select: all;
 }
-.slot-times > div {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-  gap: 8px;
+.demo-note {
+  font-size: 0.92rem;
+  line-height: 1.45;
 }
-.slot-times .chip {
-  justify-content: center;
-  padding-inline: 6px;
-  font-variant-numeric: tabular-nums;
-}
-
 @media (min-width: 900px) {
-  .demo-form {
-    grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-    padding: 42px 46px;
+  .card-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr);
+    width: min(100%, 1080px);
   }
-  .demo-send {
-    grid-column: 1 / -1;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    justify-items: stretch;
+  .card-pair :is(.card, .demo-logins) {
+    padding: 42px 44px;
   }
-  .demo-send .error,
-  .demo-send .hint {
-    grid-column: 1 / -1;
-  }
-  .demo-plan dl {
-    grid-template-columns: repeat(3, 1fr);
+  .demo-jump {
+    display: none;
   }
 }
 
@@ -268,6 +248,7 @@
   padding: clamp(22px, 5vw, 34px);
   border-radius: 22px;
   background: var(--kit-wash);
+  scroll-margin-top: 84px;
 }
 @media (min-width: 960px) {
   .help-both {

@@ -3,6 +3,7 @@ import { api, ApiError, setSession, type Session } from "../lib/api.ts";
 import { toast, useLoad, useSession } from "../lib/hooks.ts";
 import { go, Link, usePath } from "../lib/nav.tsx";
 import { createStore, useStore } from "../lib/store.ts";
+import { DemoLine, enterDemo } from "./DemoLogins.tsx";
 import { GitHubLogo, GoogleLogo, Icon } from "./icons.tsx";
 import { Menu } from "./Menu.tsx";
 import { Sheet } from "./Sheet.tsx";
@@ -60,29 +61,6 @@ export function AuthForm({
 
   return (
     <form ref={form} className="auth-form" onSubmit={submit}>
-      <div className="providers">
-        {PROVIDERS.map(([id, name, Logo]) =>
-          ready?.[id] ? (
-            <a key={id} className="btn quiet" href={`/api/auth/${id}?next=${encodeURIComponent(next)}`}>
-              <Logo />
-              {signup ? "Sign up" : "Log in"} with {name}
-            </a>
-          ) : (
-            <button key={id} type="button" className="btn quiet" disabled aria-describedby="providers-note">
-              <Logo />
-              {signup ? "Sign up" : "Log in"} with {name}
-            </button>
-          ),
-        )}
-        {ready && !ready.google && !ready.github && (
-          <p id="providers-note" className="field-hint">
-            Google and GitHub aren't connected on this site yet. Use your email.
-          </p>
-        )}
-      </div>
-      <p className="or">
-        <span>or with your email</span>
-      </p>
       {signup && (
         <label className="field">
           Name
@@ -150,6 +128,31 @@ export function AuthForm({
           .
         </p>
       )}
+      <p className="or">
+        <span>or {signup ? "sign up" : "log in"} with</span>
+      </p>
+      <div className="providers">
+        {PROVIDERS.map(([id, name, Logo]) =>
+          ready?.[id] ? (
+            <a key={id} className="btn quiet" href={`/api/auth/${id}?next=${encodeURIComponent(next)}`}>
+              <Logo />
+              <span className="sr">{signup ? "Sign up" : "Log in"} with </span>
+              {name}
+            </a>
+          ) : (
+            <button key={id} type="button" className="btn quiet" disabled aria-describedby="providers-note">
+              <Logo />
+              <span className="sr">{signup ? "Sign up" : "Log in"} with </span>
+              {name}
+            </button>
+          ),
+        )}
+        {ready && !ready.google && !ready.github && (
+          <p id="providers-note" className="field-hint">
+            Google and GitHub aren't connected on this site yet. Use your email.
+          </p>
+        )}
+      </div>
       {onMode && (
         <p className="auth-swap">
           {signup ? "Already have an account?" : "New here?"}{" "}
@@ -178,6 +181,7 @@ export function AuthDialog() {
   return (
     <Sheet open={!!ask} title={mode === "signup" ? "Create your account" : "Log in"} onClose={() => finish(false)}>
       <p className="muted">{ask?.reason}</p>
+      <DemoLine side="fan" onDone={() => finish(true)} />
       <AuthForm mode={mode} next={location.pathname} onMode={setMode} onDone={() => finish(true)} />
     </Sheet>
   );
@@ -219,6 +223,12 @@ export function Account({ quiet = "btn quiet small" }: { quiet?: string }) {
           <Icon name="card" />
           Open Studio
         </Link>
+      )}
+      {s.user.shared && (
+        <button type="button" onClick={() => void enterDemo(s.user.role === "fan" ? "admin" : "fan")}>
+          <Icon name="swap" />
+          {s.user.role === "fan" ? "Switch to the Studio demo" : "Switch to the fan demo"}
+        </button>
       )}
       <button type="button" onClick={logOut}>
         <Icon name="out" />
