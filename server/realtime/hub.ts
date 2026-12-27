@@ -50,13 +50,16 @@ export class Hub {
   private id = randomUUID();
   private timers: NodeJS.Timeout[] = [];
   private starting?: Promise<void>;
-  private stopTimer?: NodeJS.Timeout;
+  private stopping?: Promise<void>;
+  private arrivals = 0;
   hooks: HubHooks = {};
 
   constructor(
     private db: Db,
     private matches: Matches,
     private bus: Bus,
+    /** Where instances are put to sleep, this keeps ours awake until the promise is done. */
+    private stayAwake: (work: Promise<void>) => void = () => {},
   ) {}
 
   get clientCount() {
@@ -66,8 +69,9 @@ export class Hub {
   }
 
   private start() {
-    clearTimeout(this.stopTimer);
+    this.arrivals++;
     this.starting ??= (async () => {
+      await this.stopping;
       this.timers = [
         setInterval(() => void this.reconcile(), 1000),
         setInterval(() => this.heartbeat(), 25_000),
@@ -80,13 +84,24 @@ export class Hub {
     return this.starting;
   }
 
-  async stop() {
+  stop() {
     this.timers.forEach(clearInterval);
     this.timers = [];
     this.starting = undefined;
     for (const room of this.rooms.values()) for (const c of room.clients) c.ws.close(1001);
     this.rooms.clear();
-    await this.bus.stop();
+    this.stopping = this.bus.stop().catch((err) => console.error("could not hang up:", err.message));
+    return this.stopping;
+  }
+
+  /**
+   * The last fan has left. If nobody comes in the next few seconds, hang up on the database. An instance that
+   * fell asleep with its line open would keep it from the others.
+   */
+  private async windDown() {
+    const { arrivals } = this;
+    await new Promise((r) => setTimeout(r, 5000));
+    if (this.arrivals === arrivals && !this.clientCount) await this.stop();
   }
 
   private room(matchId: string): Promise<Room> {
@@ -128,17 +143,22 @@ export class Hub {
       }
     });
     ws.on("error", () => ws.terminate());
+    const left = new Promise<void>((done) =>
+      ws.on("close", () => {
+        const room = this.rooms.get(matchId);
+        if (room?.clients.delete(client)) this.count(room);
+        if (this.clientCount) done();
+        else void this.windDown().then(done);
+      }),
+    );
+    this.stayAwake(left);
 
     const starting = this.start();
     const room = await this.room(matchId);
+    if (ws.readyState !== ws.OPEN) return; // left while we were looking up the match
     room.clients.add(client);
     this.count(room);
     if (room.clients.size === 1) this.hooks.onWatch?.(matchId);
-    ws.on("close", () => {
-      room.clients.delete(client);
-      this.count(room);
-      if (this.clientCount === 0) this.stopTimer = setTimeout(() => this.clientCount === 0 && void this.stop(), 5000);
-    });
     // Do not wait long for the listener: until it is up, polling covers for it.
     await Promise.race([starting, new Promise((r) => setTimeout(r, 1500))]);
 

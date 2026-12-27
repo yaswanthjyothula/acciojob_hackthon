@@ -26,7 +26,8 @@ export function clientConfig(url: string): pg.ClientConfig {
 /** The database at this address, with a small pool of connections that every request shares. */
 export function openDb(url = poolUrl()): Db & { close(): Promise<void> } {
   if (!url) throw new Error("DATABASE_URL is not set");
-  const pool = new pg.Pool({ ...clientConfig(url), max: 4, idleTimeoutMillis: 20_000 });
+  // An instance waits 5 seconds after its last fan before it sleeps. By then its idle connections are closed.
+  const pool = new pg.Pool({ ...clientConfig(url), max: 4, idleTimeoutMillis: 3000 });
   pool.on("error", (err) => console.error("idle database client failed:", err.message));
   return {
     query: async (text, params) => (await pool.query(text, params as any[])).rows as any,

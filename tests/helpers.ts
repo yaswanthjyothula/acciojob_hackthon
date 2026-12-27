@@ -31,7 +31,7 @@ export async function startServer(
   lite: PGlite,
   db: Db,
   llm: Llm = noLlm,
-  outside: { send?: Send; web?: typeof fetch } = {},
+  outside: { send?: Send; web?: typeof fetch; stayAwake?: (work: Promise<void>) => void } = {},
 ) {
   const bus = new LiteBus(lite, db);
   const s = createServer({ db, bus, llm, ...outside });

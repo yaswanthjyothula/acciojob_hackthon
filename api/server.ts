@@ -2,8 +2,15 @@ import { openDb } from "../server/core/db.ts";
 import { createServer } from "../server/index.ts";
 import { chooseBus } from "../server/realtime/choose-bus.ts";
 
+/**
+ * Vercel puts an instance to sleep when its last request ends, open connections and all. This makes it wait for
+ * one more thing. It is what waitUntil() in @vercel/functions does, without the 24 packages that come with it.
+ */
+const stayAwake = (work: Promise<void>) =>
+  (globalThis as any)[Symbol.for("@vercel/request-context")]?.get?.()?.waitUntil?.(work);
+
 const db = openDb();
-export default createServer({ db, bus: chooseBus(db) }).server;
+export default createServer({ db, bus: chooseBus(db), stayAwake }).server;
 
 // Wicket alerts and status checks start in the database, so it has to know where the site is.
 const { VERCEL_ENV, VERCEL_PROJECT_PRODUCTION_URL: address } = process.env;

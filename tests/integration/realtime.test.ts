@@ -1,7 +1,11 @@
 import type { PGlite } from "@electric-sql/pglite";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { Db } from "../../server/core/db.ts";
-import { bowl, Fan, freshDb, range, startServer, until } from "../helpers.ts";
+import { createServer } from "../../server/index.ts";
+import { PgBus } from "../../server/realtime/bus.ts";
+import { bowl, Fan, freshDb, noLlm, range, startServer, until } from "../helpers.ts";
+
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 describe("realtime hub", () => {
   let lite: PGlite, db: Db;
@@ -110,4 +114,66 @@ describe("realtime hub", () => {
     fan.close();
     await until(() => a.hub.clientCount === 0);
   });
+});
+
+describe("an instance with no line to the database", () => {
+  it("still tells its fans everything, and each thing once", async () => {
+    const { lite, db } = await freshDb();
+    await db.query("update krikbuzz.matches set next_ball_at = now() + interval '1 day'");
+    const said = vi.spyOn(console, "error").mockImplementation(() => {});
+    const bus = new PgBus(db, "postgres://nobody@127.0.0.1:1/none"); // nothing answers there
+    const deaf = createServer({ db, bus, llm: noLlm });
+    await new Promise<void>((r) => deaf.server.listen(0, "127.0.0.1", r));
+    const other = await startServer(lite, db);
+    const chat = (id: number) => other.bus.publish({ k: "chat", m: "demo", message: { id, text: `Message ${id}` } });
+    await chat(1); // before anybody came
+
+    const fan = new Fan(`ws://127.0.0.1:${(deaf.server.address() as any).port}/ws?matchId=demo`);
+    await fan.live();
+    const heard = (type: string) => fan.events.filter((e) => e.type === type);
+    for (const id of [2, 3]) await chat(id);
+    await bowl(db, 2);
+    await other.bus.publish({ k: "chat-hidden", m: "demo", id: 2 });
+    await db.query("select krikbuzz.changed('demo')");
+    await fan.until(() => heard("match").length > 0, 2000);
+    await wait(1200); // a few more reads of the same list
+    expect(heard("chat").map((e) => e.message.id)).toEqual([2, 3]);
+    expect(heard("chat-hidden")).toHaveLength(1);
+    expect(heard("match")).toHaveLength(1);
+    expect(heard("ball")).toHaveLength(2);
+    expect(bus.healthy).toBe(false);
+    expect(said.mock.calls.filter(([text]) => text.includes("could not listen"))).toHaveLength(1);
+
+    said.mockRestore();
+    fan.close();
+    await deaf.hub.stop();
+    deaf.server.close();
+    await other.close();
+  });
+
+  it("hangs up when its last fan has been gone for five seconds, and stays awake until then", async () => {
+    const { lite, db } = await freshDb();
+    const slow: Db = { query: async (...q) => wait(60).then(() => db.query(...q)) as any };
+    const awake: Promise<void>[] = [];
+    const s = await startServer(lite, slow, noLlm, { stayAwake: (work) => void awake.push(work) });
+    const early = new Fan(`${s.ws}?matchId=demo`);
+    await new Promise((r) => early.ws.on("open", r));
+    await early.gone(); // before the match was even looked up
+    const fan = new Fan(`${s.ws}?matchId=demo`);
+    await fan.live();
+    expect(s.hub.clientCount).toBe(1);
+    await until(() => s.bus.healthy);
+    fan.close();
+    await wait(4000);
+    expect(s.bus.healthy).toBe(true);
+    await Promise.all(awake);
+    expect(awake).toHaveLength(2);
+    expect(s.bus.healthy).toBe(false);
+
+    const back = new Fan(`${s.ws}?matchId=demo`);
+    await back.live();
+    await until(() => s.bus.healthy);
+    back.close();
+    await s.close();
+  }, 15_000);
 });

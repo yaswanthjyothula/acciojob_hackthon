@@ -20,16 +20,18 @@ export function createServer({
   llm: model = askJson,
   send,
   web,
+  stayAwake,
 }: {
   db: Db;
   bus: Bus;
   llm?: Llm;
   send?: Send;
   web?: typeof fetch;
+  stayAwake?: (work: Promise<void>) => void;
 }) {
   const llm = metered(db, model);
   const matches = new Matches(db);
-  const hub = new Hub(db, matches, bus);
+  const hub = new Hub(db, matches, bus, stayAwake);
   const commentator = new Commentator(db, bus, llm);
   const summaryFailed = (err: Error) => console.error("summary failed:", err.message);
   hub.hooks = {
