@@ -16,7 +16,7 @@ export interface DocGroup {
   sections: DocSection[];
 }
 
-/** Three columns: everything there is, the words, and where you are in them. On a phone the first becomes a list to open. */
+/** Three columns: all the pages, the words, and where you are in them. On a phone the first becomes a list to open. */
 export function DocsLayout({ groups, intro }: { groups: DocGroup[]; intro: ReactNode }) {
   const [search, setSearch] = useState("");
   const all = groups.flatMap((g) => g.sections);

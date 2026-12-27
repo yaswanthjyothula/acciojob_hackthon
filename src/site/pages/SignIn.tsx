@@ -10,11 +10,11 @@ import { DemoLogins } from "../../ui/DemoLogins.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { CardLayout } from "../layout/CardLayout.tsx";
 
-/** Where to go after logging in. Only pages of this site, so a link can't log people in and send them somewhere else. */
+/** Where to go after logging in. Only pages of this site, so a link can't log people in and send them elsewhere. */
 const onSite = (to: string | null) => (to && /^\/(?![/\\])/.test(to) ? to : "");
 const home = (user: User) => (user.studio || user.role !== "fan" ? "/studio" : "/match/demo");
 
-/** After Google or GitHub, the server sends people back here with a login, or what went wrong, after the # in the address. */
+/** After Google or GitHub, the server sends people back here with a login, or a problem, after the # in the address. */
 function arrived() {
   const from = new URLSearchParams(location.hash.slice(1));
   return {
@@ -67,7 +67,8 @@ export default function SignIn({ mode }: { mode: AuthMode }) {
     }
   });
   useEffect(() => {
-    if (location.hash) history.replaceState(null, "", location.pathname + location.search); // a login must not stay in the address bar
+    // A login must not stay in the address bar.
+    if (location.hash) history.replaceState(null, "", location.pathname + location.search);
     if (token) void enter(token);
   }, [token]);
   const done = ({ user }: Session) => {

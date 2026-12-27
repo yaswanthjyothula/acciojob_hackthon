@@ -1,6 +1,6 @@
 import type { Ball } from "../../../shared/types.ts";
 
-/** Where a batter's runs went, seen from above. The striker is near the bottom, facing up. Only recorded shots are drawn. */
+/** Where a batter's runs went, from above. The striker is near the bottom, facing up. Only recorded shots are drawn. */
 export function Wheel({ balls }: { balls: Ball[] }) {
   const shots = balls.filter((b) => b.runsBat && b.shot.angle !== null);
   const x0 = 100;

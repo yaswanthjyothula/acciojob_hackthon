@@ -5,7 +5,7 @@ import { Mark, plural } from "../../ui/bits.tsx";
 
 const CUT = 7500;
 
-/** The last balls with their real numbers. Cut the connection and empty places appear; reconnect and each one is filled, in order. */
+/** The last balls with their real numbers. Cut the connection and gaps appear; reconnect and each is filled, in order. */
 export function Tape({ live }: { live: LiveState }) {
   const [from, setFrom] = useState<number | null>(null);
   const at = useRef(0);

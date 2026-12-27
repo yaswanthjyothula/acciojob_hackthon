@@ -8,7 +8,7 @@ import { Sheet } from "../../ui/Sheet.tsx";
 import { BallDetail } from "./LastBall.tsx";
 import type { Detail } from "./store.ts";
 
-/** Every ball of the innings, newest first, one over at a time. Any of them can be described better, or gone back to. */
+/** Every ball of the innings, newest first, an over at a time. Any of them can be described better, or gone back to. */
 export function Log({
   desk,
   sent,

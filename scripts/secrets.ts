@@ -11,7 +11,7 @@ import { createInterface } from "node:readline/promises";
 import { parseEnv } from "node:util";
 import { openDb } from "../server/core/db.ts";
 
-/** What Postgres keeps instead of a password (RFC 5802). It can recognise the password with this, but not read it back. */
+/** What Postgres keeps instead of a password (RFC 5802): enough to recognise the password, not to read it back. */
 function scramble(password: string) {
   const salt = randomBytes(16);
   const key = pbkdf2Sync(password, salt, 4096, 32, "sha256");

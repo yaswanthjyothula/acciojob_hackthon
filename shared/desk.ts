@@ -101,7 +101,7 @@ export interface Desk {
   squads: Record<string, SquadPlayer[]>;
   batters: DeskBatter[];
   bowlers: DeskBowler[];
-  /** The latest balls of this innings, oldest first, with undone ones left out. A reply to a press carries only the last 12. */
+  /** The latest balls of this innings, oldest first, without undone ones. A reply to a press carries only the last 12. */
   balls: DeskBall[];
 }
 
@@ -188,7 +188,7 @@ function openOver(d: Desk, id: string | null): Desk {
   };
 }
 
-/** The batter asked for, if they may come in. With nobody asked for, the next in the order, or null when all are out. */
+/** The batter asked for, if they may come in. With nobody asked for, the next in the order, or null if all are out. */
 function nextBatter(d: Desk, asked?: string): string | null {
   if (!asked) return side(d, d.batting).find((p) => !d.batters.some((b) => b.id === p.id))?.id ?? null;
   return canComeIn(d).some((p) => p.id === asked) ? asked : no("Choose a batter who hasn't been in yet.");
@@ -337,7 +337,8 @@ export function play(before: Desk, o: Outcome): Desk {
     else nonStriker = wicket.next;
   }
   const ran = ball.legal ? ball.runs : ball.runs - 1; // the first run of a wide or a no-ball is the penalty
-  if ((ran % 2 === 1) !== overDone) [striker, nonStriker] = [nonStriker, striker]; // an odd run and changing ends cancel out
+  // An odd run and changing ends cancel out.
+  if ((ran % 2 === 1) !== overDone) [striker, nonStriker] = [nonStriker, striker];
 
   const freeHit = o.extra === "noball" || (d.freeHit && o.extra === "wide");
   d = { ...d, batters, striker, nonStriker, freeHit, balls: [...d.balls, ball], canReopen: false, result: null };

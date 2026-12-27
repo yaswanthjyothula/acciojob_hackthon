@@ -48,7 +48,7 @@ export async function turnOffAlerts(matchId: string) {
   await sub.unsubscribe();
 }
 
-/** The part of the browser's speech recognition that is used here. Safari and Chrome still give it a name of their own. */
+/** The part of the browser's speech recognition used here. Safari and Chrome still give it a name of their own. */
 interface Recognizer {
   lang: string;
   interimResults: boolean;
@@ -117,7 +117,7 @@ export function speak(text: string, done?: () => void) {
 }
 
 let next = "";
-/** Reads a match out, line after line. A wicket or a six cuts in. Anything else waits its turn, and only the newest waits. */
+/** Reads a match out, line after line. A wicket or a six cuts in. Of anything else, only the newest line waits its turn. */
 export function commentate(line: string, cutIn: boolean) {
   if (canSpeak && speechSynthesis.speaking && !cutIn) return void (next = line);
   next = "";

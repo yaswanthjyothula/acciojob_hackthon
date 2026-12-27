@@ -275,7 +275,8 @@ await check("The app can be installed, opened offline, and send wicket alerts", 
   const files: string[] = JSON.parse(worker.match(/const FILES = (\[.*?\])/)![1]!);
   const found = await Promise.all(files.map((file) => fetch(base + file, { method: "HEAD" })));
   const lost = files.filter((file, i) => {
-    const page = found[i]!.headers.get("content-type")?.includes("html"); // some servers answer an unknown address with the home page
+    // Some servers answer an unknown address with the home page.
+    const page = found[i]!.headers.get("content-type")?.includes("html");
     return !found[i]!.ok || (page && file !== "/");
   });
   must(!lost.length, `the service worker can't install, because these are missing: ${lost.join(", ")}`);

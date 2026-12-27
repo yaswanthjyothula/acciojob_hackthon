@@ -331,7 +331,7 @@ export class DeskStore {
     if (!this.sending && !this.queue.length) void this.load();
   }
 
-  /** Where the ball went, how it was bowled, or the scorer's own words. A ball still on this device carries them along. */
+  /** Where the ball went, how it was bowled, or the scorer's own words. A ball still on this device takes them along. */
   async detail(seq: number, change: Detail): Promise<string | null> {
     const at = this.queue.findIndex((a) => a.kind === "ball" && a.after === seq - 1);
     if (at >= this.flying && at >= 0) {

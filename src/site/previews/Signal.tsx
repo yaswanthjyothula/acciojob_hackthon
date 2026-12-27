@@ -26,7 +26,7 @@ const ball = (t: Tap) => ({
 
 const total = (list: Tap[]) => `${61 + list.reduce((n, t) => n + t.runs, 0)}/${2 + list.filter((t) => t.out).length}`;
 
-/** Scoring with no network: balls wait on the phone, then go out one after another. The desk in Studio does the same. */
+/** Scoring with no network: balls wait on the phone, then go out one by one. The desk in Studio does the same. */
 export function Signal() {
   const [on, setOn] = useState(false);
   const [sent, setSent] = useState<Tap[]>([]);
