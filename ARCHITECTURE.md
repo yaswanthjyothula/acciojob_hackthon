@@ -67,7 +67,7 @@ Fans can tell the lines apart: the AI's carry a small "AI" tag, and Studio's Hea
 
 ## How does a reconnecting fan get missed balls?
 
-1. The browser remembers the last `seq` it showed, and reconnects with `?since=<seq>`.
+1. The browser remembers the last `seq` it showed, and reconnects with `?since=<seq>`. Phones often lose a connection without being told, so after 4 silent seconds it asks the server for a sign of life, and starts again if none comes within 3 more.
 2. The hub marks the new socket as "catching up". Live balls aren't sent to it yet.
 3. It sends everything after `seq`: from memory if the last 1,000 balls cover it, otherwise from the database in pages.
 4. In one step that nothing can interrupt, it sends whatever arrived meanwhile and marks the socket live.
@@ -146,7 +146,7 @@ All of it is in one Postgres schema, `krikbuzz`, on Supabase in Mumbai. Studio's
 - `demo` is one endless match id. Each game inside it is a `fixture`, so `seq` keeps rising across games.
 - Each ball stores the score after it, so any moment can be shown without adding up.
 - One prediction per fan per over is a unique constraint. The lock check holds the same match row as the ball, so a prediction can't slip in as the over starts.
-- Row level security is on with no policies, and only the server connects. Supabase's public API can't read these tables.
+- Row level security is on with no policies, and only the server connects. Supabase's public API can't read these tables. The server logs in as `krikbuzz_app`, which can use these tables and nothing else in the project.
 
 ## Choices and what they cost
 
@@ -173,7 +173,7 @@ After that I would move the sockets off functions to long-lived servers or a man
 
 ## Tests
 
-- **Unit:** cricket arithmetic, the AI guards, moderation, and the browser's scorecard against the server's.
-- **Integration:** the engine and the scoring desk in a real Postgres, the browser's rules against the database's, 50 fans across two instances, joining mid-burst, lost notifications, and Redis failover in CI.
+- **Unit:** cricket arithmetic, the AI guards, moderation, the browser's scorecard against the server's, and what the browser does when its connection dies.
+- **Integration:** the engine and the scoring desk in Postgres itself (PGlite runs it inside the test), the browser's rules against the database's, 50 fans across two instances, joining mid-burst and lost notifications. On GitHub also a real Postgres 17 server and Redis failover.
 - **Contract:** each required endpoint and rule, including ten simultaneous predictions and eight simultaneous messages.
-- **Load:** `npm run load -- <url>` measures delivery time and order on the live link.
+- **Live:** `npm run verify -- <url>` checks the brief line by line on a running site. `npm run load -- <url>` connects 50 fans and measures delivery time and order.
