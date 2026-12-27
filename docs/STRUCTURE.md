@@ -62,13 +62,12 @@ krikbuzz-live/
 | `/status` | `src/site/pages/Status.tsx` | Everyone |
 | `/about` | `src/site/pages/About.tsx` | Everyone |
 | `/privacy`, `/terms`, `/acceptable-use`, `/dpa`, `/subprocessors` | `src/site/pages/Legal.tsx` + `content/legal/` | Everyone |
-| `/signup`, `/login` | `src/site/pages/SignIn.tsx` | Everyone |
+| `/signup`, `/login` | `src/site/pages/SignIn.tsx` + `src/ui/DemoLogins.tsx` | Everyone. The demo logins stand beside the form |
 | `/reset-password` | `src/site/pages/ResetPassword.tsx` | Everyone |
-| `/demo` | `src/site/pages/BookDemo.tsx` | Everyone |
 | `/support` | `src/site/pages/Support.tsx` | Everyone |
 | `/unsubscribe` | `src/site/pages/Unsubscribe.tsx` | Everyone |
 | `/not-found`, and any wrong address | `src/site/pages/NotFound.tsx` | Everyone |
-| `/match/:id` | `src/fan/match/Match.tsx` | Everyone. The demo is `/match/demo` |
+| `/match/:id` | `src/fan/match/Match.tsx` | Everyone. The demo is `/match/demo`, and `/demo` leads to it |
 | `/overlay/:id` | `src/fan/overlay/Overlay.tsx` | Anyone with the link. It goes on top of a video stream |
 | `/me` | `src/fan/account/Me.tsx` | Signed-in fans |
 | `/studio` and everything under it | `src/studio/Studio.tsx` | Scorers, admins, the owner |

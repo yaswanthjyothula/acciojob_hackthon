@@ -75,10 +75,10 @@ To use real services, copy [.env.example](.env.example) to `.env` and fill in wh
 
 ### Known limits
 
-- With no AI key, or when every model is busy, commentary uses built-in lines, questions use built-in routing and chat uses the word rules. Nothing stops working.
+- With no AI key, or when every model is busy, commentary uses built-in lines, questions use built-in routing and chat uses the word rules. Nothing stops working. The AI's lines carry an "AI" tag, so you can always tell.
 - Wicket alerts last for the match being played. On an iPhone they need the app on the Home Screen.
 - Demo balls are kept for 36 hours. A fan more than 3,000 balls behind, about two hours, starts from the current match.
-- There is no email service. Password resets and demo bookings arrive in Studio's Inbox, and the owner answers them.
+- There is no email service. Password resets and support questions arrive in Studio's Inbox, and the owner answers them.
 
 ## API
 
