@@ -43,7 +43,7 @@ krikbuzz-live/
 │
 ├── vite/                      The build: an HTML file for each page, and the offline file list
 │
-├── scripts/                   npm run dev, and the 50-fan load test
+├── scripts/                   npm run dev, npm run verify (the brief, line by line) and npm run load (50 fans)
 ├── tests/                     unit/ (rules), integration/ (real Postgres, real sockets), contract/ (the required API)
 └── docs/                      This map and the build plan
 ```
