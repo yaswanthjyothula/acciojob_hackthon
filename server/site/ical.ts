@@ -1,6 +1,5 @@
 /**
  * Calendar files in the format every calendar app reads (iCalendar, RFC 5545).
- * The server writes the fixture list with it, and the demo page the booking.
  */
 type When = string | number | Date;
 export interface CalendarEntry {

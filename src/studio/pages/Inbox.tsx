@@ -3,18 +3,17 @@ import type { InboxItem } from "../../../shared/site.ts";
 import { api, type ApiError } from "../../lib/api.ts";
 import { toast, useLoad, useSession } from "../../lib/hooks.ts";
 import { copy } from "../../lib/share.ts";
-import { agoText, Bones, whenText } from "../../ui/bits.tsx";
+import { agoText, Bones } from "../../ui/bits.tsx";
 import { Icon } from "../../ui/icons.tsx";
 import { PageHead, Trouble } from "./Overview.tsx";
 
 const KIND = {
-  demo: ["Demo request", "kit"],
   support: ["Question", ""],
   report: ["Security report", "bad"],
   reset: ["Forgotten password", "warn"],
 } as const;
 
-/** Everything people send from the public pages: demo bookings, questions, security reports and forgotten passwords. */
+/** Everything people send from the public pages: questions, security reports and forgotten passwords. */
 export default function Inbox() {
   const owner = useSession()!.user.role === "owner";
   const [done, setDone] = useState(false);
@@ -40,10 +39,7 @@ export default function Inbox() {
   };
   return (
     <>
-      <PageHead
-        title="Inbox"
-        about="Demo bookings, questions, security reports and forgotten passwords from the public pages."
-      >
+      <PageHead title="Inbox" about="Questions, security reports and forgotten passwords from the public pages.">
         <div className="switch" role="group" aria-label="Which requests">
           <button type="button" aria-pressed={!done} onClick={() => setDone(false)}>
             Open
@@ -75,7 +71,7 @@ export default function Inbox() {
                     {Object.entries(i.detail).map(([k, v]) => (
                       <div key={k}>
                         <dt>{k}</dt>
-                        <dd>{k === "Time" ? whenText(v) : v}</dd>
+                        <dd>{v}</dd>
                       </div>
                     ))}
                   </dl>

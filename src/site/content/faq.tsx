@@ -51,7 +51,7 @@ export const FAQ: { who: string; items: [string, ReactNode][] }[] = [
         <>
           <Link href="/signup">Create an account</Link>, open <Link href="/studio">Studio</Link> and start a practice
           match. It's yours straight away, and nobody else sees it unless you send them the link. For matches that show
-          up on the public list, <Link href="/demo">book a demo</Link> or write to us.
+          up on the public list, <Link href="/support#ask">write to us</Link>.
         </>,
       ],
       [

@@ -1,4 +1,4 @@
-import { calendarFile } from "../../shared/ical.ts";
+import { calendarFile } from "./ical.ts";
 import type { Snapshot } from "../../shared/types.ts";
 import type { Db } from "../core/db.ts";
 

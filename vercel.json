@@ -4,6 +4,7 @@
   "regions": ["bom1"],
   "trailingSlash": false,
   "functions": { "api/server.ts": { "maxDuration": 300, "memory": 1024 } },
+  "redirects": [{ "source": "/demo", "destination": "/match/demo", "permanent": false }],
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/server" },
     { "source": "/ws", "destination": "/api/server" },

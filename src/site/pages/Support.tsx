@@ -26,7 +26,7 @@ export default function Support() {
               </section>
             ))}
           </div>
-          <aside className="help-form">
+          <aside className="help-form" id="ask">
             <h2>Ask us</h2>
             <p>
               We answer within three working days. If something is broken, look at the{" "}

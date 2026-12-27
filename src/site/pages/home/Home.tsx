@@ -123,8 +123,8 @@ export default function Home() {
                 Sign up free
               </Link>
             )}
-            <Link href="/demo" className="btn quiet big">
-              Book a demo
+            <Link href="/match/demo" className="btn quiet big">
+              Watch the demo
             </Link>
           </div>
         </div>

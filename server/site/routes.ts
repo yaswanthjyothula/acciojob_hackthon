@@ -19,8 +19,7 @@ export function siteRoutes({ db, auth, matches, limit, send }: Deps) {
 
   r.get("/site/facts", async (_, res) => void res.json(await status.facts()));
   r.get("/site/status", async (_, res) => void res.json(await status.read()));
-  r.get("/site/demo-times", async (_, res) => void res.json({ taken: await requests.taken() }));
-  for (const kind of ["demo", "support", "report", "reset"] as const) {
+  for (const kind of ["support", "report", "reset"] as const) {
     r.post(`/site/${kind}`, async (req, res) => {
       await limit(
         `request:${clientIp(req)}`,
@@ -28,8 +27,8 @@ export function siteRoutes({ db, auth, matches, limit, send }: Deps) {
         600_000,
         "That's a lot of messages in a few minutes. Try again shortly.",
       );
-      const saved = await requests.send(kind, body(req));
-      res.status(201).json({ received: true, ...(kind === "demo" && saved) }); // a demo gets its booked time back
+      await requests.send(kind, body(req));
+      res.status(201).json({ received: true });
     });
   }
   r.get(
