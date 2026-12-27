@@ -2,7 +2,7 @@ import type { Ball } from "./types.ts";
 
 type Facts = Omit<Ball, "commentary" | "commentarySource">;
 /** Where the ball went, in words, or nothing at all if nobody recorded it. */
-const where = (angle: number | null) => {
+export const where = (angle: number | null) => {
   if (angle === null) return "";
   const a = ((angle % 360) + 360) % 360;
   if (a < 25 || a >= 335) return " straight down the ground";

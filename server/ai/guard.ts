@@ -45,12 +45,35 @@ const WORDS: Record<string, number> = {
   hattrick: 3,
 };
 
+const UNITS = ["one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
+const TENS = ["twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const unit = `(${UNITS.join("|")})`;
+const ten = `(${TENS.join("|")})`;
+const units = (word = "") => UNITS.indexOf(word) + 1;
+const tens = (word: string) => (TENS.indexOf(word) + 2) * 10;
+
+/** Turns numbers of more than one word into digits, the way people say them. */
+const joined = (text: string) =>
+  text
+    // "seventy five" is 75, not 70 and 5
+    .replace(new RegExp(`\\b${ten}(?:[ -]${unit})?\\b`, "g"), (_, t, u) => String(tens(t) + units(u)))
+    // "one hundred and 41" is 141, and "a hundred and two" is 102
+    .replace(new RegExp(`\\b(?:${unit} )?hundred(?: and (?:(\\d+)|${unit}))?\\b`, "g"), (_, h, n, u) =>
+      String((units(h) || 1) * 100 + (Number(n) || units(u))),
+    )
+    // "one 41" is 141, the way a commentator says a speed
+    .replace(new RegExp(`\\b${unit} (\\d\\d)\\b`, "g"), (_, h, n) => String(units(h) * 100 + Number(n)));
+
+/** Every number in a text, in digits or in words. */
 export function numbersIn(text: string): number[] {
-  const out = [...text.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
-  for (const w of text
-    .toLowerCase()
-    .replace(/hat-?\s?trick/g, "hattrick")
-    .match(/[a-z]+/g) ?? []) {
+  const t = joined(
+    text
+      .toLowerCase()
+      .replace(/hat-?\s?trick/g, "hattrick")
+      .replace(/half-?\s?centur(y|ies)/g, "fifty"),
+  );
+  const out = [...t.matchAll(/\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
+  for (const w of t.match(/[a-z]+/g) ?? []) {
     const n = WORDS[w] ?? WORDS[w.replace(/s$/, "")] ?? WORDS[w.replace(/es$/, "")] ?? WORDS[w.replace(/ies$/, "y")];
     if (n !== undefined) out.push(n);
   }

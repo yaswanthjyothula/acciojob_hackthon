@@ -1,7 +1,8 @@
 /**
  * A tiny client for any OpenAI-compatible chat API. Each provider offers several models. They are
- * tried best first, and one that is busy, retired or out of quota is rested, so the next call goes
- * straight to a model that answers.
+ * tried best first. One that is busy, retired or out of quota is rested, so the next call goes straight
+ * to a model that answers. One that is slow gets company: the next model is asked too, and the first
+ * good answer wins.
  */
 
 /** "now" is work somebody is waiting for. "later" is steady background work, like commentary. */
@@ -41,8 +42,9 @@ const PROVIDERS: Provider[] = [
     key: () => process.env.GEMINI_API_KEY,
     choose(names) {
       const lite = newest(names, /^gemini-[\d.]+-flash-lite$/).slice(0, 2);
-      const full = newest(names, /^gemini-[\d.]+-flash$/).slice(0, 1);
-      return { now: [...lite, ...full], later: [...lite.toReversed(), ...full] };
+      // The bigger ones allow a free key about 20 calls a day, so only questions may use them.
+      const full = newest(names, /^gemini-[\d.]+-flash$/).slice(0, 2);
+      return { now: [...lite, ...full], later: lite.toReversed() };
     },
   },
   {
@@ -108,11 +110,18 @@ class Refused extends Error {
   }
 }
 
+/** How long a refusal asks us to wait. Google writes it in the message, as in "Please retry in 3h42m7.8s". */
+function waitFor(res: Response, text: string) {
+  const [, h, m, s] = text.match(/retry in (?:(\d+)h)?(?:(\d+)m)?(?:([\d.]+)s)?/) ?? [];
+  const said = (Number(h ?? 0) * 60 + Number(m ?? 0)) * MINUTE + Math.ceil(Number(s ?? 0) * SECOND);
+  return said || Number(res.headers.get("retry-after")) * SECOND || MINUTE;
+}
+
 /** How long to leave a model alone after it failed. */
 function restFor(err: unknown): number {
-  if (!(err instanceof Refused)) return err instanceof SyntaxError ? 0 : 2 * MINUTE; // it hung, or the network did
-  if (err.status === 429) return Math.min(Math.max(err.waitMs, 20 * SECOND), 15 * MINUTE);
-  return err.status >= 500 ? MINUTE : 6 * 60 * MINUTE; // busy, or it no longer exists
+  if (!(err instanceof Refused)) return err instanceof SyntaxError ? 0 : 30 * SECOND; // it hung, or the network did
+  if (err.status === 429) return Math.min(Math.max(err.waitMs, 5 * SECOND), 60 * MINUTE); // look again within the hour
+  return err.status >= 500 ? 15 * SECOND : 6 * 60 * MINUTE; // busy for a moment, or it no longer exists
 }
 
 async function callModel(
@@ -120,12 +129,12 @@ async function callModel(
   key: string,
   model: string,
   { system, user, maxTokens = 700 }: AskOptions,
-  patience: number,
+  signal: AbortSignal,
 ) {
   const res = await fetch(`${p.base}/chat/completions`, {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
-    signal: AbortSignal.timeout(patience),
+    signal,
     body: JSON.stringify({
       model,
       max_tokens: maxTokens,
@@ -138,46 +147,65 @@ async function callModel(
       ],
     }),
   });
-  if (!res.ok)
-    throw new Refused(
-      res.status,
-      (Number(res.headers.get("retry-after")) || 60) * SECOND,
-      (await res.text()).slice(0, 160),
-    );
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Refused(res.status, waitFor(res, text), text.replace(/\s+/g, " ").slice(0, 160));
+  }
   const text: string = ((await res.json()) as any).choices?.[0]?.message?.content ?? "";
   return JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
 }
 
-/** Returns parsed JSON, or null if no model could answer in time. Never throws. */
-export const askJson: Llm = async (o) => {
-  const deadline = Date.now() + (o.timeoutMs ?? 4 * SECOND);
-  const ready = PROVIDERS.filter((p) => p.key() && !resting(p.name));
-  for (const p of ready) {
-    const key = p.key()!;
+/** The models that may be asked right now, best first. */
+async function* candidates(lane: Lane) {
+  for (const p of PROVIDERS) {
+    const key = p.key();
+    if (!key || resting(p.name)) continue;
     let models: string[] = [];
     try {
-      models = (await modelsOf(p, o.lane, key)).filter((m) => !resting(`${p.name}/${m}`));
+      models = await modelsOf(p, lane, key);
     } catch (err: any) {
       rest(p.name, MINUTE);
       console.error(`AI provider ${p.name}:`, err.message);
     }
-    for (const model of models) {
-      const left = deadline - Date.now();
-      if (left < 250) return null;
-      // A model that hangs must leave time for the next one to answer.
-      const last = model === models.at(-1) && p === ready.at(-1);
-      try {
-        return await callModel(p, key, model, o, last ? left : Math.round(left * 0.6));
-      } catch (err: any) {
-        console.error(`AI model ${p.name}/${model}:`, err.message);
-        rest(`${p.name}/${model}`, restFor(err));
-        // The key itself was refused, so no other model of theirs will answer either.
-        if (err.status === 401 || err.status === 403) {
-          rest(p.name, 10 * MINUTE);
-          break;
+    for (const model of models)
+      if (!resting(p.name) && !resting(`${p.name}/${model}`)) yield { p, key, model, id: `${p.name}/${model}` };
+  }
+}
+
+const SLOW = Symbol("slow");
+/** Returns parsed JSON, or null if no model could answer in time. Never throws. */
+export const askJson: Llm = async (o) => {
+  const deadline = Date.now() + (o.timeoutMs ?? 4 * SECOND);
+  const answered = new AbortController(); // stops the slower ones
+  const asked: Promise<any>[] = [];
+  const answer = () => Promise.any(asked).catch(() => undefined); // undefined when every one of them failed
+  for await (const { p, key, model, id } of candidates(o.lane)) {
+    const left = deadline - Date.now();
+    if (left < 250) break;
+    const signal = AbortSignal.any([answered.signal, AbortSignal.timeout(left)]);
+    asked.push(
+      callModel(p, key, model, o, signal).catch((err) => {
+        if (!answered.signal.aborted) {
+          console.error(`AI model ${id}:`, err.message);
+          rest(id, restFor(err));
+          // The key itself was refused, so no other model of theirs will answer either.
+          if (err.status === 401 || err.status === 403) rest(p.name, 10 * MINUTE);
         }
-      }
+        throw err;
+      }),
+    );
+    // Most answers take about a second. After a head start, ask the next model as well.
+    const headStart = Math.min(3 * SECOND, Math.round(left * 0.5));
+    let timer: NodeJS.Timeout | undefined;
+    const got = await Promise.race([answer(), new Promise((r) => (timer = setTimeout(r, headStart, SLOW)))]);
+    clearTimeout(timer);
+    if (got === SLOW) rest(id, 30 * SECOND);
+    else if (got !== undefined) {
+      answered.abort();
+      return got;
     }
   }
-  return null;
+  const got = asked.length ? await answer() : undefined;
+  answered.abort();
+  return got ?? null;
 };
