@@ -80,14 +80,27 @@ export function listen(on: { words(text: string): void; done(text: string): void
   return () => r.stop();
 }
 
-export function speak(text: string) {
-  if (!("speechSynthesis" in window)) return;
-  speechSynthesis.cancel();
+export const canSpeak = "speechSynthesis" in window;
+export const hush = () => {
+  if (canSpeak) speechSynthesis.cancel();
+};
+export function speak(text: string, done?: () => void) {
+  if (!canSpeak) return;
+  hush();
   // "142/3" is read as "142 for 3", the way a commentator says it.
   const u = new SpeechSynthesisUtterance(
-    text.replace(/(\d+)\/(\d+)/g, "$1 for $2").replace(/km\/h/g, "kilometres an hour"),
+    text.replace(/(\d+)\/(\d+)/g, "$1 for $2").replace(/\b(km\/h|kph)\b/g, "kilometres an hour"),
   );
   u.lang = "en-IN";
   u.voice = speechSynthesis.getVoices().find((v) => v.lang.replace("_", "-") === "en-IN") ?? null;
+  if (done) u.onend = done;
   speechSynthesis.speak(u);
+}
+
+let next = "";
+/** Reads a match out, line after line. A wicket or a six cuts in. Anything else waits its turn, and only the newest waits. */
+export function commentate(line: string, cutIn: boolean) {
+  if (canSpeak && speechSynthesis.speaking && !cutIn) return void (next = line);
+  next = "";
+  speak(line, () => next && commentate(next, false));
 }

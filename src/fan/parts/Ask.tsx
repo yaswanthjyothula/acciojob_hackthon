@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api } from "../../lib/api.ts";
-import { canListen, listen, speak } from "../../lib/device.ts";
+import { canListen, canSpeak, hush, listen, speak } from "../../lib/device.ts";
 import { Icon } from "../../ui/icons.tsx";
 
 interface Turn {
@@ -29,7 +29,7 @@ export function Ask({ matchId, compact }: { matchId: string; compact?: boolean }
   useEffect(
     () => () => {
       stop.current?.();
-      window.speechSynthesis?.cancel();
+      hush();
     },
     [],
   );
@@ -54,7 +54,7 @@ export function Ask({ matchId, compact }: { matchId: string; compact?: boolean }
   }
   function mic() {
     if (hearing) return stop.current?.();
-    window.speechSynthesis?.cancel();
+    hush();
     setHearing(true);
     setNote("");
     try {
@@ -94,7 +94,7 @@ export function Ask({ matchId, compact }: { matchId: string; compact?: boolean }
             {t.a ? (
               <p className={`answer ${t.refused ? "refused-answer" : ""}`}>
                 <span>{t.a}</span>
-                {"speechSynthesis" in window && (
+                {canSpeak && (
                   <button
                     type="button"
                     className="icon-btn"
