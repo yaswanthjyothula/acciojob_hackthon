@@ -50,7 +50,7 @@ This starts a real Postgres inside the Node process, runs the same migrations as
 | `npm run verify -- <url>` | The brief, line by line, checked from the outside against any running copy of the site. Prints the evidence for each |
 | `npm run load -- <url> [fans] [seconds]` | 50 live fans by default, 10 of whom drop off and come back |
 | `npm run secrets` | Sends the live site its secrets without showing them. See [docs/DEPLOY.md](docs/DEPLOY.md) |
-| `npm run format:check`, `npm run typecheck`, `npm run build` | What CI runs before the tests |
+| `npm run format:check`, `npm run typecheck`, `npm run lint`, `npm run build` | What CI runs before the tests |
 | `npm run preview` | The production build on port 4173, with the live security headers. Needs `npm run dev` for its API |
 
 To use real services, copy [.env.example](.env.example) to `.env` and fill in what you have. Each line in it says what it is for.

@@ -6,7 +6,7 @@ concurrency: { group: "ci-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 jobs:
   check:
-    name: Format, types and build
+    name: Format, types, lint and build
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -16,6 +16,7 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - run: npm run typecheck
+      - run: npm run lint
       - run: npm run build
   test:
     name: Tests (${{ matrix.suite }})
